@@ -42,7 +42,10 @@
 
   <div class="dock" id="dock">
     <p id="prompt" role="status" aria-live="polite"></p>
-    <div id="slot" aria-label="Your next word"></div>
+    <div class="slotrow">
+      <div id="slot" aria-label="Your next word"></div>
+      <button id="back" type="button" title="Step back to your previous word (costs a stroke)">↩ Back<small>+1 stroke</small></button>
+    </div>
     <div class="kb" id="kb" aria-label="On-screen keyboard"></div>
   </div>
 </main>

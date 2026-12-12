@@ -15,15 +15,23 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 let state = load(SAVE, null);
 if (!state || state.path?.[0] !== puzzle.start) state = { path: [puzzle.start], hints: 0, done: false };
+state.backs ||= [];   // indices of rows that were "step back" strokes
 
 const path = () => state.path;
 const current = () => path().at(-1);
+/** The words you could actually step back through: replay the rows, popping on each back-step. */
+function trail() {
+  const t = [path()[0]];
+  path().forEach((w, i) => { if (i) state.backs.includes(i) ? t.pop() : t.push(w); });
+  return t;
+}
 
 
 // ---- UI state ----
 let typed = "";
 const MAXLEN = 7;
 const KIND = { "~": ["sub", "~ swap"], "+": ["add", "+ add"], "-": ["del", "− del"] };
+const BACK = ["back", "↩ back"];
 
 function tile(ch, cls = "", badge = "") {
   const t = document.createElement("span"); t.className = "t " + cls; t.textContent = ch;
@@ -32,18 +40,19 @@ function tile(ch, cls = "", badge = "") {
 }
 
 /** One stroke row: edit label on the left, letter tiles on the right. */
-function rowEl(prev, w, i) {
+function rowEl(prev, w, i, isBack = false) {
   const li = document.createElement("li");
   const kind = prev ? editKind(prev, w) : null;
   const lab = document.createElement("span");
-  lab.className = "lab " + (kind ? KIND[kind][0] : "");
-  lab.textContent = kind ? KIND[kind][1] : "Start";
+  const [kcls, ktext] = isBack ? BACK : kind ? KIND[kind] : ["", "Start"];
+  lab.className = "lab " + kcls; lab.textContent = ktext;
   const tiles = document.createElement("div"); tiles.className = "tiles";
   let at = -1;
   if (kind) { at = 0; while (at < Math.min(prev.length, w.length) && prev[at] === w[at]) at++; }
   [...w].forEach((c, k) => {
     if (kind === "-" && k === at) tiles.append(tile(prev[at], "ghost"));   // the letter that was removed
-    tiles.append(k === at && kind === "~" ? tile(c, "chg sub", "~")
+    tiles.append(isBack && k === at ? tile(c, "chg back", "↩")
+               : k === at && kind === "~" ? tile(c, "chg sub", "~")
                : k === at && kind === "+" ? tile(c, "chg add", "+") : tile(c));
   });
   if (kind === "-" && at >= w.length) tiles.append(tile(prev[at], "ghost"));  // removed from the end
@@ -65,8 +74,9 @@ function render() {
   $("hole").textContent = puzzle.number; $("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }); $("par").textContent = puzzle.par;
   $("start").textContent = puzzle.start; $("goal").textContent = puzzle.goal; $("strokes").textContent = strokes;
   const ol = $("chain"); ol.replaceChildren();
-  path().forEach((w, i) => ol.append(rowEl(i ? path()[i - 1] : null, w, i)));
+  path().forEach((w, i) => ol.append(rowEl(i ? path()[i - 1] : null, w, i, state.backs.includes(i))));
   if (state.done) ol.lastElementChild.classList.add("won");
+  $("back").disabled = state.done || trail().length < 2;
   $("dock").classList.toggle("done", state.done);
   $("result").hidden = !state.done;
   typed = ""; renderSlot();
@@ -86,7 +96,7 @@ function recordStats() {
 function showResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
   $("result-title").textContent = over === 0 ? "Par — in the hole! 🎯" : `${scoreName(moves, puzzle.par)} — holed out ⛳`;
-  $("share-text").textContent = shareText(puzzle, path(), state.hints);
+  $("share-text").textContent = shareText(puzzle, path(), state.hints, state.backs);
   const s = load(STATS, null);
   if (s) $("stats").textContent = `Played ${s.played} · Streak ${s.streak} (best ${s.best}) · Perfect ${s.perfect}`;
   tickCountdown();
@@ -113,6 +123,13 @@ function submit() {
   if (r.word === puzzle.goal) { state.done = true; recordStats(); }
   commit();
 }
+
+$("back").addEventListener("click", () => {
+  const t = trail();
+  if (state.done || t.length < 2) return;
+  state.path.push(t.at(-2)); state.backs.push(state.path.length - 1);   // a step back is a stroke
+  commit();
+});
 
 function press(k) {
   if (state.done) return;

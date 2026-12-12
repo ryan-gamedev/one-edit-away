@@ -90,3 +90,16 @@ small { display:block; font:600 .65rem var(--mono); letter-spacing:.18em; text-t
 .kb button.go { flex:2 1 0; max-width:92px; background:var(--pine); color:var(--paper); font:700 .95rem var(--mono); letter-spacing:.06em; }
 @media (max-width:700px), (pointer:coarse) { .kb { display:flex; } }
 @media (min-width:701px) and (pointer:fine) { :root { --t:56px; } .play li { grid-template-columns:6.4rem 1fr; } }
+
+/* step back */
+.slotrow { display:flex; align-items:center; gap:8px; }
+.slotrow::before { content:""; flex:0 0 4.6rem; }
+#slot { flex:1; }
+#back { flex:0 0 4.6rem; padding:6px 4px; border:2px solid var(--pine); border-radius:12px; background:var(--card); box-shadow:2px 2px 0 var(--sand);
+  font:600 .8rem var(--mono); color:var(--pine); line-height:1.1; }
+#back small { font-size:.58rem; letter-spacing:.06em; color:var(--muted); }
+#back:active:not(:disabled) { transform:translate(1px,1px); box-shadow:1px 1px 0 var(--sand); }
+.lab.back { background:#e3dbbd; border-style:dashed; }
+.t.chg.back { background:#e3dbbd; } .t .badge { }
+.play li.won .t.chg.back { background:var(--pine); }
+.dock.done .slotrow { display:none; }

@@ -52,3 +52,10 @@ test("checkMove", () => {
   assert.ok(!checkMove("cat", "bat", graph, ["bat"]).ok);
   assert.ok(!checkMove("cat", "cqt", graph, []).ok);
 });
+
+import { shareText } from "../src/game.js";
+test("shareText marks back-steps", () => {
+  const p = { number: 1, start: "cat", goal: "dog", par: 3 };
+  const t = shareText(p, ["cat", "cot", "cat", "cot"], 0, [2]);
+  assert.match(t, /🟦⬜🟦/); assert.match(t, /3 strokes/); assert.match(t, /1 back/);
+});

@@ -137,9 +137,10 @@ export function scoreName(strokes, par) {
   return d <= 0 ? "Par" : d === 1 ? "Bogey" : d === 2 ? "Double bogey" : d === 3 ? "Triple bogey" : `+${d}`;
 }
 
-export function shareText(p, path, hints) {
+export function shareText(p, path, hints, backs = []) {
   const strokes = path.length - 1;
   const icon = { "~": "🟦", "+": "🟩", "-": "🟥" };
-  const icons = path.slice(1).map((w, i) => icon[editKind(path[i], w)]).join("");
-  return `⛳ Word Golf #${p.number}\n${p.start} → ${p.goal}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
+  const icons = path.slice(1).map((w, i) => backs.includes(i + 1) ? "⬜" : icon[editKind(path[i], w)]).join("");
+  const extra = backs.length ? ` · ${backs.length} back${backs.length > 1 ? "s" : ""}` : "";
+  return `⛳ Word Golf #${p.number}\n${p.start} → ${p.goal}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${extra}`;
 }
