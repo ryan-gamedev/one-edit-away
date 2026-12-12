@@ -7,14 +7,9 @@
 <meta name="description" content="A daily word game: play from the tee word to the pin word, one edit per stroke.">
 <meta name="theme-color" content="#f4efe0">
 <link rel="stylesheet" href="style.css">
-<script>
-  const qs = new URLSearchParams(location.search), ls = k => { try { return localStorage.getItem(k); } catch { return null; } };
-  document.documentElement.dataset.par = qs.get("par") || ls("oea:par") || "1";
-</script>
 </head>
 <body>
 <main>
-  <nav id="variants" aria-label="Style options (review only)"></nav>
   <header class="top">
     <div class="ttl"><h1>Word Golf</h1><span class="when">#<span id="hole"></span> · <span id="date"></span></span></div>
     <details class="how">

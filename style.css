@@ -78,13 +78,6 @@ button:disabled { opacity:.4; cursor:default; }
 @keyframes pop { 0% { transform:scale(.5) rotate(-8deg); } 60% { transform:scale(1.2) rotate(2deg); } 100% { transform:none; } }
 @media (prefers-reduced-motion:reduce) { .play li.fresh, .play li.fresh .t { animation:none !important; } }
 
-/* ===== review strip ===== */
-#variants { display:flex; gap:6px; align-items:center; padding:6px 10px; background:#14180f; color:#cfd2c0; font:600 .7rem var(--mono); overflow-x:auto; white-space:nowrap; margin:0; padding-top:calc(6px + env(safe-area-inset-top)); }
-#variants span { color:#8b9078; text-transform:uppercase; letter-spacing:.1em; margin-right:2px; }
-#variants button { padding:4px 10px; border:1px solid #5b6150; border-radius:999px; background:none; color:#cfd2c0; font:inherit; }
-#variants button[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--ink); }
-main > .top, main > #hud { margin-left:0; margin-right:0; }
-
 /* ===== HEADER (locked): pine bar, stacked title + date chip, round ?, gold rule ===== */
 .top { position:relative; z-index:3; display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--pine); color:var(--paper); border-bottom:4px solid var(--gold); }
 .ttl { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:3px; }
@@ -96,39 +89,17 @@ h1 { margin:0; font:700 1.6rem/1.05 var(--serif); letter-spacing:.01em; }
 .pop { position:absolute; right:12px; top:calc(100% + 12px); z-index:5; width:min(320px,calc(100% - 24px)); padding:12px 14px; border:2px solid var(--pine); border-radius:14px;
   background:var(--card); color:var(--ink); box-shadow:3px 3px 0 var(--sand); font-size:.95rem; font-weight:400; }
 
-/* ===== TEE → PIN + PIPS (pips locked; how strokes/par are spelled out is being iterated) ===== */
+main > .top, main > #hud { margin-left:0; margin-right:0; }
+
+/* ===== TEE → PIN, PIPS, and the strokes / par cells (locked) ===== */
 #hud { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 16px; background:var(--card); border-bottom:2px solid var(--pine); color:var(--muted); }
 #hud b { font:700 1.15rem var(--serif); letter-spacing:.04em; color:var(--pine); text-transform:uppercase; }
 #hud small { font:600 .62rem var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
 .ends { display:flex; align-items:center; gap:8px; } .to { font-style:normal; color:var(--muted); }
-.stat { display:flex; align-items:center; gap:8px; }
-.pips { display:inline-flex; gap:4px; }
-.pip { flex:none; width:clamp(6px, calc(128px / var(--pn, 4) - 4px), 12px); height:clamp(6px, calc(128px / var(--pn, 4) - 4px), 12px); border-radius:50%; border:2px solid var(--pine); }
+.stat { display:flex; align-items:center; gap:10px; min-width:0; }
+.pips { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; max-width:112px; }   /* up to 7 in a row, then wraps */
+.pip { flex:none; width:12px; height:12px; border-radius:50%; border:2px solid var(--pine); }
 .pip.on { background:var(--pine); } .pip.over { border-color:var(--red); background:var(--red); }
-.cnt, .par { display:inline-flex; align-items:baseline; gap:4px; }
-
-/* 1 · Inline: ●●●●● 5 · PAR 4 */
-[data-par="1"] .cnt small { display:none; }
-[data-par="1"] .par::before { content:"·"; color:var(--muted); }
-[data-par="1"] #hud b#h-strokes { font-size:1.3rem; }
-
-/* 2 · Cells: two little score cells, number over its label */
-[data-par="2"] .stat { gap:10px; }
-[data-par="2"] .cnt, [data-par="2"] .par { flex-direction:column; align-items:center; gap:0; line-height:1; }
-[data-par="2"] .par { flex-direction:column-reverse; padding-left:10px; border-left:2px dashed var(--sand); }
-[data-par="2"] .cnt b, [data-par="2"] .par b { font-size:1.3rem; }
-
-/* 3 · Stacked: "STROKES 5 · PAR 4" over the pips, right-aligned */
-[data-par="3"] .stat { flex-direction:column; align-items:flex-end; gap:5px; }
-[data-par="3"] .stat { display:grid; grid-template-columns:auto auto; justify-content:end; column-gap:8px; row-gap:4px; align-items:baseline; }
-[data-par="3"] .cnt { grid-column:1; grid-row:1; flex-direction:row-reverse; } [data-par="3"] .par { grid-column:2; grid-row:1; }
-[data-par="3"] .par::before { content:"·"; margin-right:4px; }
-[data-par="3"] .pips { grid-column:1 / span 2; grid-row:2; justify-self:end; }
-[data-par="3"] .cnt b, [data-par="3"] .par b { font-size:1.05rem; }
-
-/* 4 · Two rows: tee → pin with par on the first row, pips with the stroke count on the second */
-[data-par="4"] #hud { display:grid; grid-template-columns:1fr auto; gap:6px 10px; }
-[data-par="4"] .stat { display:contents; }
-[data-par="4"] .ends { grid-column:1; grid-row:1; } [data-par="4"] .par { grid-column:2; grid-row:1; justify-self:end; }
-[data-par="4"] .pips { grid-column:1; grid-row:2; } [data-par="4"] .cnt { grid-column:2; grid-row:2; justify-self:end; }
-[data-par="4"] .cnt b { font-size:1.2rem; } [data-par="4"] .par b { font-size:1.05rem; }
+.cnt, .par { display:inline-flex; flex-direction:column; align-items:center; gap:0; line-height:1; }
+.par { flex-direction:column-reverse; padding-left:10px; border-left:2px dashed var(--sand); }
+#hud .cnt b, #hud .par b { font-size:1.3rem; }

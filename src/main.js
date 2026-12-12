@@ -10,11 +10,10 @@ const key = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("d
 const puzzle = dailyPuzzle(key, friendly, COMMON, full);
 
 // ---- persistence (per-day progress + lifetime stats) ----
-const SAVE = "oea:day:" + key, STATS = "oea:stats";
+const STATS = "oea:stats";   // lifetime streak/stats only — in-progress games are NOT saved, so every load starts at zero
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let state = load(SAVE, null);
-if (!state || state.path?.[0] !== puzzle.start) state = { path: [puzzle.start], hints: 0, done: false };
+let state = { path: [puzzle.start], hints: 0, done: false };
 
 const path = () => state.path;
 const current = () => path().at(-1);
@@ -74,7 +73,6 @@ function render() {
   if (state.done) ol.lastElementChild.classList.add("won");
   $("h-tee").textContent = puzzle.start; $("h-pin").textContent = puzzle.goal;
   $("h-strokes").textContent = strokes; $("h-par").textContent = puzzle.par;
-  $("pips").style.setProperty("--pn", Math.max(puzzle.par, strokes));
   $("pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, strokes) }, (_, i) => el("span", "pip" + (i < strokes ? " on" : "") + (i >= puzzle.par ? " over" : ""))));
   $("dock").classList.toggle("done", state.done);
   $("result").hidden = !state.done;
@@ -108,7 +106,7 @@ function tickCountdown() {
 setInterval(() => { if (state.done) tickCountdown(); }, 1000);
 
 
-function commit() { save(SAVE, state); render(); requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" })); }
+function commit() { render(); requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" })); }
 
 function submit() {
   if (state.done || !typed) return;
@@ -161,16 +159,5 @@ $("share").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(t); $("share").textContent = "Copied!"; } catch { $("share").textContent = "Copy failed"; }
   setTimeout(() => $("share").textContent = "Copy scorecard", 1500);
 });
-
-// ---- par/strokes display options (review only; remove once chosen) ----
-const PARS = ["Inline", "Cells", "Stacked", "Two rows"];
-function setPar(id) {
-  document.documentElement.dataset.par = id;
-  try { localStorage.setItem("oea:par", id); } catch {}
-  for (const b of document.querySelectorAll("#variants button")) b.setAttribute("aria-pressed", String(b.dataset.id === String(id)));
-}
-$("variants").append(el("span", "", "Pips"));
-PARS.forEach((n, i) => { const b = el("button", "", `${i + 1} · ${n}`); b.type = "button"; b.dataset.id = i + 1; b.addEventListener("click", () => setPar(i + 1)); $("variants").append(b); });
-setPar(document.documentElement.dataset.par);
 
 render();
