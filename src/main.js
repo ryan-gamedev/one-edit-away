@@ -19,45 +19,62 @@ if (!state || state.path?.[0] !== puzzle.start) state = { path: [puzzle.start], 
 const path = () => state.path;
 const current = () => path().at(-1);
 
-function say(text, info = false) { const m = $("message"); m.textContent = text; m.className = info ? "info" : ""; }
 
-const KIND = { "~": ["sub", "swap"], "+": ["add", "add"], "-": ["del", "remove"] };
+// ---- UI state ----
+let typed = "";
+const MAXLEN = 7;
+const KIND = { "~": ["sub", "~ swap"], "+": ["add", "+ add"], "-": ["del", "− del"] };
 
-/** A word as per-letter spans; the letter that just changed (if any) is marked. */
-function wordEl(w, prev) {
-  const el = document.createElement("span"); el.className = "w";
+function tile(ch, cls = "", badge = "") {
+  const t = document.createElement("span"); t.className = "t " + cls; t.textContent = ch;
+  if (badge) { const b = document.createElement("i"); b.className = "badge"; b.textContent = badge; t.append(b); }
+  return t;
+}
+
+/** One stroke row: edit label on the left, letter tiles on the right. */
+function rowEl(prev, w, i) {
+  const li = document.createElement("li");
   const kind = prev ? editKind(prev, w) : null;
+  const lab = document.createElement("span");
+  lab.className = "lab " + (kind ? KIND[kind][0] : "");
+  lab.textContent = kind ? KIND[kind][1] : "Start";
+  const tiles = document.createElement("div"); tiles.className = "tiles";
   let at = -1;
-  if (kind === "~" || kind === "+") { at = 0; while (at < prev.length && prev[at] === w[at]) at++; }
-  [...w].forEach((c, i) => {
-    const l = document.createElement("span"); l.className = "l" + (i === at ? " chg " + KIND[kind][0] : ""); l.textContent = c; el.append(l);
+  if (kind) { at = 0; while (at < Math.min(prev.length, w.length) && prev[at] === w[at]) at++; }
+  [...w].forEach((c, k) => {
+    if (kind === "-" && k === at) tiles.append(tile(prev[at], "ghost"));   // the letter that was removed
+    tiles.append(k === at && kind === "~" ? tile(c, "chg sub", "~")
+               : k === at && kind === "+" ? tile(c, "chg add", "+") : tile(c));
   });
-  return el;
+  if (kind === "-" && at >= w.length) tiles.append(tile(prev[at], "ghost"));  // removed from the end
+  li.append(lab, tiles);
+  return li;
+}
+
+function renderSlot() {
+  const slot = $("slot"); slot.replaceChildren();
+  if (!typed) { const b = document.createElement("span"); b.className = "blank"; b.textContent = "_"; slot.append(b); return; }
+  [...typed].forEach(c => slot.append(tile(c)));
+}
+
+function prompt(html, cls = "") { const p = $("prompt"); p.className = cls; p.innerHTML = html; }
+function defaultPrompt() {
+  prompt(`Add (+), remove (−), or swap (~) 1 letter from <b>${current().toUpperCase()}</b>`);
 }
 
 function render() {
   const strokes = path().length - 1;
   $("hole").textContent = puzzle.number; $("date").textContent = key; $("par").textContent = puzzle.par;
-  $("start").textContent = puzzle.start; $("goal").textContent = puzzle.goal;
-  $("current-word").textContent = current(); $("current-goal").textContent = "→ " + puzzle.goal;
-  $("s-tee").textContent = puzzle.start; $("s-pin").textContent = puzzle.goal;
-  $("s-strokes").textContent = strokes; $("s-par").textContent = puzzle.par;
-  const ol = $("chain"); ol.replaceChildren(); ol.dataset.goal = puzzle.goal;
-  path().forEach((w, i) => {
-    const li = document.createElement("li");
-    const kind = i ? KIND[editKind(path()[i - 1], w)] : null;
-    const n = document.createElement("span"); n.className = "n"; n.textContent = i ? i : "Tee";
-    const e = document.createElement("span"); e.className = "e " + (kind ? kind[0] : ""); e.textContent = kind ? kind[1] : "";
-    li.append(n, wordEl(w, i ? path()[i - 1] : null), e);
-    if (i === path().length - 1) li.classList.add(state.done ? "won" : "current");
-    ol.append(li);
-  });
-  $("total").textContent = state.done ? `${strokes} strokes — ${scoreName(strokes, puzzle.par)}` : `${strokes} stroke${strokes === 1 ? "" : "s"} · par ${puzzle.par}`;
+  $("start").textContent = puzzle.start; $("goal").textContent = puzzle.goal; $("strokes").textContent = strokes;
+  const ol = $("chain"); ol.replaceChildren();
+  path().forEach((w, i) => ol.append(rowEl(i ? path()[i - 1] : null, w, i)));
+  if (state.done) ol.lastElementChild.classList.add("won");
   $("undo").disabled = state.done || strokes === 0;
   $("hint").disabled = state.done;
-  $("input").disabled = $("form").querySelector("button").disabled = state.done;
+  $("dock").classList.toggle("done", state.done);
   $("result").hidden = !state.done;
-  if (state.done) showResult();
+  typed = ""; renderSlot();
+  if (state.done) showResult(); else defaultPrompt();
 }
 
 function recordStats() {
@@ -85,25 +102,63 @@ function tickCountdown() {
 }
 setInterval(() => { if (state.done) tickCountdown(); }, 1000);
 
-function commit() { save(SAVE, state); render(); }
 
-$("form").addEventListener("submit", e => {
-  e.preventDefault();
+function commit() { save(SAVE, state); render(); requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" })); }
+
+function submit() {
+  if (state.done || !typed) return;
+  const r = checkMove(current(), typed, full, path());
+  if (!r.ok) {
+    prompt(r.reason, "err");
+    const s = $("slot"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
+    return;
+  }
+  state.path.push(r.word);
+  if (r.word === puzzle.goal) { state.done = true; recordStats(); }
+  commit();
+}
+
+function press(k) {
   if (state.done) return;
-  const r = checkMove(current(), $("input").value, full, path());
-  if (!r.ok) { say(r.reason); $("input").classList.remove("shake"); void $("input").offsetWidth; $("input").classList.add("shake"); return; }
-  state.path.push(r.word); $("input").value = "";
-  if (r.word === puzzle.goal) { state.done = true; recordStats(); say(""); } else say("");
-  commit(); $("input").focus();
+  if (k === "go") return submit();
+  if (k === "back") typed = typed.slice(0, -1);
+  else if (k === "clear") typed = "";
+  else if (typed.length < MAXLEN) typed += k;
+  renderSlot(); defaultPrompt();
+}
+
+// on-screen keyboard (CSS shows it only on small/touch screens)
+const KB = [[..."qwertyuiop"], [..."asdfghjkl"], ["clear", ..."zxcvbnm", "back", "go"]];
+const LABEL = { clear: "↰", back: "⌫", go: "GO ↵" };
+for (const row of KB) {
+  const r = document.createElement("div"); r.className = "r";
+  for (const k of row) {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.k = k;
+    b.textContent = LABEL[k] ?? k; b.setAttribute("aria-label", { clear: "clear", back: "backspace", go: "submit" }[k] ?? k);
+    if (k === "go") b.classList.add("go"); else if (k === "clear" || k === "back") b.classList.add("wide");
+    r.append(b);
+  }
+  $("kb").append(r);
+}
+$("kb").addEventListener("click", e => { const b = e.target.closest("button"); if (b) press(b.dataset.k); });
+
+// physical keyboard
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Enter") { if (e.target.closest?.("button, summary")) return; e.preventDefault(); return submit(); }
+  if (e.key === "Backspace") { e.preventDefault(); return press("back"); }
+  if (e.key === "Escape") return press("clear");
+  if (/^[a-zA-Z]$/.test(e.key) && !e.target.closest?.("button, summary")) press(e.key.toLowerCase());
 });
-$("undo").addEventListener("click", () => { if (path().length > 1 && !state.done) { state.path.pop(); say(""); commit(); } });
+
+$("undo").addEventListener("click", () => { if (path().length > 1 && !state.done) { state.path.pop(); commit(); } });
 $("hint").addEventListener("click", () => {
   const p = hintPath(current(), puzzle.goal, friendly, full);
-  if (!p || p.length < 2) return say("No route from here — try a mulligan.");
-  state.hints++; say(`Caddie says: try "${p[1]}" (${p.length - 1} to go)`, true); save(SAVE, state);
+  if (!p || p.length < 2) return prompt("No route from here — try Undo.", "err");
+  state.hints++; save(SAVE, state); prompt(`Caddie says: try <b>${p[1].toUpperCase()}</b> (${p.length - 1} to go)`, "tip");
 });
 $("reset").addEventListener("click", () => {
-  if (state.done || path().length === 1 || confirm("Restart this puzzle?")) { state = { path: [puzzle.start], hints: state.done ? state.hints : state.hints, done: false }; say(""); commit(); }
+  if (state.done || path().length === 1 || confirm("Restart this hole?")) { state = { path: [puzzle.start], hints: state.hints, done: false }; commit(); }
 });
 $("share").addEventListener("click", async () => {
   const t = $("share-text").textContent;
@@ -112,19 +167,3 @@ $("share").addEventListener("click", async () => {
 });
 
 render();
-
-// ---- layouts ----
-const LAYOUTS = ["Classic scorecard", "Card columns", "Letter boxes", "Fairway map", "Focus", "Trail", "Leaderboard"];
-function setLayout(id) {
-  document.documentElement.dataset.layout = id;
-  try { localStorage.setItem("oea:layout", id); } catch {}
-  $("layout-name").textContent = `Layout ${id} · ${LAYOUTS[id - 1]}`;
-  for (const b of $("layouts").children) b.setAttribute("aria-pressed", String(b.dataset.id === String(id)));
-}
-LAYOUTS.forEach((name, i) => {
-  const b = document.createElement("button");
-  b.type = "button"; b.dataset.id = i + 1; b.title = name; b.textContent = i + 1;
-  b.addEventListener("click", () => setLayout(i + 1));
-  $("layouts").append(b);
-});
-setLayout(document.documentElement.dataset.layout);
