@@ -30,8 +30,6 @@ button:disabled { opacity:.4; cursor:default; }
   border:2px solid var(--pine); border-radius:calc(var(--t) * .18); background:#fffdf3; box-shadow:3px 3px 0 var(--sand);
   font:700 calc(var(--t) * .56) var(--serif); color:var(--pine); text-transform:uppercase; }
 .t.chg.sub { background:var(--gold); } .t.chg.add { background:var(--add); color:#fff; border-color:#1d6a38; }
-.t .badge { position:absolute; top:-8px; right:-8px; width:18px; height:18px; border-radius:50%; background:var(--pine); color:#fff;
-  font:700 .7rem/18px var(--mono); text-align:center; }
 .t.ghost { background:#c0392b33; border:2px dashed var(--red); color:var(--red); box-shadow:none; text-decoration:line-through; text-decoration-thickness:2px; }
 .play li.won .t:not(.ghost) { background:var(--pine); color:var(--paper); border-color:var(--pine); box-shadow:3px 3px 0 var(--gold); }
 .play li.won .t.chg { background:var(--pine); }

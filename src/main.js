@@ -24,9 +24,8 @@ let typed = "";
 const MAXLEN = 7;
 const KIND = { "~": ["sub", "~ swap"], "+": ["add", "+ add"], "-": ["del", "− del"] };
 
-function tile(ch, cls = "", badge = "") {
+function tile(ch, cls = "") {
   const t = document.createElement("span"); t.className = "t " + cls; t.textContent = ch;
-  if (badge) { const b = document.createElement("i"); b.className = "badge"; b.textContent = badge; t.append(b); }
   return t;
 }
 const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -47,7 +46,7 @@ function rowEl(prev, w, fresh) {
   const put = t => { t.style.gridColumn = ++col; tiles.append(t); };
   [...w].forEach((c, k) => {
     if (kind === "-" && k === at) put(tile(prev[at], "ghost"));                  // the letter that was removed
-    put(k === at && kind === "~" ? tile(c, "chg sub", "~") : k === at && kind === "+" ? tile(c, "chg add", "+") : tile(c));
+    put(k === at && kind === "~" ? tile(c, "chg sub") : k === at && kind === "+" ? tile(c, "chg add") : tile(c));
   });
   if (kind === "-" && at >= w.length) put(tile(prev[at], "ghost"));              // removed from the end
   li.append(lab, tiles);
