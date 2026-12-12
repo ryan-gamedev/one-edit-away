@@ -1,4 +1,4 @@
-# One Edit Away
+# Word Golf
 
 A daily word game. You're given a start word and a goal word. Each move changes the
 current word by exactly **one edit** (Levenshtein distance 1): swap a letter, add a letter,

@@ -131,10 +131,15 @@ export function editKind(a, b) {
   return a.length === b.length ? "~" : a.length < b.length ? "+" : "-";
 }
 
+/** Golf-style label for strokes vs par (par is the true minimum, so never under). */
+export function scoreName(strokes, par) {
+  const d = strokes - par;
+  return d <= 0 ? "Par" : d === 1 ? "Bogey" : d === 2 ? "Double bogey" : d === 3 ? "Triple bogey" : `+${d}`;
+}
+
 export function shareText(p, path, hints) {
-  const moves = path.length - 1;
+  const strokes = path.length - 1;
   const icon = { "~": "🟦", "+": "🟩", "-": "🟥" };
   const icons = path.slice(1).map((w, i) => icon[editKind(path[i], w)]).join("");
-  const rating = moves === p.par ? "Perfect!" : `+${moves - p.par} over par`;
-  return `One Edit Away #${p.number}\n${p.start} → ${p.goal}\n${icons}\n${moves} moves (par ${p.par}) · ${rating}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
+  return `⛳ Word Golf #${p.number}\n${p.start} → ${p.goal}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
 }

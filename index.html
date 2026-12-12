@@ -3,50 +3,63 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>One Edit Away</title>
-<meta name="description" content="A daily word game: turn the start word into the goal word, one edit at a time.">
+<title>Word Golf</title>
+<meta name="description" content="A daily word game: play from the tee word to the pin word, one edit per stroke.">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem("oea:theme") || "clubhouse";</script>
 </head>
 <body>
 <main>
   <header>
-    <h1>One Edit <span>Away</span></h1>
-    <p id="puzzle-meta"></p>
+    <h1>Word <span>Golf</span></h1>
+    <nav id="themes" aria-label="Theme"></nav>
   </header>
 
-  <section class="rules" id="rules">
-    Change <b>one letter</b> per move — <b class="k-sub">swap</b>, <b class="k-add">add</b>, or <b class="k-del">remove</b> —
-    and every step must be a real word. Reach the goal in as few moves as you can.
-  </section>
+  <article class="card">
+    <div class="card-head">
+      <span>Hole <b id="hole"></b></span>
+      <span id="date"></span>
+      <span>Par <b id="par"></b></span>
+    </div>
 
-  <section class="board">
-    <div class="endpoint"><small>Start</small><strong id="start"></strong></div>
-    <div class="arrow">→</div>
-    <div class="endpoint goal"><small>Goal</small><strong id="goal"></strong></div>
-  </section>
+    <p class="rules">
+      One <b>stroke</b> = one edit: <b class="k-sub">swap</b>, <b class="k-add">add</b> or <b class="k-del">remove</b>
+      a letter. Every lie must be a real word. Get from the tee to the pin in as few strokes as you can.
+    </p>
 
-  <ol id="chain" aria-label="Your word chain"></ol>
+    <div class="board">
+      <div class="endpoint"><small>Tee</small><strong id="start"></strong></div>
+      <div class="flag" aria-hidden="true">⛳</div>
+      <div class="endpoint goal"><small>Pin</small><strong id="goal"></strong></div>
+    </div>
 
-  <form id="form" autocomplete="off">
-    <input id="input" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false"
-           maxlength="8" placeholder="Type the next word" aria-label="Next word">
-    <button type="submit">Go</button>
-  </form>
-  <p id="message" role="status" aria-live="polite"></p>
+    <table id="scorecard">
+      <thead><tr><th>Stroke</th><th>Word</th><th>Edit</th></tr></thead>
+      <tbody id="chain"></tbody>
+      <tfoot><tr><th>Score</th><td id="total" colspan="2"></td></tr></tfoot>
+    </table>
 
-  <div class="actions">
-    <button id="undo" type="button">Undo</button>
-    <button id="hint" type="button">Hint</button>
-    <button id="reset" type="button">Restart</button>
-  </div>
+    <form id="form" autocomplete="off">
+      <input id="input" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"
+             maxlength="8" placeholder="Next word…" aria-label="Next word">
+      <button type="submit">Swing</button>
+    </form>
+    <p id="message" role="status" aria-live="polite"></p>
 
-  <section id="result" hidden>
-    <h2 id="result-title"></h2>
-    <pre id="share-text"></pre>
-    <button id="share" type="button">Copy result</button>
-    <p id="stats"></p>
-    <p id="countdown"></p>
-  </section>
+    <div class="actions">
+      <button id="undo" type="button">Mulligan</button>
+      <button id="hint" type="button">Caddie tip</button>
+      <button id="reset" type="button">Restart</button>
+    </div>
+
+    <section id="result" hidden>
+      <h2 id="result-title"></h2>
+      <pre id="share-text"></pre>
+      <button id="share" type="button">Copy scorecard</button>
+      <p id="stats"></p>
+      <p id="countdown"></p>
+    </section>
+  </article>
 </main>
 <script type="module" src="src/main.js"></script>
 </body>

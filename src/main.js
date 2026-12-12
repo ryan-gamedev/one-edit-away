@@ -1,5 +1,5 @@
 import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
-import { WordGraph, dateKey, dailyPuzzle, checkMove, editKind, hintPath, shareText } from "./game.js";
+import { WordGraph, dateKey, dailyPuzzle, checkMove, editKind, hintPath, shareText, scoreName } from "./game.js";
 
 const $ = id => document.getElementById(id);
 const full = new WordGraph(DICTIONARY);
@@ -21,23 +21,23 @@ const current = () => path().at(-1);
 
 function say(text, info = false) { const m = $("message"); m.textContent = text; m.className = info ? "info" : ""; }
 
+const KIND = { "~": ["sub", "swap"], "+": ["add", "add"], "-": ["del", "remove"] };
+
 function render() {
-  $("puzzle-meta").textContent = `Puzzle #${puzzle.number} · ${key} · par ${puzzle.par}`;
+  $("hole").textContent = puzzle.number; $("date").textContent = key; $("par").textContent = puzzle.par;
   $("start").textContent = puzzle.start; $("goal").textContent = puzzle.goal;
-  const ol = $("chain"); ol.replaceChildren();
+  const tb = $("chain"); tb.replaceChildren();
   path().forEach((w, i) => {
-    const li = document.createElement("li");
-    const tag = document.createElement("span");
-    const kind = i ? editKind(path()[i - 1], w) : null;
-    tag.className = "tag " + (kind === "~" ? "sub" : kind === "+" ? "add" : kind === "-" ? "del" : "start");
-    tag.textContent = kind === "~" ? "~" : kind === "+" ? "+" : kind === "-" ? "−" : "•";
-    tag.title = kind === "~" ? "swapped a letter" : kind === "+" ? "added a letter" : kind === "-" ? "removed a letter" : "start";
-    li.append(tag, w);
-    if (i === path().length - 1) li.classList.add(state.done ? "won" : "current");
-    ol.append(li);
+    const tr = document.createElement("tr");
+    const kind = i ? KIND[editKind(path()[i - 1], w)] : null;
+    const cells = [["n", i ? i : "Tee"], ["w", w], ["e " + (kind ? kind[0] : ""), kind ? kind[1] : ""]];
+    for (const [cls, text] of cells) { const td = document.createElement("td"); td.className = cls; td.textContent = text; tr.append(td); }
+    if (i === path().length - 1) tr.classList.add(state.done ? "won" : "current");
+    tb.append(tr);
   });
-  const moves = path().length - 1;
-  $("undo").disabled = state.done || moves === 0;
+  const strokes = path().length - 1;
+  $("total").textContent = state.done ? `${strokes} strokes — ${scoreName(strokes, puzzle.par)}` : `${strokes} stroke${strokes === 1 ? "" : "s"} · par ${puzzle.par}`;
+  $("undo").disabled = state.done || strokes === 0;
   $("hint").disabled = state.done;
   $("input").disabled = $("form").querySelector("button").disabled = state.done;
   $("result").hidden = !state.done;
@@ -56,7 +56,7 @@ function recordStats() {
 
 function showResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
-  $("result-title").textContent = over === 0 ? "Perfect — par! 🎯" : over < 3 ? "Solved! 🎉" : "Made it! 🧭";
+  $("result-title").textContent = over === 0 ? "Par — in the hole! 🎯" : `${scoreName(moves, puzzle.par)} — holed out ⛳`;
   $("share-text").textContent = shareText(puzzle, path(), state.hints);
   const s = load(STATS, null);
   if (s) $("stats").textContent = `Played ${s.played} · Streak ${s.streak} (best ${s.best}) · Perfect ${s.perfect}`;
@@ -83,8 +83,8 @@ $("form").addEventListener("submit", e => {
 $("undo").addEventListener("click", () => { if (path().length > 1 && !state.done) { state.path.pop(); say(""); commit(); } });
 $("hint").addEventListener("click", () => {
   const p = hintPath(current(), puzzle.goal, friendly, full);
-  if (!p || p.length < 2) return say("No route from here — try Undo.");
-  state.hints++; say(`Hint: try "${p[1]}" (${p.length - 1} to go)`, true); save(SAVE, state);
+  if (!p || p.length < 2) return say("No route from here — try a mulligan.");
+  state.hints++; say(`Caddie says: try "${p[1]}" (${p.length - 1} to go)`, true); save(SAVE, state);
 });
 $("reset").addEventListener("click", () => {
   if (state.done || path().length === 1 || confirm("Restart this puzzle?")) { state = { path: [puzzle.start], hints: state.done ? state.hints : state.hints, done: false }; say(""); commit(); }
@@ -92,7 +92,29 @@ $("reset").addEventListener("click", () => {
 $("share").addEventListener("click", async () => {
   const t = $("share-text").textContent;
   try { await navigator.clipboard.writeText(t); $("share").textContent = "Copied!"; } catch { $("share").textContent = "Copy failed"; }
-  setTimeout(() => $("share").textContent = "Copy result", 1500);
+  setTimeout(() => $("share").textContent = "Copy scorecard", 1500);
 });
 
 render();
+
+// ---- themes ----
+const THEMES = [
+  ["clubhouse", "Clubhouse Classic", "#1f4a2c", "#fbf6e4"],
+  ["links", "Seaside Links", "#173a5e", "#d8cfae"],
+  ["magnolia", "Magnolia", "#d1537f", "#2c5a3c"],
+  ["backnine", "Back Nine", "#0d1a14", "#e3c36a"],
+  ["proshop", "Pro Shop '74", "#c2571a", "#f6e7c1"],
+];
+function setTheme(id) {
+  document.documentElement.dataset.theme = id;
+  try { localStorage.setItem("oea:theme", id); } catch {}
+  for (const b of $("themes").children) b.setAttribute("aria-pressed", String(b.dataset.id === id));
+}
+for (const [id, name, c1, c2] of THEMES) {
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.id = id; b.title = name; b.setAttribute("aria-label", name + " theme");
+  b.style.setProperty("--c1", c1); b.style.setProperty("--c2", c2);
+  b.addEventListener("click", () => setTheme(id));
+  $("themes").append(b);
+}
+setTheme(document.documentElement.dataset.theme);
