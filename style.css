@@ -79,9 +79,6 @@ h1 { margin:0; font:700 1.6rem/1.05 var(--serif); color:var(--paper); letter-spa
 @media (min-width:701px) and (pointer:fine) { :root { --t:56px; } .play li { grid-template-columns:6.4rem 1fr; } }
 
 /* ===== B, locked in: slim HUD strip under the header ===== */
-#variants { display:flex; gap:6px; align-items:center; padding:6px 10px; background:#14180f; color:#cfd2c0; font:600 .7rem var(--mono); overflow-x:auto; white-space:nowrap; margin:0; padding-top:calc(6px + env(safe-area-inset-top)); }
-#variants button { padding:4px 10px; border:1px solid #5b6150; border-radius:999px; background:none; color:#cfd2c0; font:inherit; }
-#variants button[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--ink); }
 main { padding-top:0; } .top { padding-top:12px; }
 #hud { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0; padding:9px 16px; background:var(--card);
   border-bottom:2px solid var(--pine); font:500 .8rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
@@ -89,11 +86,9 @@ main { padding-top:0; } .top { padding-top:12px; }
 #hud .hud-stat b { font-size:1rem; }
 .play { border-top:0; }
 
-/* ===== how a row shows the move from the previous word ===== */
+/* ===== rows: one shared left-aligned 7-column grid, so unchanged letters line up ===== */
 .tiles { display:grid; grid-template-columns:repeat(7, var(--t)); gap:4px; justify-content:center; }
 .play li { position:relative; }
-.was, .arr, .ld, .prev { display:none; }
-.lp { display:inline; }
 
 /* new strokes animate in, so the eye sees what just moved */
 .play li.fresh { animation:rise .3s ease-out; }
@@ -101,30 +96,3 @@ main { padding-top:0; } .top { padding-top:12px; }
 @keyframes rise { from { opacity:0; transform:translateY(12px); } }
 @keyframes pop { 0% { transform:scale(.5) rotate(-8deg); } 60% { transform:scale(1.2) rotate(2deg); } 100% { transform:none; } }
 @media (prefers-reduced-motion:reduce) { .play li.fresh, .play li.fresh .t { animation:none !important; } }
-
-/* 1 · Was-bubble: the replaced letter hangs off the new one, struck through */
-[data-move="1"] .was { display:block; position:absolute; top:-10px; left:-8px; padding:0 5px; min-width:17px; text-align:center; background:#fff; border:2px solid var(--red); border-radius:8px;
-  color:var(--red); font:700 .68rem/1.25 var(--mono); text-decoration:line-through; text-transform:uppercase; }
-
-/* 2 · Says it: the left label spells out the change; no badges on the tiles */
-[data-move="2"] .lp { display:none; } [data-move="2"] .ld { display:inline; }
-[data-move="2"] .lab { min-width:4.6rem; }
-[data-move="2"] .badge { display:none; }
-
-/* 3 · Arrows: a coloured arrow drops from the row above onto the changed tile */
-[data-move="3"] .play { gap:30px; padding-top:26px; }
-[data-move="3"] .badge { display:none; }
-[data-move="3"] .arr { display:block; position:absolute; left:50%; top:-27px; transform:translateX(-50%); white-space:nowrap; font:700 .72rem/1 var(--mono); text-transform:uppercase; color:var(--muted); text-decoration:line-through; text-decoration-color:var(--red); }
-[data-move="3"] .arr::after { content:"↓"; display:block; text-decoration:none; font:700 1.1rem/.9 var(--serif); color:var(--sub); margin-top:1px; }
-[data-move="3"] .t.add .arr::after, [data-move="3"] .t.chg.add .arr::after { color:var(--add); }
-[data-move="3"] .t.chg.add .arr { text-decoration:none; }
-
-/* 4 · Pairs: the previous word sits faintly above, with the old letter crossed out */
-[data-move="4"] .play li { display:grid; grid-template-columns:5.4rem 1fr; grid-template-rows:auto auto; row-gap:4px; align-items:center; }
-[data-move="4"] .play li .lab { grid-row:1 / span 2; align-self:center; }
-[data-move="4"] .play { gap:16px; }
-[data-move="4"] .prev { display:grid; grid-template-columns:repeat(7, var(--t)); gap:4px; justify-content:center; grid-column:2; grid-row:1; }
-[data-move="4"] .tiles { grid-column:2; grid-row:2; }
-[data-move="4"] .pt { display:grid; place-items:center; height:22px; font:600 .8rem var(--mono); color:#9b967c; text-transform:uppercase; }
-[data-move="4"] .pt.gone { color:var(--red); text-decoration:line-through; text-decoration-thickness:2px; }
-[data-move="4"] .badge { display:none; }

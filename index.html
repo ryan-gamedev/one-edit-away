@@ -7,15 +7,9 @@
 <meta name="description" content="A daily word game: play from the tee word to the pin word, one edit per stroke.">
 <meta name="theme-color" content="#f4efe0">
 <link rel="stylesheet" href="style.css">
-<script>
-  const vq = new URLSearchParams(location.search).get("move");
-  let vs = null; try { vs = localStorage.getItem("oea:move"); } catch {}
-  document.documentElement.dataset.move = vq || vs || "1";
-</script>
 </head>
 <body>
 <main>
-  <nav id="variants" aria-label="Movement style (review only)"><span>Movement</span></nav>
   <header class="top">
     <h1>Word Golf</h1>
     <span class="when">#<span id="hole"></span> · <span id="date"></span></span>

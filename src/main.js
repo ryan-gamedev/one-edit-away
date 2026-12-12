@@ -33,47 +33,25 @@ function tile(ch, cls = "", badge = "") {
 const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
 
 /**
- * One stroke row. Every row sits on the same 7-column grid, so letters that did not change
- * stay directly under the row above. `prev` is the word before this one (null for the tee).
+ * One stroke row. Every row sits on the same 7-column grid, left-aligned, so letters that did not
+ * change stay directly under the row above. `prev` is the word before this one (null for the tee).
  */
 function rowEl(prev, w, fresh) {
   const li = document.createElement("li"); if (fresh) li.className = "fresh";
   const kind = prev ? editKind(prev, w) : null;
   let at = -1;
   if (kind) { at = 0; while (at < Math.min(prev.length, w.length) && prev[at] === w[at]) at++; }
-  const old = kind === "~" || kind === "-" ? prev[at] : "", added = kind === "+" ? w[at] : "";
-
-  // label: plain ("~ swap") or detailed ("~ A→O") — which one shows is up to the movement variant
-  const lab = el("span", "lab " + (kind ? KIND[kind][0] : ""));
-  lab.append(el("span", "lp", kind ? KIND[kind][1] : "Start"));
-  lab.append(el("span", "ld", !kind ? "Start" : kind === "~" ? `~ ${old}→${w[at]}`.toUpperCase() : kind === "+" ? `+ ${added}`.toUpperCase() : `− ${old}`.toUpperCase()));
+  const lab = el("span", "lab " + (kind ? KIND[kind][0] : ""), kind ? KIND[kind][1] : "Start");
 
   const tiles = el("div", "tiles");
   let col = 0;
-  const put = (t) => { t.style.gridColumn = ++col; tiles.append(t); return t; };
+  const put = t => { t.style.gridColumn = ++col; tiles.append(t); };
   [...w].forEach((c, k) => {
-    if (kind === "-" && k === at) put(tile(old, "ghost"));                       // the letter that was removed
-    if (k === at && kind === "~") {
-      const t = put(tile(c, "chg sub", "~"));
-      t.append(el("b", "was", old), el("b", "arr", old));                         // old letter: bubble (v1) / arrow (v3)
-    } else if (k === at && kind === "+") {
-      const t = put(tile(c, "chg add", "+")); t.append(el("b", "arr", ""));
-    } else put(tile(c));
+    if (kind === "-" && k === at) put(tile(prev[at], "ghost"));                  // the letter that was removed
+    put(k === at && kind === "~" ? tile(c, "chg sub", "~") : k === at && kind === "+" ? tile(c, "chg add", "+") : tile(c));
   });
-  if (kind === "-" && at >= w.length) put(tile(old, "ghost"));                    // removed from the end
-
-  li.append(lab);
-  if (prev) {   // faint copy of the previous word, on the same columns (variant 4)
-    const pv = el("div", "prev"); let pc = 0;
-    [...prev].forEach((c, k) => {
-      if (kind === "+" && k === at) pc++;                                          // gap where the new letter lands
-      const cell = el("span", "pt" + (k === at && kind === "~" ? " gone" : k === at && kind === "-" ? " gone" : ""), c);
-      cell.style.gridColumn = ++pc; pv.append(cell);
-    });
-    if (kind === "+" && at >= prev.length) pc++;
-    li.append(pv);
-  }
-  li.append(tiles);
+  if (kind === "-" && at >= w.length) put(tile(prev[at], "ghost"));              // removed from the end
+  li.append(lab, tiles);
   return li;
 }
 
@@ -182,16 +160,3 @@ $("share").addEventListener("click", async () => {
 });
 
 render();
-
-// ---- movement-style iterations (review only; remove once one is chosen) ----
-const MOVES = { 1: "Was-bubble", 2: "Says it", 3: "Arrows", 4: "Pairs" };
-function setMove(id) {
-  document.documentElement.dataset.move = id;
-  try { localStorage.setItem("oea:move", id); } catch {}
-  for (const b of document.querySelectorAll("#variants button")) b.setAttribute("aria-pressed", String(b.dataset.id === String(id)));
-}
-for (const [id, name] of Object.entries(MOVES)) {
-  const b = document.createElement("button"); b.type = "button"; b.dataset.id = id; b.textContent = `${id} · ${name}`;
-  b.addEventListener("click", () => setMove(id)); $("variants").append(b);
-}
-setMove(document.documentElement.dataset.move in MOVES ? document.documentElement.dataset.move : "1");
