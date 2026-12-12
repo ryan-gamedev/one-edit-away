@@ -64,6 +64,9 @@ function renderSlot() {
 function prompt(html, cls = "") { const p = $("prompt"); p.className = cls; p.innerHTML = html; }
 function defaultPrompt() { prompt(""); }
 
+function setWord(id, w) {   // plain text for some styles, mini tiles for others — CSS picks
+  $(id).textContent = w; $(id + "-t").replaceChildren(...[...w].map(c => el("span", "mt", c)));
+}
 let fresh = false;   // true right after a stroke, so only the new row animates
 function render() {
   const strokes = path().length - 1;
@@ -72,7 +75,9 @@ function render() {
   path().forEach((w, i, all) => ol.append(rowEl(i ? all[i - 1] : null, w, fresh && i === all.length - 1)));
   fresh = false;
   if (state.done) ol.lastElementChild.classList.add("won");
-  $("h-tee").textContent = puzzle.start; $("h-pin").textContent = puzzle.goal; $("h-strokes").textContent = strokes; $("h-par").textContent = puzzle.par;
+  setWord("h-tee", puzzle.start); setWord("h-pin", puzzle.goal);
+  $("h-strokes").textContent = strokes; $("h-par").textContent = puzzle.par;
+  $("pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, strokes) }, (_, i) => el("span", "pip" + (i < strokes ? " on" : "") + (i >= puzzle.par ? " over" : ""))));
   $("dock").classList.toggle("done", state.done);
   $("result").hidden = !state.done;
   typed = ""; renderSlot();
@@ -158,5 +163,19 @@ $("share").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(t); $("share").textContent = "Copied!"; } catch { $("share").textContent = "Copy failed"; }
   setTimeout(() => $("share").textContent = "Copy scorecard", 1500);
 });
+
+// ---- style options (review only; remove once chosen) ----
+const OPTS = { head: ["Bar", "Masthead", "Paper", "Awning"], hud: ["Line", "Tiles", "Stamps", "Pips"] };
+function setOpt(g, id) {
+  document.documentElement.dataset[g] = id;
+  try { localStorage.setItem("oea:" + g, id); } catch {}
+  for (const b of document.querySelectorAll(`#variants button[data-g="${g}"]`)) b.setAttribute("aria-pressed", String(b.dataset.id === String(id)));
+}
+for (const [g, names] of Object.entries(OPTS)) {
+  const lab = el("span", "", g === "head" ? "Header" : "Tee/Pin"); $("variants").append(lab);
+  names.forEach((n, i) => { const b = el("button", "", `${i + 1} · ${n}`); b.type = "button"; b.dataset.g = g; b.dataset.id = i + 1;
+    b.addEventListener("click", () => setOpt(g, i + 1)); $("variants").append(b); });
+  setOpt(g, document.documentElement.dataset[g]);
+}
 
 render();
