@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Edit Away</title>
+<meta name="description" content="A daily word game: turn the start word into the goal word, one edit at a time.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>One Edit <span>Away</span></h1>
+    <p id="puzzle-meta"></p>
+  </header>
+
+  <section class="rules" id="rules">
+    Change <b>one letter</b> per move — <b class="k-sub">swap</b>, <b class="k-add">add</b>, or <b class="k-del">remove</b> —
+    and every step must be a real word. Reach the goal in as few moves as you can.
+  </section>
+
+  <section class="board">
+    <div class="endpoint"><small>Start</small><strong id="start"></strong></div>
+    <div class="arrow">→</div>
+    <div class="endpoint goal"><small>Goal</small><strong id="goal"></strong></div>
+  </section>
+
+  <ol id="chain" aria-label="Your word chain"></ol>
+
+  <form id="form" autocomplete="off">
+    <input id="input" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false"
+           maxlength="8" placeholder="Type the next word" aria-label="Next word">
+    <button type="submit">Go</button>
+  </form>
+  <p id="message" role="status" aria-live="polite"></p>
+
+  <div class="actions">
+    <button id="undo" type="button">Undo</button>
+    <button id="hint" type="button">Hint</button>
+    <button id="reset" type="button">Restart</button>
+  </div>
+
+  <section id="result" hidden>
+    <h2 id="result-title"></h2>
+    <pre id="share-text"></pre>
+    <button id="share" type="button">Copy result</button>
+    <p id="stats"></p>
+    <p id="countdown"></p>
+  </section>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

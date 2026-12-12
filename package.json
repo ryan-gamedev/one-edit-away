@@ -1,0 +1,13 @@
+{
+  "name": "one-edit-away",
+  "version": "0.1.0",
+  "description": "A daily word game: turn one word into the goal word, one Levenshtein-distance-1 edit at a time.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test test/",
+    "build:words": "node scripts/build-words.mjs"
+  },
+  "devDependencies": { "word-list": "^4.1.0" }
+}
