@@ -91,15 +91,33 @@ small { display:block; font:600 .65rem var(--mono); letter-spacing:.18em; text-t
 @media (max-width:700px), (pointer:coarse) { .kb { display:flex; } }
 @media (min-width:701px) and (pointer:fine) { :root { --t:56px; } .play li { grid-template-columns:6.4rem 1fr; } }
 
-/* step back */
-.slotrow { display:flex; align-items:center; gap:8px; }
-.slotrow::before { content:""; flex:0 0 4.6rem; }
-#slot { flex:1; }
-#back { flex:0 0 4.6rem; padding:6px 4px; border:2px solid var(--pine); border-radius:12px; background:var(--card); box-shadow:2px 2px 0 var(--sand);
-  font:600 .8rem var(--mono); color:var(--pine); line-height:1.1; }
-#back small { font-size:.58rem; letter-spacing:.06em; color:var(--muted); }
-#back:active:not(:disabled) { transform:translate(1px,1px); box-shadow:1px 1px 0 var(--sand); }
-.lab.back { background:#e3dbbd; border-style:dashed; }
-.t.chg.back { background:#e3dbbd; } .t .badge { }
-.play li.won .t.chg.back { background:var(--pine); }
-.dock.done .slotrow { display:none; }
+/* ===== layout iterations ===== */
+#layouts { display:flex; gap:6px; align-items:center; padding:6px 10px; background:#14180f; color:#cfd2c0; font:600 .7rem var(--mono); overflow-x:auto; white-space:nowrap; margin:0; padding-top:calc(6px + env(safe-area-inset-top)); }
+#layouts button { padding:4px 10px; border:1px solid #5b6150; border-radius:999px; background:none; color:#cfd2c0; font:inherit; }
+#layouts button[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--ink); }
+main { padding-top:0; } .top { padding-top:12px; }
+#hud, #pinrow, .play li.live { display:none; }
+
+/* B · HUD strip: tee → pin and strokes folded into one slim bar; more room to play */
+[data-layout="B"] .info, [data-layout="C"] .info, [data-layout="D"] .info { display:none; }
+[data-layout="B"] #hud, [data-layout="C"] #hud, [data-layout="D"] #hud { display:flex; justify-content:space-between; align-items:center; gap:10px;
+  margin:0; padding:9px 16px; background:var(--card); border-bottom:2px solid var(--pine); font:500 .8rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+#hud b { font:700 1.15rem var(--serif); letter-spacing:.04em; color:var(--pine); } #hud i { font-style:normal; color:var(--muted); }
+#hud .hud-stat b { font-size:1rem; }
+[data-layout="B"] .play, [data-layout="C"] .play, [data-layout="D"] .play { border-top:0; }
+
+/* C · Pin anchored: the goal sits right above where you type; HUD shows only the score */
+[data-layout="C"] .hud-ends { display:none; } [data-layout="C"] #hud { justify-content:center; }
+[data-layout="C"] #pinrow { display:flex; align-items:center; justify-content:center; gap:12px; margin:0 0 10px; padding:8px 0; border-bottom:2px dashed var(--sand); }
+#pinrow small { color:var(--gold); font-weight:700; }
+#pinrow .tiles { gap:3px; }
+.t.pin { --s:calc(var(--t) * .72); width:var(--s); height:calc(var(--s) * 1.1); font-size:calc(var(--s) * .56); background:#c9a2271f; border:2px dashed var(--gold); color:#8a6d0b; box-shadow:none; }
+
+/* D · Type in grid: the next word is typed right in the graph paper; dock is just the keyboard */
+[data-layout="D"] .play li.live { display:grid; }
+[data-layout="D"] #slot { display:none; }
+[data-layout="D"] .lab.next { background:none; border-style:dashed; color:var(--muted); box-shadow:none; }
+[data-layout="D"] .play li.live .t { background:#fffdf3; }
+[data-layout="D"] .play li.live .blank { margin:0 auto; }
+[data-layout="D"] #prompt { margin-bottom:6px; }
+[data-layout="D"] .dock { padding-top:6px; } [data-layout="D"] .kb { margin-top:6px; }

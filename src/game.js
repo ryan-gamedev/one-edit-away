@@ -115,14 +115,13 @@ export function hintPath(from, goal, friendly, full) {
   return (friendly.has(from) && friendly.shortestPath(from, goal)) || full.shortestPath(from, goal);
 }
 
-/** Validate a move; returns {ok:true, word} or {ok:false, reason}. */
-export function checkMove(current, next, graph, used) {
+/** Validate a move (revisiting a word is allowed — it just costs another stroke); returns {ok:true, word} or {ok:false, reason}. */
+export function checkMove(current, next, graph) {
   next = next.trim().toLowerCase();
   if (!/^[a-z]+$/.test(next)) return { ok: false, reason: "Letters only." };
   if (next === current) return { ok: false, reason: "That's the same word." };
   if (!isOneEdit(current, next)) return { ok: false, reason: "Change exactly one letter: swap, add, or remove." };
   if (!graph.has(next)) return { ok: false, reason: `"${next}" isn't in the word list.` };
-  if (used.includes(next)) return { ok: false, reason: "You've already used that word." };
   return { ok: true, word: next };
 }
 
@@ -137,10 +136,9 @@ export function scoreName(strokes, par) {
   return d <= 0 ? "Par" : d === 1 ? "Bogey" : d === 2 ? "Double bogey" : d === 3 ? "Triple bogey" : `+${d}`;
 }
 
-export function shareText(p, path, hints, backs = []) {
+export function shareText(p, path, hints) {
   const strokes = path.length - 1;
   const icon = { "~": "🟦", "+": "🟩", "-": "🟥" };
-  const icons = path.slice(1).map((w, i) => backs.includes(i + 1) ? "⬜" : icon[editKind(path[i], w)]).join("");
-  const extra = backs.length ? ` · ${backs.length} back${backs.length > 1 ? "s" : ""}` : "";
-  return `⛳ Word Golf #${p.number}\n${p.start} → ${p.goal}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${extra}`;
+  const icons = path.slice(1).map((w, i) => icon[editKind(path[i], w)]).join("");
+  return `⛳ Word Golf #${p.number}\n${p.start} → ${p.goal}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
 }

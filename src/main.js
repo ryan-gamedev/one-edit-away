@@ -15,23 +15,15 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 let state = load(SAVE, null);
 if (!state || state.path?.[0] !== puzzle.start) state = { path: [puzzle.start], hints: 0, done: false };
-state.backs ||= [];   // indices of rows that were "step back" strokes
 
 const path = () => state.path;
 const current = () => path().at(-1);
-/** The words you could actually step back through: replay the rows, popping on each back-step. */
-function trail() {
-  const t = [path()[0]];
-  path().forEach((w, i) => { if (i) state.backs.includes(i) ? t.pop() : t.push(w); });
-  return t;
-}
 
 
 // ---- UI state ----
 let typed = "";
 const MAXLEN = 7;
 const KIND = { "~": ["sub", "~ swap"], "+": ["add", "+ add"], "-": ["del", "− del"] };
-const BACK = ["back", "↩ back"];
 
 function tile(ch, cls = "", badge = "") {
   const t = document.createElement("span"); t.className = "t " + cls; t.textContent = ch;
@@ -40,19 +32,18 @@ function tile(ch, cls = "", badge = "") {
 }
 
 /** One stroke row: edit label on the left, letter tiles on the right. */
-function rowEl(prev, w, i, isBack = false) {
+function rowEl(prev, w, i) {
   const li = document.createElement("li");
   const kind = prev ? editKind(prev, w) : null;
   const lab = document.createElement("span");
-  const [kcls, ktext] = isBack ? BACK : kind ? KIND[kind] : ["", "Start"];
-  lab.className = "lab " + kcls; lab.textContent = ktext;
+  lab.className = "lab " + (kind ? KIND[kind][0] : "");
+  lab.textContent = kind ? KIND[kind][1] : "Start";
   const tiles = document.createElement("div"); tiles.className = "tiles";
   let at = -1;
   if (kind) { at = 0; while (at < Math.min(prev.length, w.length) && prev[at] === w[at]) at++; }
   [...w].forEach((c, k) => {
     if (kind === "-" && k === at) tiles.append(tile(prev[at], "ghost"));   // the letter that was removed
-    tiles.append(isBack && k === at ? tile(c, "chg back", "↩")
-               : k === at && kind === "~" ? tile(c, "chg sub", "~")
+    tiles.append(k === at && kind === "~" ? tile(c, "chg sub", "~")
                : k === at && kind === "+" ? tile(c, "chg add", "+") : tile(c));
   });
   if (kind === "-" && at >= w.length) tiles.append(tile(prev[at], "ghost"));  // removed from the end
@@ -60,10 +51,15 @@ function rowEl(prev, w, i, isBack = false) {
   return li;
 }
 
+function fillTyped(box) {
+  box.replaceChildren();
+  if (!typed) { const b = document.createElement("span"); b.className = "blank"; b.textContent = "_"; box.append(b); return; }
+  [...typed].forEach(c => box.append(tile(c)));
+}
 function renderSlot() {
-  const slot = $("slot"); slot.replaceChildren();
-  if (!typed) { const b = document.createElement("span"); b.className = "blank"; b.textContent = "_"; slot.append(b); return; }
-  [...typed].forEach(c => slot.append(tile(c)));
+  fillTyped($("slot"));
+  const live = document.querySelector("#chain li.live .tiles");
+  if (live) { fillTyped(live); live.closest("li").scrollIntoView({ block: "nearest" }); }
 }
 
 function prompt(html, cls = "") { const p = $("prompt"); p.className = cls; p.innerHTML = html; }
@@ -74,9 +70,15 @@ function render() {
   $("hole").textContent = puzzle.number; $("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }); $("par").textContent = puzzle.par;
   $("start").textContent = puzzle.start; $("goal").textContent = puzzle.goal; $("strokes").textContent = strokes;
   const ol = $("chain"); ol.replaceChildren();
-  path().forEach((w, i) => ol.append(rowEl(i ? path()[i - 1] : null, w, i, state.backs.includes(i))));
+  path().forEach((w, i) => ol.append(rowEl(i ? path()[i - 1] : null, w, i)));
   if (state.done) ol.lastElementChild.classList.add("won");
-  $("back").disabled = state.done || trail().length < 2;
+  else {   // "next word" row, used by layout D (hidden by CSS elsewhere)
+    const li = document.createElement("li"); li.className = "live";
+    const lab = document.createElement("span"); lab.className = "lab next"; lab.textContent = "Next";
+    const tl = document.createElement("div"); tl.className = "tiles"; li.append(lab, tl); ol.append(li);
+  }
+  $("h-tee").textContent = puzzle.start; $("h-pin").textContent = puzzle.goal; $("h-strokes").textContent = strokes; $("h-par").textContent = puzzle.par;
+  $("pintiles").replaceChildren(...[...puzzle.goal].map(c => tile(c, "pin")));
   $("dock").classList.toggle("done", state.done);
   $("result").hidden = !state.done;
   typed = ""; renderSlot();
@@ -96,7 +98,7 @@ function recordStats() {
 function showResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
   $("result-title").textContent = over === 0 ? "Par — in the hole! 🎯" : `${scoreName(moves, puzzle.par)} — holed out ⛳`;
-  $("share-text").textContent = shareText(puzzle, path(), state.hints, state.backs);
+  $("share-text").textContent = shareText(puzzle, path(), state.hints);
   const s = load(STATS, null);
   if (s) $("stats").textContent = `Played ${s.played} · Streak ${s.streak} (best ${s.best}) · Perfect ${s.perfect}`;
   tickCountdown();
@@ -113,7 +115,7 @@ function commit() { save(SAVE, state); render(); requestAnimationFrame(() => win
 
 function submit() {
   if (state.done || !typed) return;
-  const r = checkMove(current(), typed, full, path());
+  const r = checkMove(current(), typed, full);
   if (!r.ok) {
     prompt(r.reason, "err");
     const s = $("slot"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
@@ -123,13 +125,6 @@ function submit() {
   if (r.word === puzzle.goal) { state.done = true; recordStats(); }
   commit();
 }
-
-$("back").addEventListener("click", () => {
-  const t = trail();
-  if (state.done || t.length < 2) return;
-  state.path.push(t.at(-2)); state.backs.push(state.path.length - 1);   // a step back is a stroke
-  commit();
-});
 
 function press(k) {
   if (state.done) return;
@@ -171,3 +166,17 @@ $("share").addEventListener("click", async () => {
 });
 
 render();
+
+// ---- layout iterations (review only; remove once one is chosen) ----
+const LAYOUTS = { A: "Panel", B: "HUD strip", C: "Pin anchored", D: "Type in grid" };
+function setLayout(id) {
+  document.documentElement.dataset.layout = id;
+  try { localStorage.setItem("oea:layout", id); } catch {}
+  for (const b of document.querySelectorAll("#layouts button")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
+  renderSlot();
+}
+for (const [id, name] of Object.entries(LAYOUTS)) {
+  const b = document.createElement("button"); b.type = "button"; b.dataset.id = id; b.textContent = `${id} · ${name}`;
+  b.addEventListener("click", () => setLayout(id)); $("layouts").append(b);
+}
+setLayout(document.documentElement.dataset.layout in LAYOUTS ? document.documentElement.dataset.layout : "A");

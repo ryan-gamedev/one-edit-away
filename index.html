@@ -7,9 +7,15 @@
 <meta name="description" content="A daily word game: play from the tee word to the pin word, one edit per stroke.">
 <meta name="theme-color" content="#f4efe0">
 <link rel="stylesheet" href="style.css">
+<script>
+  const lq = new URLSearchParams(location.search).get("layout");
+  let ls = null; try { ls = localStorage.getItem("oea:layout"); } catch {}
+  document.documentElement.dataset.layout = (lq || ls || "A").toUpperCase();
+</script>
 </head>
 <body>
 <main>
+  <nav id="layouts" aria-label="Layout (review only)"><span>Layout</span></nav>
   <header class="top">
     <h1>Word Golf</h1>
     <span class="when">#<span id="hole"></span> · <span id="date"></span></span>
@@ -21,6 +27,11 @@
       </div>
     </details>
   </header>
+
+  <div id="hud">
+    <span class="hud-ends"><b id="h-tee"></b> <i>→</i> <b id="h-pin"></b></span>
+    <span class="hud-stat">Strokes <b id="h-strokes"></b> · Par <b id="h-par"></b></span>
+  </div>
 
   <section class="info" aria-label="Hole">
     <div class="ends">
@@ -41,11 +52,9 @@
   </section>
 
   <div class="dock" id="dock">
+    <div id="pinrow"><small>⛳ Pin</small><div class="tiles" id="pintiles"></div></div>
     <p id="prompt" role="status" aria-live="polite"></p>
-    <div class="slotrow">
-      <div id="slot" aria-label="Your next word"></div>
-      <button id="back" type="button" title="Step back to your previous word (costs a stroke)">↩ Back<small>+1 stroke</small></button>
-    </div>
+    <div id="slot" aria-label="Your next word"></div>
     <div class="kb" id="kb" aria-label="On-screen keyboard"></div>
   </div>
 </main>
