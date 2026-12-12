@@ -23,19 +23,35 @@ function say(text, info = false) { const m = $("message"); m.textContent = text;
 
 const KIND = { "~": ["sub", "swap"], "+": ["add", "add"], "-": ["del", "remove"] };
 
+/** A word as per-letter spans; the letter that just changed (if any) is marked. */
+function wordEl(w, prev) {
+  const el = document.createElement("span"); el.className = "w";
+  const kind = prev ? editKind(prev, w) : null;
+  let at = -1;
+  if (kind === "~" || kind === "+") { at = 0; while (at < prev.length && prev[at] === w[at]) at++; }
+  [...w].forEach((c, i) => {
+    const l = document.createElement("span"); l.className = "l" + (i === at ? " chg " + KIND[kind][0] : ""); l.textContent = c; el.append(l);
+  });
+  return el;
+}
+
 function render() {
+  const strokes = path().length - 1;
   $("hole").textContent = puzzle.number; $("date").textContent = key; $("par").textContent = puzzle.par;
   $("start").textContent = puzzle.start; $("goal").textContent = puzzle.goal;
-  const tb = $("chain"); tb.replaceChildren();
+  $("current-word").textContent = current(); $("current-goal").textContent = "→ " + puzzle.goal;
+  $("s-tee").textContent = puzzle.start; $("s-pin").textContent = puzzle.goal;
+  $("s-strokes").textContent = strokes; $("s-par").textContent = puzzle.par;
+  const ol = $("chain"); ol.replaceChildren(); ol.dataset.goal = puzzle.goal;
   path().forEach((w, i) => {
-    const tr = document.createElement("tr");
+    const li = document.createElement("li");
     const kind = i ? KIND[editKind(path()[i - 1], w)] : null;
-    const cells = [["n", i ? i : "Tee"], ["w", w], ["e " + (kind ? kind[0] : ""), kind ? kind[1] : ""]];
-    for (const [cls, text] of cells) { const td = document.createElement("td"); td.className = cls; td.textContent = text; tr.append(td); }
-    if (i === path().length - 1) tr.classList.add(state.done ? "won" : "current");
-    tb.append(tr);
+    const n = document.createElement("span"); n.className = "n"; n.textContent = i ? i : "Tee";
+    const e = document.createElement("span"); e.className = "e " + (kind ? kind[0] : ""); e.textContent = kind ? kind[1] : "";
+    li.append(n, wordEl(w, i ? path()[i - 1] : null), e);
+    if (i === path().length - 1) li.classList.add(state.done ? "won" : "current");
+    ol.append(li);
   });
-  const strokes = path().length - 1;
   $("total").textContent = state.done ? `${strokes} strokes — ${scoreName(strokes, puzzle.par)}` : `${strokes} stroke${strokes === 1 ? "" : "s"} · par ${puzzle.par}`;
   $("undo").disabled = state.done || strokes === 0;
   $("hint").disabled = state.done;
@@ -97,24 +113,18 @@ $("share").addEventListener("click", async () => {
 
 render();
 
-// ---- themes ----
-const THEMES = [
-  ["clubhouse", "Clubhouse Classic", "#1f4a2c", "#fbf6e4"],
-  ["links", "Seaside Links", "#173a5e", "#d8cfae"],
-  ["magnolia", "Magnolia", "#d1537f", "#2c5a3c"],
-  ["backnine", "Back Nine", "#0d1a14", "#e3c36a"],
-  ["proshop", "Pro Shop '74", "#c2571a", "#f6e7c1"],
-];
-function setTheme(id) {
-  document.documentElement.dataset.theme = id;
-  try { localStorage.setItem("oea:theme", id); } catch {}
-  for (const b of $("themes").children) b.setAttribute("aria-pressed", String(b.dataset.id === id));
+// ---- layouts ----
+const LAYOUTS = ["Classic scorecard", "Card columns", "Letter boxes", "Fairway map", "Focus", "Trail", "Leaderboard"];
+function setLayout(id) {
+  document.documentElement.dataset.layout = id;
+  try { localStorage.setItem("oea:layout", id); } catch {}
+  $("layout-name").textContent = `Layout ${id} · ${LAYOUTS[id - 1]}`;
+  for (const b of $("layouts").children) b.setAttribute("aria-pressed", String(b.dataset.id === String(id)));
 }
-for (const [id, name, c1, c2] of THEMES) {
+LAYOUTS.forEach((name, i) => {
   const b = document.createElement("button");
-  b.type = "button"; b.dataset.id = id; b.title = name; b.setAttribute("aria-label", name + " theme");
-  b.style.setProperty("--c1", c1); b.style.setProperty("--c2", c2);
-  b.addEventListener("click", () => setTheme(id));
-  $("themes").append(b);
-}
-setTheme(document.documentElement.dataset.theme);
+  b.type = "button"; b.dataset.id = i + 1; b.title = name; b.textContent = i + 1;
+  b.addEventListener("click", () => setLayout(i + 1));
+  $("layouts").append(b);
+});
+setLayout(document.documentElement.dataset.layout);

@@ -6,14 +6,18 @@
 <title>Word Golf</title>
 <meta name="description" content="A daily word game: play from the tee word to the pin word, one edit per stroke.">
 <link rel="stylesheet" href="style.css">
-<script>document.documentElement.dataset.theme = localStorage.getItem("oea:theme") || "clubhouse";</script>
+<script>
+  const q = new URLSearchParams(location.search).get("layout");
+  document.documentElement.dataset.layout = q || localStorage.getItem("oea:layout") || "1";
+</script>
 </head>
 <body>
 <main>
   <header>
     <h1>Word <span>Golf</span></h1>
-    <nav id="themes" aria-label="Theme"></nav>
+    <nav id="layouts" aria-label="Layout"></nav>
   </header>
+  <p id="layout-name"></p>
 
   <article class="card">
     <div class="card-head">
@@ -27,17 +31,26 @@
       a letter. Every lie must be a real word. Get from the tee to the pin in as few strokes as you can.
     </p>
 
+    <!-- shown by layouts 1,2,3 -->
     <div class="board">
       <div class="endpoint"><small>Tee</small><strong id="start"></strong></div>
       <div class="flag" aria-hidden="true">⛳</div>
       <div class="endpoint goal"><small>Pin</small><strong id="goal"></strong></div>
     </div>
 
-    <table id="scorecard">
-      <thead><tr><th>Stroke</th><th>Word</th><th>Edit</th></tr></thead>
-      <tbody id="chain"></tbody>
-      <tfoot><tr><th>Score</th><td id="total" colspan="2"></td></tr></tfoot>
-    </table>
+    <!-- shown by layout 5 -->
+    <div id="current" aria-live="polite"><small>You're on</small><strong id="current-word"></strong><span id="current-goal"></span></div>
+
+    <!-- shown by layout 7 -->
+    <div id="scores">
+      <div><small>Tee</small><b id="s-tee"></b></div>
+      <div><small>Pin</small><b id="s-pin"></b></div>
+      <div><small>Strokes</small><b id="s-strokes"></b></div>
+      <div><small>Par</small><b id="s-par"></b></div>
+    </div>
+
+    <ol id="chain" aria-label="Your word chain"></ol>
+    <div id="total"></div>
 
     <form id="form" autocomplete="off">
       <input id="input" type="text" autocapitalize="none" autocorrect="off" spellcheck="false"
