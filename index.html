@@ -9,18 +9,16 @@
 <link rel="stylesheet" href="style.css">
 <script>
   const qs = new URLSearchParams(location.search), ls = k => { try { return localStorage.getItem(k); } catch { return null; } };
-  document.documentElement.dataset.head = qs.get("head") || ls("oea:head") || "1";
-  document.documentElement.dataset.hud = qs.get("hud") || ls("oea:hud") || "1";
+  document.documentElement.dataset.par = qs.get("par") || ls("oea:par") || "1";
 </script>
 </head>
 <body>
 <main>
   <nav id="variants" aria-label="Style options (review only)"></nav>
   <header class="top">
-    <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="30" height="30"><ellipse cx="14" cy="26" rx="11" ry="4" fill="#4e9a5e"/><ellipse cx="14" cy="26" rx="4" ry="1.6" fill="#1f2a1f"/><path d="M14 25V4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14 4l11 5-11 5z" fill="#c0392b"/></svg></span>
     <div class="ttl"><h1>Word Golf</h1><span class="when">#<span id="hole"></span> · <span id="date"></span></span></div>
     <details class="how">
-      <summary aria-label="How to play"><span class="q">?</span><span class="qt">How to play</span></summary>
+      <summary aria-label="How to play">?</summary>
       <div class="pop">
         Each stroke changes the word by exactly one letter — <b class="k-sub">swap</b> one, <b class="k-add">add</b> one,
         or <b class="k-del">remove</b> one — and must make a real word. Get from the tee to the pin in as few strokes as you can.
@@ -29,12 +27,12 @@
   </header>
 
   <div id="hud">
-    <div class="ends">
-      <div class="end"><small>Tee</small><b class="wt" id="h-tee"></b><span class="wl" id="h-tee-t"></span></div>
-      <i class="to">→</i>
-      <div class="end pin"><small>⛳ Pin</small><b class="wt" id="h-pin"></b><span class="wl" id="h-pin-t"></span></div>
+    <div class="ends"><b id="h-tee"></b><i class="to">→</i><b id="h-pin"></b></div>
+    <div class="stat">
+      <span class="pips" id="pips"></span>
+      <span class="cnt"><b id="h-strokes"></b><small>strokes</small></span>
+      <span class="par"><small>par</small><b id="h-par"></b></span>
     </div>
-    <div class="stat"><small>Strokes</small><b id="h-strokes"></b><span class="pips" id="pips"></span><span class="par">Par <b id="h-par"></b></span></div>
   </div>
 
   <ol id="chain" class="play" aria-label="Your word chain"></ol>
