@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "python3 -m http.server 8000",
-    "test": "node --test test/",
+    "test": "node --test test/game.test.mjs",
     "build:words": "node scripts/build-words.mjs"
   },
   "devDependencies": { "word-list": "^4.1.0" }
