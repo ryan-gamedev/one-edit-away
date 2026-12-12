@@ -1,0 +1,13 @@
+// Bundles the site into one self-contained dist/index.html (for hosting as a single file).
+// Usage: node scripts/bundle.mjs
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+const r = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const strip = s => s.replace(/^import .*?;\s*$/gms, "").replace(/^export (const|function|class) /gm, "$1 ");
+const js = [r("data/words.js"), r("src/game.js"), r("src/main.js")].map(strip).join("\n");
+let html = r("index.html")
+  .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${r("style.css")}\n</style>`)
+  .replace('<script type="module" src="src/main.js"></script>', () => `<script type="module">\n${js}\n</script>`)
+  .replace("</title>", `</title>\n<meta name="claude:search" content="A daily word game themed as a golf scorecard. You turn a start word into a goal word one edit at a time: swap, add or remove one letter, with every step a real word. Cream graph-paper play area with chunky letter tiles, colour-coded edit labels and an on-screen keyboard on phones. Also known as a word ladder or doublets puzzle, in the style of Wordle.">`);
+mkdirSync(new URL("../dist/", import.meta.url), { recursive: true });
+writeFileSync(new URL("../dist/index.html", import.meta.url), html);
+console.log("dist/index.html", (html.length / 1024).toFixed(0) + " KB");

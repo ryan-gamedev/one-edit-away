@@ -149,8 +149,16 @@ document.addEventListener("keydown", e => {
 });
 
 $("undo").addEventListener("click", () => { if (path().length > 1 && !state.done) { state.path.pop(); commit(); } });
+let resetArmed = null;
 $("reset").addEventListener("click", () => {
-  if (state.done || path().length === 1 || confirm("Restart this hole?")) { state = { path: [puzzle.start], hints: state.hints, done: false }; commit(); }
+  // two-tap confirm (window.confirm is blocked in some embedded viewers)
+  if (!state.done && path().length > 1 && !resetArmed) {
+    $("reset").textContent = "Tap again to restart";
+    resetArmed = setTimeout(() => { resetArmed = null; $("reset").textContent = "Restart hole"; }, 3000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = null; $("reset").textContent = "Restart hole";
+  state = { path: [puzzle.start], hints: state.hints, done: false }; commit();
 });
 $("share").addEventListener("click", async () => {
   const t = $("share-text").textContent;
