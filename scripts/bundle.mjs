@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const r = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const strip = s => s.replace(/^import .*?;\s*$/gms, "").replace(/^export (const|function|class) /gm, "$1 ");
-const js = [r("data/words.js"), r("src/game.js"), r("src/main.js")].map(strip).join("\n");
+const js = [r("data/words.js"), r("data/puzzles.js"), r("src/game.js"), r("src/fx.js"), r("src/main.js")].map(strip).join("\n");
 const font = readFileSync(new URL("../fonts/fredoka.woff2", import.meta.url)).toString("base64");
 const css = r("style.css").replace("url(fonts/fredoka.woff2)", () => `url(data:font/woff2;base64,${font})`);
 let html = r("index.html")

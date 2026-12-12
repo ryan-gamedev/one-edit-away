@@ -12,13 +12,7 @@
 <main>
   <header class="top">
     <div class="ttl"><h1>Word Golf</h1><span class="when">#<span id="hole"></span> · <span id="date"></span></span></div>
-    <details class="how">
-      <summary aria-label="How to play">?</summary>
-      <div class="pop">
-        Each stroke changes the word by exactly one letter — <b class="k-sub">swap</b> one, <b class="k-add">add</b> one,
-        or <b class="k-del">remove</b> one — and must make a real word. Get from the tee to the pin in as few strokes as you can.
-      </div>
-    </details>
+    <button class="help" id="help-btn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
   </header>
 
   <div id="hud">
@@ -32,20 +26,32 @@
 
   <ol id="chain" class="play" aria-label="Your word chain"></ol>
 
-  <section id="result" hidden>
-    <h2 id="result-title"></h2>
-    <pre id="share-text"></pre>
-    <button id="share" type="button" class="gold">Copy scorecard</button>
-    <p id="stats"></p>
-    <p id="countdown"></p>
-  </section>
 
   <div class="dock" id="dock">
     <p id="prompt" role="status" aria-live="polite"></p>
-    <div id="slot" aria-label="Your next word"></div>
+    <div class="resbar" id="resbar" hidden><button id="reopen" type="button" class="gold">Show scorecard</button></div>
     <div class="kb" id="kb" aria-label="On-screen keyboard"></div>
   </div>
 </main>
+
+<dialog id="help" aria-labelledby="help-t"><div class="panel pd">
+  <div class="vp"><div class="slides" id="slides"></div></div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div class="nav"><button type="button" class="gold alt" id="h-prev">Back</button><button type="button" class="gold" id="h-next">Next</button></div>
+</div></dialog>
+
+<dialog id="result" aria-labelledby="result-title"><div class="panel pd">
+  <div class="lbl" id="r-lbl"></div>
+  <div class="num"><span id="r-num">0</span><small id="r-par"></small></div>
+  <div class="rpips" id="r-pips"></div>
+  <div class="verdict" id="result-title"></div>
+  <div class="sq" id="r-sq" aria-hidden="true"></div>
+  <div id="badge" hidden></div>
+  <div class="line" id="stats">Played <b data-s="played">0</b> · 🔥 <b data-s="streak">0</b> · Best <b data-s="best">0</b> · Pars <b data-s="perfect">0</b></div>
+  <pre id="share-text" hidden></pre>
+  <div class="two"><button id="share" type="button" class="gold">Copy</button><button type="button" class="gold alt" data-close>Close</button></div>
+  <div id="countdown"></div>
+</div></dialog>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

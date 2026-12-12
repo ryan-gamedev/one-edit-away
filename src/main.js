@@ -1,46 +1,45 @@
 import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
-import { WordGraph, dateKey, dailyPuzzle, checkMove, editKind, hintPath, shareText, scoreName } from "./game.js";
+import { PUZZLES } from "../data/puzzles.js";
+import { WordGraph, isOneEdit, dateKey, dailyPuzzle, puzzleNumber, checkMove, editKind, shareText, scoreName } from "./game.js";
+import { calm, EASE, anim, pop, bump, wobble, tick, snap, glide, haptic, confetti, countUp } from "./fx.js";
 
 const $ = id => document.getElementById(id);
-const full = new WordGraph(DICTIONARY);
-const friendly = new WordGraph(FRIENDLY);
+const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
+const tile = (ch, cls = "") => el("span", "t " + cls, ch);
 
+// Validation only needs set membership. The expensive word *graph* is built lazily, and only if today's puzzle isn't pre-computed.
+const DICT = new Set(DICTIONARY);
 const params = new URLSearchParams(location.search);
 const key = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date") : dateKey();
-const puzzle = dailyPuzzle(key, friendly, COMMON, full);
 
-// ---- persistence (per-day progress + lifetime stats) ----
-const STATS = "oea:stats";   // lifetime streak/stats only — in-progress games are NOT saved, so every load starts at zero
+// ---- persistence: lifetime streak/stats only — in-progress games are NOT saved, so every load starts at zero ----
+const STATS = "oea:stats";
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let state = { path: [puzzle.start], hints: 0, done: false };
 
+let puzzle = null, ready = false;
+let state = { path: [], done: false };
 const path = () => state.path;
 const current = () => path().at(-1);
 
-
-// ---- UI state ----
-let typed = "";
+// ---- draft row ----
+// The last row of the chain is the one being typed. `draft` holds letters, `dEls` the tile elements (kept in step, so tiles keep their
+// identity and can glide when neighbours are inserted/removed). `stop` walks caret positions:
+// even 2c = caret in the gap before tile c (typing inserts), odd 2i+1 = tile i selected (typing replaces).
+let draft = [], dEls = [], stop = 0, wasOk = false;
 const MAXLEN = 7;
+const word = () => draft.join("");
 const KIND = { "~": ["sub", "~ swap"], "+": ["add", "+ add"], "-": ["del", "− del"] };
+const KIND_NAME = { "~": "swap", "+": "add", "-": "remove" };
+const box = () => $("draft").lastElementChild;
 
-function tile(ch, cls = "") {
-  const t = document.createElement("span"); t.className = "t " + cls; t.textContent = ch;
-  return t;
-}
-const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
-
-/**
- * One stroke row. Every row sits on the same 7-column grid, left-aligned, so letters that did not
- * change stay directly under the row above. `prev` is the word before this one (null for the tee).
- */
-function rowEl(prev, w, fresh) {
-  const li = document.createElement("li"); if (fresh) li.className = "fresh";
+/** One stroke row. Every row sits on the same 7-column grid, left-aligned, so unchanged letters stay under the row above. */
+function rowEl(prev, w) {
+  const li = document.createElement("li");
   const kind = prev ? editKind(prev, w) : null;
   let at = -1;
   if (kind) { at = 0; while (at < Math.min(prev.length, w.length) && prev[at] === w[at]) at++; }
   const lab = el("span", "lab " + (kind ? KIND[kind][0] : ""), kind ? KIND[kind][1] : "Start");
-
   const tiles = el("div", "tiles");
   let col = 0;
   const put = t => { t.style.gridColumn = ++col; tiles.append(t); };
@@ -53,32 +52,187 @@ function rowEl(prev, w, fresh) {
   return li;
 }
 
-function renderSlot() {
-  const slot = $("slot"); slot.replaceChildren();
-  if (!typed) { const b = el("span", "blank", "_"); slot.append(b); return; }
-  [...typed].forEach(c => slot.append(tile(c)));
+/** Live read-out of what the draft would do: {ok, kind, at, msg}. */
+function status() {
+  const cur = current(), w = word();
+  if (!w) return { msg: `One edit from <b>${cur}</b>: swap, add or remove a letter` };
+  if (w === cur) return { msg: "Tap a letter to <b>swap</b> it, or the gap between letters to <b>add</b> one. ⌫ <b>removes</b>." };
+  const r = checkMove(cur, w, DICT);
+  if (r.ok) return { ok: true, kind: editKind(cur, w), msg: "", at: firstDiff(cur, w) };
+  const one = isOneEdit(cur, w);
+  return { kind: one ? editKind(cur, w) : null, at: one ? firstDiff(cur, w) : -1, msg: r.reason, bad: true };
+}
+function firstDiff(a, b) { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; }
+
+// the "waiting" label counts • → •• → ••• (static for reduced motion)
+const DOTS = ["•", "••", "•••"]; let dotN = 2;
+if (!calm.matches)
+  setInterval(() => { dotN = (dotN + 1) % 3; const l = document.querySelector("#draft .lab.wait"); if (l) l.textContent = DOTS[dotN]; }, 450);
+
+// ---- draft tiles: surgical updates, never a rebuild ----
+function ghostOut(t) {                       // a removed tile shrinks away from where it stood
+  if (calm.matches) return t.remove();
+  const r = t.getBoundingClientRect(), b = box().getBoundingClientRect(), g = t.cloneNode(true);
+  t.remove();
+  g.classList.remove("sel"); g.classList.add("gone");
+  g.style.cssText = `position:absolute;left:${r.left - b.left}px;top:${r.top - b.top}px;width:${r.width}px;height:${r.height}px;pointer-events:none`;
+  box().append(g);
+  const a = anim(g, [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(.5)", opacity: 0 }], { duration: 120, fill: "forwards" });
+  if (a) a.onfinish = () => g.remove(); else g.remove();
+}
+function insertTile(i, ch) { const t = tile(ch); dEls.splice(i, 0, t); draft.splice(i, 0, ch); box().insertBefore(t, dEls[i + 1] ?? null); pop(t); }
+function setTile(i, ch) { draft[i] = ch; dEls[i].textContent = ch; pop(dEls[i], { duration: 130 }); }
+function dropTile(i) { const [t] = dEls.splice(i, 1); draft.splice(i, 1); ghostOut(t); }
+function wipe(silent) { while (dEls.length) { const t = dEls.pop(); draft.pop(); silent ? t.remove() : ghostOut(t); } stop = 0; wasOk = false; }
+function removeAtStop(forward) {
+  const c = stop >> 1;
+  if (stop & 1) { dropTile(c); stop = c * 2; }                         // selected tile
+  else if (forward) { if (c < draft.length) dropTile(c); }             // Delete key
+  else if (c > 0) { dropTile(c - 1); stop = (c - 1) * 2; }             // Backspace
 }
 
-function prompt(html, cls = "") { const p = $("prompt"); p.className = cls; p.innerHTML = html; }
-function defaultPrompt() { prompt(""); }
-
-let fresh = false;   // true right after a stroke, so only the new row animates
-function render() {
-  const strokes = path().length - 1;
-  $("hole").textContent = puzzle.number; $("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const ol = $("chain"); ol.replaceChildren();
-  path().forEach((w, i, all) => ol.append(rowEl(i ? all[i - 1] : null, w, fresh && i === all.length - 1)));
-  fresh = false;
-  if (state.done) ol.lastElementChild.classList.add("won");
-  $("h-tee").textContent = puzzle.start; $("h-pin").textContent = puzzle.goal;
-  $("h-strokes").textContent = strokes; $("h-par").textContent = puzzle.par;
-  $("pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, strokes) }, (_, i) => el("span", "pip" + (i < strokes ? " on" : "") + (i >= puzzle.par ? " over" : ""))));
-  $("dock").classList.toggle("done", state.done);
-  $("result").hidden = !state.done;
-  typed = ""; renderSlot();
-  if (state.done) showResult(); else defaultPrompt();
+let lastPrompt = "";
+function prompt(html, cls = "") {            // one persistent pill; it fades/slides via CSS, text only rewritten when it changes
+  const sig = html + "|" + cls; if (sig === lastPrompt) return; lastPrompt = sig;
+  const p = $("prompt"), was = p.classList.contains("show");
+  if (html) { p.innerHTML = `<span>${html}</span>`; if (was) anim(p.firstChild, [{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 160 }); }
+  p.className = (html ? "show " : "") + cls;
 }
 
+function renderSlot(errMsg) {
+  const li = $("draft"); if (!li || state.done) return;
+  const st = status(), cur = current(), lab = li.firstElementChild;
+  const k = st.kind ? KIND[st.kind] : null, want = k ? k[0] : "wait";
+  if (lab.dataset.k !== want) { lab.dataset.k = want; lab.className = "lab " + want; if (k) pop(lab, { duration: 150 }); }
+  const text = k ? k[1] : DOTS[dotN]; if (lab.textContent !== text) lab.textContent = text;
+  dEls.forEach((t, i) => {
+    const sub = st.kind === "~" && i === st.at, add = st.kind === "+" && i === st.at;
+    t.style.gridColumn = i + 1; t.dataset.i = i;
+    t.classList.toggle("chg", sub || add); t.classList.toggle("sub", sub); t.classList.toggle("add", add);
+    t.classList.toggle("sel", stop === i * 2 + 1);
+  });
+  li.setAttribute("aria-label", `Your next word: ${word() || "empty"}`);
+  prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()} ✓ press GO` : ""), errMsg ? "err" : st.ok ? "ok" : "");
+  const go = document.querySelector("#kb .go");
+  go?.classList.toggle("ready", !!st.ok);
+  if (st.ok && !wasOk) { bump(go, 1.12); dEls.forEach((t, i) => bump(t, 1.07, { delay: i * 24 })); }   // "this move is good" cue
+  wasOk = !!st.ok;
+}
+
+function jolt(t) {   // a sharper, smaller shake for a single tile
+  anim(t, [{ transform: "translateX(0)" }, { transform: "translateX(-5px) rotate(-4deg)" }, { transform: "translateX(5px) rotate(4deg)" }, { transform: "translateX(-3px)" }, { transform: "translateX(0)" }], { duration: 300, easing: "ease-out", fill: "none" });
+}
+function rejectDraft(msg) {
+  const st = status(), culprit = st.at >= 0 && st.at < dEls.length ? dEls[st.at] : null;
+  renderSlot(msg);
+  dEls.forEach(t => anim(t, [{ backgroundColor: t === culprit ? "var(--flash1)" : "var(--flash2)" }, { backgroundColor: "var(--tile)" }], { duration: 420, fill: "none" }));
+  if (culprit) { jolt(culprit); wobble($("draft").firstElementChild); } else wobble($("draft"));   // unknown culprit (not one edit away) → whole row
+  haptic([18, 30, 18]);
+}
+
+// ---- HUD: updated in place; numbers roll, new pips pop ----
+function updateHud(animate) {
+  const strokes = path().length - 1, s = $("h-strokes");
+  if (s.textContent !== String(strokes)) { s.textContent = strokes; if (animate) tick(s); }
+  const pips = $("pips"), n = Math.max(puzzle.par, strokes);
+  while (pips.children.length < n) { const p = el("span", "pip"); pips.append(p); if (animate) pop(p, { duration: 260 }); }
+  [...pips.children].forEach((p, i) => {
+    const on = i < strokes;
+    if (animate && on && !p.classList.contains("on")) bump(p, 1.5, { duration: 260, easing: EASE.spring });
+    p.classList.toggle("on", on); p.classList.toggle("over", i >= puzzle.par);
+  });
+}
+
+// ---- scrolling: only move the page when the draft row would end up behind the keyboard dock ----
+function keepVisible(node) {
+  const r = node.getBoundingClientRect(), dock = $("dock").getBoundingClientRect(), top = $("chain").getBoundingClientRect().top;
+  const hidden = r.bottom + 52 - dock.top;        // 52 = room for the status pill above the dock
+  const behavior = calm.matches ? "auto" : "smooth";
+  if (hidden > 0) window.scrollBy({ top: hidden, behavior });
+  else if (r.top < 0 && top < 0) window.scrollBy({ top: r.top - 12, behavior });
+}
+
+// ---- modals: native <dialog> (focus trap, Esc, inert page) with animated open/close ----
+function openModal(d) {
+  if (d.open) return;
+  d.showModal();
+  anim(d, [{ opacity: 0, transform: "translateY(20px) scale(.95)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: EASE.spring });
+  if (!calm.matches) try { d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, pseudoElement: "::backdrop" }); } catch {}
+}
+function closeModal(d) {
+  if (!d.open || d.closing) return;
+  const done = () => { d.closing = false; d.close(); };
+  if (calm.matches) return done();
+  d.closing = true;
+  const a = d.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(14px) scale(.97)" }], { duration: 160, easing: "ease-in", fill: "forwards" });
+  try { d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards", pseudoElement: "::backdrop" }); } catch {}
+  a.onfinish = () => { done(); a.cancel(); };
+}
+for (const d of document.querySelectorAll("dialog")) {
+  d.addEventListener("cancel", e => { e.preventDefault(); closeModal(d); });                      // Esc
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) closeModal(d); });   // backdrop / ✕ / buttons
+}
+const modalOpen = () => !!document.querySelector("dialog[open]");
+$("reopen").addEventListener("click", () => openModal($("result")));
+// ---- help: one rule per slide (swipe, or Back/Next) ----
+const SLIDES = [
+  ["k-goal", "1 · The goal", "", "", "", "goal"],      // filled with today's real tee/pin words once the puzzle is known
+  ["k-sub", "2 · Swap a letter", "farms", "forms", "Change one letter. <b>farms → forms</b>", "sub"],
+  ["k-add", "3 · Add a letter", "form", "forms", "Slip one in anywhere. <b>form → forms</b>", "add"],
+  ["k-del", "4 · Remove a letter", "forms", "form", "Drop one. Every word must be real — fewest strokes wins.", "del"],
+];
+let slideN = 0;
+{
+  for (const [cls, title, from, to, text, kind] of SLIDES) {
+    const sl = el("section", "slide"), h = el("h2", cls, title);
+    const a = el("div", "big"), b = el("div", "big");
+    if (kind === "goal") {
+      const arrow = el("div", "arrow", "↓"), p = el("p", ""); p.id = "goal-text";
+      a.id = "goal-tee"; b.id = "goal-pin";
+      sl.append(h, a, arrow, b, p); $("slides").append(sl); $("dots").append(el("i", "")); continue;
+    }
+    [...from].forEach(c => a.append(tile(c)));
+    const at = firstDiff(from, to);
+    [...to].forEach((c, i) => b.append(tile(c, i === at && kind !== "del" ? "chg " + kind : "")));
+    if (kind === "del") b.append(tile(from[at], "ghost"));
+    const p = el("p", ""); p.innerHTML = text;
+    sl.append(h, a, el("div", "arrow", "↓"), b, p);
+    $("slides").append(sl);
+    $("dots").append(el("i", ""));
+  }
+}
+function fillGoal(p) {
+  $("goal-tee").replaceChildren(...[...p.start].map(c => tile(c)));
+  $("goal-pin").replaceChildren(...[...p.goal].map(c => tile(c, "pin")));
+  $("goal-text").innerHTML = `Turn <b>${p.start}</b> into <b>${p.goal}</b> by changing the word <b>one edit at a time</b>. Fewest strokes wins.`;
+}
+function goSlide(d, instant) {
+  const last = SLIDES.length - 1, was = slideN;
+  slideN = Math.max(0, Math.min(last, slideN + d));
+  $("slides").style.transform = `translateX(${-100 * slideN}%)`;
+  [...$("dots").children].forEach((x, i) => x.classList.toggle("on", i === slideN));
+  $("h-next").textContent = slideN === last ? "Let's play" : "Next";
+  $("h-prev").style.visibility = slideN ? "visible" : "hidden";
+  if (slideN !== was || instant) {                     // the changed tile pops as its slide arrives
+    $("slides").children[slideN].querySelectorAll(".pin").forEach((t, i) => pop(t, { duration: 300, delay: (instant ? 350 : 220) + i * 70 }));   // goal slide: pin letters pop in
+    const t = $("slides").children[slideN].querySelector(".chg, .ghost");
+    if (t) anim(t, [{ transform: "scale(.4) rotate(-10deg)", opacity: 0 }, { transform: "scale(1.2)", offset: .6 }, { transform: "none", opacity: 1 }], { duration: 420, delay: instant ? 350 : 220, easing: EASE.out });
+  }
+}
+$("h-next").addEventListener("click", () => slideN === SLIDES.length - 1 ? closeModal($("help")) : goSlide(1));
+$("h-prev").addEventListener("click", () => goSlide(-1));
+{ // swipe
+  let x0 = null; const vp = document.querySelector("#help .vp");
+  vp.addEventListener("pointerdown", e => { x0 = e.clientX; });
+  vp.addEventListener("pointerup", e => { if (x0 != null && Math.abs(e.clientX - x0) > 40) goSlide(e.clientX < x0 ? 1 : -1); x0 = null; });
+  vp.addEventListener("pointercancel", () => { x0 = null; });
+}
+$("help-btn").addEventListener("click", () => {      // always opens on slide 1, without a visible slide-back
+  const sl = $("slides"); slideN = 0; sl.style.transition = "none"; goSlide(0, true); void sl.offsetWidth; sl.style.transition = "";
+  openModal($("help"));
+});
+
+// ---- stats + result ----
 function recordStats() {
   const s = load(STATS, { played: 0, streak: 0, best: 0, lastDay: null, perfect: 0 });
   if (s.lastDay === key) return s;
@@ -88,14 +242,28 @@ function recordStats() {
   if (path().length - 1 === puzzle.par) s.perfect++;
   save(STATS, s); return s;
 }
-
-function showResult() {
+let finalStats = null, counted = false;
+function fillResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
-  $("result-title").textContent = over === 0 ? "Par — in the hole! 🎯" : `${scoreName(moves, puzzle.par)} — holed out ⛳`;
-  $("share-text").textContent = shareText(puzzle, path(), state.hints);
-  const s = load(STATS, null);
-  if (s) $("stats").textContent = `Played ${s.played} · Streak ${s.streak} (best ${s.best}) · Perfect ${s.perfect}`;
+  $("r-lbl").textContent = `Hole #${puzzle.number} · ${$("date").textContent}`;
+  $("r-num").textContent = moves; $("r-par").textContent = `/ par ${puzzle.par}`;
+  $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i >= puzzle.par ? "over" : "")));
+  $("result-title").textContent = over === 0 ? "PAR · in the hole 🎯" : over === 1 ? "BOGEY · so close ⛳" : `${scoreName(moves, puzzle.par).toUpperCase()} · holed out ⛳`;
+  $("r-sq").replaceChildren(...path().slice(1).map((w, i) => el("i", { "~": "", "+": "p", "-": "m" }[editKind(path()[i], w)])));
+  $("share-text").textContent = shareText(puzzle, path(), 0);
+  const s = finalStats, b = $("badge");
+  b.hidden = !(s && s.streak >= 2);
+  if (!b.hidden) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
   tickCountdown();
+}
+function playStats() {        // numbers roll up the first time the scorecard opens; afterwards they just sit there
+  const s = finalStats; if (!s || counted) return; counted = true;
+  countUp($("r-num"), path().length - 1, 600, 120);
+  [...$("r-pips").children].forEach((p, i) => pop(p, { duration: 260, delay: 200 + i * 70 }));
+  [...$("r-sq").children].forEach((q, i) => pop(q, { duration: 240, delay: 450 + i * 70 }));
+  anim($("result-title"), [{ transform: "scale(.5) rotate(-6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay: 380, easing: EASE.spring });
+  document.querySelectorAll("#stats [data-s]").forEach((n, i) => countUp(n, s[n.dataset.s], 700, 500 + i * 90));
+  const b = $("badge"); if (!b.hidden) anim(b, [{ transform: "scale(.4) rotate(-8deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay: 900, easing: EASE.spring });
 }
 function tickCountdown() {
   const n = new Date(), next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
@@ -103,60 +271,199 @@ function tickCountdown() {
   $("countdown").textContent = `Next puzzle in ${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
 setInterval(() => { if (state.done) tickCountdown(); }, 1000);
+new MutationObserver(() => { if ($("result").open) playStats(); }).observe($("result"), { attributes: true, attributeFilter: ["open"] });
 
+// ---- a stroke lands. The draft's own tiles + label are moved into the committed row (same elements, same spot), so they
+//      visibly *become* the stroke: dashed → solid, a little hop, label stamps on. ----
+function enter(row) {
+  anim(row.firstElementChild, [{ transform: "scale(1.45) rotate(-7deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: EASE.spring });
+  [...row.querySelectorAll(".t")].forEach((t, i) => {
+    if (t.classList.contains("ghost")) anim(t, [{ transform: "scale(.4) rotate(-10deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 60, easing: EASE.spring });
+    else if (t.classList.contains("chg")) anim(t, [{ transform: "scale(1)" }, { transform: "scale(1.22) rotate(3deg)", offset: .45 }, { transform: "none" }], { duration: 380, easing: EASE.out });
+    else bump(t, 1.06, { delay: i * 20, duration: 180 });
+  });
+}
+function morphInto(row, li) {
+  const tiles = row.lastElementChild;
+  [...tiles.children].filter(t => !t.classList.contains("ghost")).forEach((nt, k) => {
+    const t = dEls[k]; if (!t) return;
+    t.style.gridColumn = nt.style.gridColumn; t.className = nt.className; t.removeAttribute("data-i");
+    nt.replaceWith(t);
+  });
+  const dl = li.firstElementChild, rl = row.firstElementChild;
+  dl.className = rl.className; dl.textContent = rl.textContent; delete dl.dataset.k;
+  rl.replaceWith(dl);
+  li.prepend(el("span", "lab"));
+  dEls = []; draft = []; stop = 0; wasOk = false;
+}
 
-function commit() { render(); requestAnimationFrame(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" })); }
+function celebrate(row, moves) {
+  const over = moves - puzzle.par, tier = over <= 0 ? "par" : over === 1 ? "bogey" : "rest";
+  const ts = [...row.querySelectorAll(".t:not(.ghost)")];
+  setTimeout(() => row.classList.add("won"), 200);                      // tiles fade to pine after they've locked in
+  const hop = tier === "par" ? 22 : tier === "bogey" ? 14 : 8;
+  ts.forEach((t, i) => anim(t, [{ transform: "none" }, { transform: `translateY(-${hop}px) scale(1.1)`, offset: .4 }, { transform: "none" }], { duration: 560, delay: 280 + i * 70, easing: EASE.soft }));
+  const r = row.getBoundingClientRect(), cy = r.top + r.height / 2;
+  if (tier !== "rest") [...$("pips").children].forEach((p, i) => bump(p, 1.7, { delay: 250 + i * 60, duration: 320, easing: EASE.spring }));   // pips ripple
+  if (tier === "par") {
+    const gold = ["#c9a227", "#e6c34a", "#2f8f4e", "#c0392b", "#3f9f5f", "#d9c27a"];
+    setTimeout(() => confetti(r.left + r.width * .25, cy, gold, 46, 1.15), 380);
+    setTimeout(() => confetti(r.left + r.width * .75, cy, gold, 46, 1.15), 560);
+    haptic([14, 40, 14, 40, 14, 40, 50]);
+  } else if (tier === "bogey") {
+    setTimeout(() => confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, .8), 420);   // a small, muted pop
+    haptic([12, 40, 24]);
+  } else haptic(14);
+  setTimeout(() => { if (state.done) openModal($("result")); }, tier === "par" ? 1300 : 1000);
+}
+
+// the keyboard slides away and is replaced by a "show scorecard" bar (no empty gap)
+function retireKeyboard() {
+  const dock = $("dock"), kb = $("kb"), bar = $("resbar");
+  const swap = () => { dock.classList.add("done"); bar.hidden = false; anim(bar, [{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 380, easing: EASE.spring }); };
+  const a = anim(kb, [{ transform: "none", opacity: 1 }, { transform: "translateY(45%)", opacity: 0 }], { duration: 240, easing: "ease-in", fill: "forwards" });
+  if (a) a.onfinish = () => { swap(); a.cancel(); }; else swap();
+}
 
 function submit() {
-  if (state.done || !typed) return;
-  const r = checkMove(current(), typed, full);
-  if (!r.ok) {
-    prompt(r.reason, "err");
-    const s = $("slot"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
+  if (!ready || state.done) return;
+  const r = checkMove(current(), word(), DICT);
+  if (!r.ok) return rejectDraft(r.reason);
+  const li = $("draft"), top0 = li.getBoundingClientRect().top, prev = current();
+  state.path.push(r.word);
+  const row = rowEl(prev, r.word);
+  li.before(row);
+  morphInto(row, li);
+  updateHud(true);
+  haptic(8);
+  if (r.word === puzzle.goal) {
+    state.done = true; finalStats = recordStats();
+    li.remove(); prompt("");
+    fillResult(); enter(row); celebrate(row, path().length - 1); retireKeyboard();
     return;
   }
-  state.path.push(r.word); fresh = true;
-  if (r.word === puzzle.goal) { state.done = true; recordStats(); }
-  commit();
+  // the (now empty) draft row drops one line; start it where it was and let it slide
+  anim(li, [{ transform: `translateY(${top0 - li.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, easing: EASE.out });
+  renderSlot();
+  enter(row);
+  keepVisible(li);
 }
 
 function press(k) {
-  if (state.done) return;
+  if (!ready || state.done) return;
   if (k === "go") return submit();
-  if (k === "back") typed = typed.slice(0, -1);
-  else if (k === "clear") typed = "";
-  else if (typed.length < MAXLEN) typed += k;
-  renderSlot(); defaultPrompt();
+  const first = snap(dEls);
+  if (k === "clear") wipe(false);
+  else if (k === "back") removeAtStop(false);
+  else if (k === "del") removeAtStop(true);
+  else if (k === "left") stop = Math.max(0, stop - 1);
+  else if (k === "right") stop = Math.min(draft.length * 2, stop + 1);
+  else if (k === "home") stop = 0;
+  else if (k === "end") stop = draft.length * 2;
+  else if (stop & 1) { setTile(stop >> 1, k); stop++; }                  // replace the selected tile
+  else if (draft.length < MAXLEN) { insertTile(stop >> 1, k); stop += 2; }
+  else return wobble($("draft"));
+  renderSlot();
+  glide(dEls, first);                                                    // neighbours slide into their new columns
 }
 
-// on-screen keyboard (CSS shows it only on small/touch screens)
-const KB = [[..."qwertyuiop"], [..."asdfghjkl"], ["clear", ..."zxcvbnm", "back", "go"]];
-const LABEL = { clear: "↰", back: "⌫", go: "GO ↵" };
-for (const row of KB) {
-  const r = document.createElement("div"); r.className = "r";
+// tap a typed letter to select it (typing replaces it); tap its left edge to insert before it; tap a selected letter again to insert after it
+$("chain").addEventListener("click", e => {
+  const t = e.target.closest("#draft .t:not(.gone)"); if (!t || state.done) return;
+  const i = +t.dataset.i, r = t.getBoundingClientRect();
+  stop = e.clientX < r.left + r.width * .35 ? i * 2 : stop === i * 2 + 1 ? i * 2 + 2 : i * 2 + 1;
+  renderSlot();
+});
+
+// ---- on-screen keyboard (Wordle layout; CSS shows it only on small/touch screens) ----
+const LABEL = { back: "⌫", go: "ENTER" };
+const ARIA = { back: "backspace", go: "submit" };
+const kbBtn = {};
+for (const row of [[..."qwertyuiop"], [..."asdfghjkl"], ["go", ..."zxcvbnm", "back"]]) {
+  const r = el("div", "r");
   for (const k of row) {
-    const b = document.createElement("button"); b.type = "button"; b.dataset.k = k;
-    b.textContent = LABEL[k] ?? k; b.setAttribute("aria-label", { clear: "clear", back: "backspace", go: "submit" }[k] ?? k);
-    if (k === "go") b.classList.add("go"); else if (k === "clear" || k === "back") b.classList.add("wide");
-    r.append(b);
+    const b = el("button", k === "go" ? "go" : k === "back" ? "wide" : "", LABEL[k] ?? k);
+    b.type = "button"; b.dataset.k = k; b.setAttribute("aria-label", ARIA[k] ?? k);
+    kbBtn[k] = b; r.append(b);
   }
   $("kb").append(r);
 }
-$("kb").addEventListener("click", e => { const b = e.target.closest("button"); if (b) press(b.dataset.k); });
+// Act on pointer-down (no 300ms click delay, and the cap visibly sinks in the same frame). Holding ⌫ repeats.
+// `.down` is set from JS rather than relying on :active, which iOS delays. Pointers are tracked by id so two thumbs work.
+const kpv = el("div", "", ""); kpv.id = "kpv"; kpv.setAttribute("aria-hidden", "true"); $("kb").append(kpv);
+let kpvFor = null;
+function preview(b) {          // touch only: your thumb hides the key, so show the letter above it
+  const kr = $("kb").getBoundingClientRect(), r = b.getBoundingClientRect();
+  kpv.textContent = b.dataset.k;
+  kpv.style.left = Math.max(2, Math.min(kr.width - 58, r.left - kr.left + r.width / 2 - 28)) + "px";
+  kpv.style.top = (r.top - kr.top - 70) + "px";
+  kpv.style.opacity = 1; kpvFor = b; anim(kpv, [{ transform: "translateY(8px) scale(.75)" }, { transform: "none" }], { duration: 110, easing: EASE.spring });
+}
+let repeat; const downs = new Map();
+const stopRepeat = () => { clearTimeout(repeat); clearInterval(repeat); };
+const release = e => {
+  const b = downs.get(e.pointerId); b?.classList.remove("down"); downs.delete(e.pointerId);
+  if (b && b === kpvFor) { kpv.style.opacity = 0; kpvFor = null; }
+  if (!downs.size) stopRepeat();
+};
+$("kb").addEventListener("pointerdown", e => {
+  const b = e.target.closest("button[data-k]"); if (!b) return;
+  b.classList.add("down"); downs.set(e.pointerId, b);
+  haptic(5); press(b.dataset.k);
+  if (e.pointerType !== "mouse" && b.dataset.k.length === 1) preview(b);
+  if (b.dataset.k === "back") { stopRepeat(); repeat = setTimeout(() => { repeat = setInterval(() => press("back"), 60); }, 380); }
+});
+for (const ev of ["pointerup", "pointercancel", "pointerleave"]) $("kb").addEventListener(ev, release);
+$("kb").addEventListener("mousedown", e => e.preventDefault());       // keep focus off the buttons so the hardware keyboard keeps working
+$("kb").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b && e.detail === 0) press(b.dataset.k); });   // keyboard-activated only
+$("kb").addEventListener("contextmenu", e => e.preventDefault());
 
-// physical keyboard
+// physical keyboard — also presses the matching on-screen key so both feel like one instrument
+function flash(k) { const b = kbBtn[k]; if (!b) return; b.classList.add("down"); setTimeout(() => b.classList.remove("down"), 90); }
 document.addEventListener("keydown", e => {
+  if (modalOpen()) return;                                      // Esc/Enter/Tab belong to the dialog
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === "Enter") { if (e.target.closest?.("button, summary")) return; e.preventDefault(); return submit(); }
-  if (e.key === "Backspace") { e.preventDefault(); return press("back"); }
+  if (e.key === "Enter") { if (e.target.closest?.("button, summary")) return; e.preventDefault(); flash("go"); return submit(); }
+  if (e.key === "Backspace") { e.preventDefault(); flash("back"); return press("back"); }
   if (e.key === "Escape") return press("clear");
-  if (/^[a-zA-Z]$/.test(e.key) && !e.target.closest?.("button, summary")) press(e.key.toLowerCase());
+  const nav = { ArrowLeft: "left", ArrowRight: "right", Delete: "del", Home: "home", End: "end" }[e.key];
+  if (nav) { e.preventDefault(); return press(nav); }
+  if (/^[a-zA-Z]$/.test(e.key) && !e.target.closest?.("button, summary")) { const k = e.key.toLowerCase(); flash(k); press(k); }
 });
 
 $("share").addEventListener("click", async () => {
-  const t = $("share-text").textContent;
-  try { await navigator.clipboard.writeText(t); $("share").textContent = "Copied!"; } catch { $("share").textContent = "Copy failed"; }
-  setTimeout(() => $("share").textContent = "Copy scorecard", 1500);
+  const b = $("share"), t = $("share-text").textContent;
+  try { await navigator.clipboard.writeText(t); b.textContent = "Copied!"; bump(b, 1.08); } catch { b.textContent = "Copy failed"; wobble(b); }
+  setTimeout(() => b.textContent = "Copy", 1500);
 });
 
-render();
+// ---- boot: paint the shell first, then (rarely) compute ----
+function start(p) {
+  puzzle = p; state = { path: [p.start], done: false };
+  $("hud").classList.remove("loading"); fillGoal(p);
+  $("h-tee").textContent = p.start; $("h-pin").textContent = p.goal; $("h-par").textContent = p.par;
+  const ol = $("chain"), first = rowEl(null, p.start), d = el("li", "draft");
+  d.id = "draft"; d.append(el("span", "lab"), el("div", "tiles"));
+  ol.replaceChildren(first, d);
+  updateHud(false); renderSlot(); ready = true;
+  // intro: HUD words drop in, the tee tiles pop one by one, then the draft row fades up
+  for (const id of ["h-tee", "h-pin"]) anim($(id), [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: id === "h-pin" ? 90 : 0 });
+  pop(first.firstElementChild, { duration: 260 });
+  [...first.querySelectorAll(".t")].forEach((t, i) => pop(t, { duration: 300, delay: 90 + i * 45 }));
+  anim(d, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 300 });
+}
+
+$("hole").textContent = puzzleNumber(key);
+$("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const hit = PUZZLES[key];
+if (hit) start({ key, number: puzzleNumber(key), start: hit[0], goal: hit[1], par: hit[2] });
+else {
+  // Date outside the pre-built table: show a pulsing skeleton now, do the ~1s graph search after the first paint.
+  $("hud").classList.add("loading"); $("h-tee").textContent = "·····"; $("h-pin").textContent = "····";
+  const sk = el("li", ""), tl = el("div", "tiles");
+  sk.append(el("span", "lab wait", "•••"), tl); for (let i = 0; i < 5; i++) { const t = tile("", "sk"); t.style.gridColumn = i + 1; tl.append(t); }
+  $("chain").append(sk);
+  requestAnimationFrame(() => setTimeout(() => {
+    start(dailyPuzzle(key, new WordGraph(FRIENDLY), COMMON, new WordGraph(DICTIONARY)));
+  }, 0));
+}
