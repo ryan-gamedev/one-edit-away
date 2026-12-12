@@ -58,19 +58,16 @@ function renderSlot() {
 }
 
 function prompt(html, cls = "") { const p = $("prompt"); p.className = cls; p.innerHTML = html; }
-function defaultPrompt() {
-  prompt(`Add (+), remove (−), or swap (~) 1 letter from <b>${current().toUpperCase()}</b>`);
-}
+function defaultPrompt() { prompt(""); }
 
 function render() {
   const strokes = path().length - 1;
-  $("hole").textContent = puzzle.number; $("date").textContent = key; $("par").textContent = puzzle.par;
+  $("hole").textContent = puzzle.number; $("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }); $("par").textContent = puzzle.par;
   $("start").textContent = puzzle.start; $("goal").textContent = puzzle.goal; $("strokes").textContent = strokes;
   const ol = $("chain"); ol.replaceChildren();
   path().forEach((w, i) => ol.append(rowEl(i ? path()[i - 1] : null, w, i)));
   if (state.done) ol.lastElementChild.classList.add("won");
   $("undo").disabled = state.done || strokes === 0;
-  $("hint").disabled = state.done;
   $("dock").classList.toggle("done", state.done);
   $("result").hidden = !state.done;
   typed = ""; renderSlot();
@@ -152,11 +149,6 @@ document.addEventListener("keydown", e => {
 });
 
 $("undo").addEventListener("click", () => { if (path().length > 1 && !state.done) { state.path.pop(); commit(); } });
-$("hint").addEventListener("click", () => {
-  const p = hintPath(current(), puzzle.goal, friendly, full);
-  if (!p || p.length < 2) return prompt("No route from here — try Undo.", "err");
-  state.hints++; save(SAVE, state); prompt(`Caddie says: try <b>${p[1].toUpperCase()}</b> (${p.length - 1} to go)`, "tip");
-});
 $("reset").addEventListener("click", () => {
   if (state.done || path().length === 1 || confirm("Restart this hole?")) { state = { path: [puzzle.start], hints: state.hints, done: false }; commit(); }
 });

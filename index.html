@@ -11,14 +11,15 @@
 <body>
 <main>
   <header class="top">
-    <div>
-      <p class="eyebrow">Hole #<span id="hole"></span> · Par <span id="par"></span> · <span id="date" style="white-space:nowrap"></span></p>
-      <h1>Word Golf</h1>
-    </div>
-    <div class="btns">
-      <button id="hint" type="button" class="gold">💡 Tip</button>
-      <button id="undo" type="button">↺ Undo</button>
-    </div>
+    <h1>Word Golf</h1>
+    <span class="when">#<span id="hole"></span> · <span id="date"></span></span>
+    <details class="how">
+      <summary>How to play</summary>
+      <div class="pop">
+        Each stroke changes the word by exactly one letter — <b class="k-sub">swap</b> one, <b class="k-add">add</b> one,
+        or <b class="k-del">remove</b> one — and must make a real word. Get from the tee to the pin in as few strokes as you can.
+      </div>
+    </details>
   </header>
 
   <section class="info" aria-label="Hole">
@@ -27,12 +28,10 @@
       <span class="to" aria-hidden="true">→</span>
       <div><small>⛳ Pin</small><strong id="goal"></strong></div>
     </div>
-    <div class="strokes"><small>Strokes</small><strong id="strokes">0</strong></div>
+    <div class="strokes"><small>Strokes</small><strong id="strokes">0</strong><small class="parline">Par <span id="par"></span></small></div>
   </section>
   <div class="meta">
-    <details><summary>How to play</summary>
-      <p>Each stroke changes the word by exactly one letter — <b class="k-sub">swap</b> one, <b class="k-add">add</b> one, or <b class="k-del">remove</b> one — and must make a real word. Get from the tee to the pin in as few strokes as you can.</p>
-    </details>
+    <button id="undo" type="button" class="link">↺ Undo</button>
     <button id="reset" type="button" class="link">Restart hole</button>
   </div>
 
