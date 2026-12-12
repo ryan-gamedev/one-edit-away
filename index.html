@@ -8,14 +8,14 @@
 <meta name="theme-color" content="#f4efe0">
 <link rel="stylesheet" href="style.css">
 <script>
-  const lq = new URLSearchParams(location.search).get("layout");
-  let ls = null; try { ls = localStorage.getItem("oea:layout"); } catch {}
-  document.documentElement.dataset.layout = (lq || ls || "A").toUpperCase();
+  const vq = new URLSearchParams(location.search).get("move");
+  let vs = null; try { vs = localStorage.getItem("oea:move"); } catch {}
+  document.documentElement.dataset.move = vq || vs || "1";
 </script>
 </head>
 <body>
 <main>
-  <nav id="layouts" aria-label="Layout (review only)"><span>Layout</span></nav>
+  <nav id="variants" aria-label="Movement style (review only)"><span>Movement</span></nav>
   <header class="top">
     <h1>Word Golf</h1>
     <span class="when">#<span id="hole"></span> · <span id="date"></span></span>
@@ -33,14 +33,6 @@
     <span class="hud-stat">Strokes <b id="h-strokes"></b> · Par <b id="h-par"></b></span>
   </div>
 
-  <section class="info" aria-label="Hole">
-    <div class="ends">
-      <div><small>Tee</small><strong id="start"></strong></div>
-      <span class="to" aria-hidden="true">→</span>
-      <div><small>⛳ Pin</small><strong id="goal"></strong></div>
-    </div>
-    <div class="strokes"><small>Strokes</small><strong id="strokes">0</strong><small class="parline">Par <span id="par"></span></small></div>
-  </section>
   <ol id="chain" class="play" aria-label="Your word chain"></ol>
 
   <section id="result" hidden>
@@ -52,7 +44,6 @@
   </section>
 
   <div class="dock" id="dock">
-    <div id="pinrow"><small>⛳ Pin</small><div class="tiles" id="pintiles"></div></div>
     <p id="prompt" role="status" aria-live="polite"></p>
     <div id="slot" aria-label="Your next word"></div>
     <div class="kb" id="kb" aria-label="On-screen keyboard"></div>

@@ -27,18 +27,6 @@ h1 { margin:0; font:700 1.6rem/1.05 var(--serif); color:var(--paper); letter-spa
 .pop { position:absolute; right:12px; top:calc(100% + 12px); z-index:5; width:min(320px,calc(100% - 24px)); padding:12px 14px; border:2px solid var(--pine); border-radius:14px;
   background:var(--card); color:var(--ink); box-shadow:3px 3px 0 var(--sand); font-size:.95rem; }
 
-/* hole info */
-.info { display:flex; align-items:center; margin-top:20px; margin-bottom:16px; padding:12px 16px; border:2px solid var(--pine); border-radius:12px;
-  background:var(--card); box-shadow:3px 3px 0 var(--sand); }
-.ends { flex:1; display:flex; align-items:center; gap:14px; }
-small { display:block; font:600 .65rem var(--mono); letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
-.info strong { font:700 1.5rem var(--serif); letter-spacing:.04em; text-transform:uppercase; color:var(--pine); }
-.to { color:var(--muted); font-size:1.2rem; }
-.strokes { padding-left:16px; margin-left:12px; border-left:2px dashed var(--pine); text-align:right; }
-.strokes strong { display:block; font-size:2rem; line-height:1.05; }
-.strokes .parline { letter-spacing:.12em; color:var(--pine); }
-.k-sub { color:#9c7d12; } .k-add { color:var(--add); } .k-del { color:var(--del); }
-
 /* play area: one row per stroke, edit label on the left */
 .play { flex:1; list-style:none; margin:0 0 0; padding:16px; border-top:2px solid var(--pine); border-bottom:2px solid var(--pine);
   display:flex; flex-direction:column; gap:14px; min-height:9rem;
@@ -49,7 +37,6 @@ small { display:block; font:600 .65rem var(--mono); letter-spacing:.18em; text-t
 .lab { justify-self:start; padding:4px 9px; border:2px solid var(--pine); border-radius:7px; background:var(--card); box-shadow:2px 2px 0 var(--sand);
   font:700 .68rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--pine); white-space:nowrap; }
 .lab.sub { background:var(--gold); } .lab.add { background:var(--add); color:#fff; border-color:#1d6a38; } .lab.del { background:var(--red); color:#fff; border-color:#8e2a20; }
-.tiles { display:flex; justify-content:center; gap:4px; }
 .t { width:var(--t); height:calc(var(--t) * 1.08); display:grid; place-items:center; position:relative;
   border:2px solid var(--pine); border-radius:calc(var(--t) * .18); background:#fffdf3; box-shadow:3px 3px 0 var(--sand);
   font:700 calc(var(--t) * .56) var(--serif); color:var(--pine); text-transform:uppercase; }
@@ -91,33 +78,53 @@ small { display:block; font:600 .65rem var(--mono); letter-spacing:.18em; text-t
 @media (max-width:700px), (pointer:coarse) { .kb { display:flex; } }
 @media (min-width:701px) and (pointer:fine) { :root { --t:56px; } .play li { grid-template-columns:6.4rem 1fr; } }
 
-/* ===== layout iterations ===== */
-#layouts { display:flex; gap:6px; align-items:center; padding:6px 10px; background:#14180f; color:#cfd2c0; font:600 .7rem var(--mono); overflow-x:auto; white-space:nowrap; margin:0; padding-top:calc(6px + env(safe-area-inset-top)); }
-#layouts button { padding:4px 10px; border:1px solid #5b6150; border-radius:999px; background:none; color:#cfd2c0; font:inherit; }
-#layouts button[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--ink); }
+/* ===== B, locked in: slim HUD strip under the header ===== */
+#variants { display:flex; gap:6px; align-items:center; padding:6px 10px; background:#14180f; color:#cfd2c0; font:600 .7rem var(--mono); overflow-x:auto; white-space:nowrap; margin:0; padding-top:calc(6px + env(safe-area-inset-top)); }
+#variants button { padding:4px 10px; border:1px solid #5b6150; border-radius:999px; background:none; color:#cfd2c0; font:inherit; }
+#variants button[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--ink); }
 main { padding-top:0; } .top { padding-top:12px; }
-#hud, #pinrow, .play li.live { display:none; }
-
-/* B · HUD strip: tee → pin and strokes folded into one slim bar; more room to play */
-[data-layout="B"] .info, [data-layout="C"] .info, [data-layout="D"] .info { display:none; }
-[data-layout="B"] #hud, [data-layout="C"] #hud, [data-layout="D"] #hud { display:flex; justify-content:space-between; align-items:center; gap:10px;
-  margin:0; padding:9px 16px; background:var(--card); border-bottom:2px solid var(--pine); font:500 .8rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+#hud { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0; padding:9px 16px; background:var(--card);
+  border-bottom:2px solid var(--pine); font:500 .8rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 #hud b { font:700 1.15rem var(--serif); letter-spacing:.04em; color:var(--pine); } #hud i { font-style:normal; color:var(--muted); }
 #hud .hud-stat b { font-size:1rem; }
-[data-layout="B"] .play, [data-layout="C"] .play, [data-layout="D"] .play { border-top:0; }
+.play { border-top:0; }
 
-/* C · Pin anchored: the goal sits right above where you type; HUD shows only the score */
-[data-layout="C"] .hud-ends { display:none; } [data-layout="C"] #hud { justify-content:center; }
-[data-layout="C"] #pinrow { display:flex; align-items:center; justify-content:center; gap:12px; margin:0 0 10px; padding:8px 0; border-bottom:2px dashed var(--sand); }
-#pinrow small { color:var(--gold); font-weight:700; }
-#pinrow .tiles { gap:3px; }
-.t.pin { --s:calc(var(--t) * .72); width:var(--s); height:calc(var(--s) * 1.1); font-size:calc(var(--s) * .56); background:#c9a2271f; border:2px dashed var(--gold); color:#8a6d0b; box-shadow:none; }
+/* ===== how a row shows the move from the previous word ===== */
+.tiles { display:grid; grid-template-columns:repeat(7, var(--t)); gap:4px; justify-content:center; }
+.play li { position:relative; }
+.was, .arr, .ld, .prev { display:none; }
+.lp { display:inline; }
 
-/* D · Type in grid: the next word is typed right in the graph paper; dock is just the keyboard */
-[data-layout="D"] .play li.live { display:grid; }
-[data-layout="D"] #slot { display:none; }
-[data-layout="D"] .lab.next { background:none; border-style:dashed; color:var(--muted); box-shadow:none; }
-[data-layout="D"] .play li.live .t { background:#fffdf3; }
-[data-layout="D"] .play li.live .blank { margin:0 auto; }
-[data-layout="D"] #prompt { margin-bottom:6px; }
-[data-layout="D"] .dock { padding-top:6px; } [data-layout="D"] .kb { margin-top:6px; }
+/* new strokes animate in, so the eye sees what just moved */
+.play li.fresh { animation:rise .3s ease-out; }
+.play li.fresh .t.chg, .play li.fresh .t.ghost { animation:pop .5s cubic-bezier(.2,1.5,.4,1) .12s both; }
+@keyframes rise { from { opacity:0; transform:translateY(12px); } }
+@keyframes pop { 0% { transform:scale(.5) rotate(-8deg); } 60% { transform:scale(1.2) rotate(2deg); } 100% { transform:none; } }
+@media (prefers-reduced-motion:reduce) { .play li.fresh, .play li.fresh .t { animation:none !important; } }
+
+/* 1 · Was-bubble: the replaced letter hangs off the new one, struck through */
+[data-move="1"] .was { display:block; position:absolute; top:-10px; left:-8px; padding:0 5px; min-width:17px; text-align:center; background:#fff; border:2px solid var(--red); border-radius:8px;
+  color:var(--red); font:700 .68rem/1.25 var(--mono); text-decoration:line-through; text-transform:uppercase; }
+
+/* 2 · Says it: the left label spells out the change; no badges on the tiles */
+[data-move="2"] .lp { display:none; } [data-move="2"] .ld { display:inline; }
+[data-move="2"] .lab { min-width:4.6rem; }
+[data-move="2"] .badge { display:none; }
+
+/* 3 · Arrows: a coloured arrow drops from the row above onto the changed tile */
+[data-move="3"] .play { gap:30px; padding-top:26px; }
+[data-move="3"] .badge { display:none; }
+[data-move="3"] .arr { display:block; position:absolute; left:50%; top:-27px; transform:translateX(-50%); white-space:nowrap; font:700 .72rem/1 var(--mono); text-transform:uppercase; color:var(--muted); text-decoration:line-through; text-decoration-color:var(--red); }
+[data-move="3"] .arr::after { content:"↓"; display:block; text-decoration:none; font:700 1.1rem/.9 var(--serif); color:var(--sub); margin-top:1px; }
+[data-move="3"] .t.add .arr::after, [data-move="3"] .t.chg.add .arr::after { color:var(--add); }
+[data-move="3"] .t.chg.add .arr { text-decoration:none; }
+
+/* 4 · Pairs: the previous word sits faintly above, with the old letter crossed out */
+[data-move="4"] .play li { display:grid; grid-template-columns:5.4rem 1fr; grid-template-rows:auto auto; row-gap:4px; align-items:center; }
+[data-move="4"] .play li .lab { grid-row:1 / span 2; align-self:center; }
+[data-move="4"] .play { gap:16px; }
+[data-move="4"] .prev { display:grid; grid-template-columns:repeat(7, var(--t)); gap:4px; justify-content:center; grid-column:2; grid-row:1; }
+[data-move="4"] .tiles { grid-column:2; grid-row:2; }
+[data-move="4"] .pt { display:grid; place-items:center; height:22px; font:600 .8rem var(--mono); color:#9b967c; text-transform:uppercase; }
+[data-move="4"] .pt.gone { color:var(--red); text-decoration:line-through; text-decoration-thickness:2px; }
+[data-move="4"] .badge { display:none; }
