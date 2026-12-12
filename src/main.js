@@ -67,7 +67,6 @@ function render() {
   const ol = $("chain"); ol.replaceChildren();
   path().forEach((w, i) => ol.append(rowEl(i ? path()[i - 1] : null, w, i)));
   if (state.done) ol.lastElementChild.classList.add("won");
-  $("undo").disabled = state.done || strokes === 0;
   $("dock").classList.toggle("done", state.done);
   $("result").hidden = !state.done;
   typed = ""; renderSlot();
@@ -148,18 +147,6 @@ document.addEventListener("keydown", e => {
   if (/^[a-zA-Z]$/.test(e.key) && !e.target.closest?.("button, summary")) press(e.key.toLowerCase());
 });
 
-$("undo").addEventListener("click", () => { if (path().length > 1 && !state.done) { state.path.pop(); commit(); } });
-let resetArmed = null;
-$("reset").addEventListener("click", () => {
-  // two-tap confirm (window.confirm is blocked in some embedded viewers)
-  if (!state.done && path().length > 1 && !resetArmed) {
-    $("reset").textContent = "Tap again to restart";
-    resetArmed = setTimeout(() => { resetArmed = null; $("reset").textContent = "Restart hole"; }, 3000);
-    return;
-  }
-  clearTimeout(resetArmed); resetArmed = null; $("reset").textContent = "Restart hole";
-  state = { path: [puzzle.start], hints: state.hints, done: false }; commit();
-});
 $("share").addEventListener("click", async () => {
   const t = $("share-text").textContent;
   try { await navigator.clipboard.writeText(t); $("share").textContent = "Copied!"; } catch { $("share").textContent = "Copy failed"; }
