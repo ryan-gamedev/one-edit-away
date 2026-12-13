@@ -254,16 +254,16 @@ $("othermode").addEventListener("click", () => { const m = $("othermode").datase
 // ---- help: one rule per slide (swipe, or Back/Next) ----
 const BASE_SLIDES = [
   ["k-goal", "1 · The goal", "", "", "", "goal"],      // filled with today's real tee/pin words once the puzzle is known
-  ["k-demo", "2 · Play a whole game", "", "", "", "demo"],
+  ["k-demo", "2 · Demo game", "", "", "", "demo"],
 ];
 // One complete example game, played a stroke at a time (Enter / Next move): swap, swap, remove, add. The shortest route is 4, so par is 5 and this beats it by one.
 const DEMO = ["life", "wife", "wine", "win", "twin"], DEMO_PAR = 5;
 const DEMO_SAY = [
-  `Start on <b>life</b>. Reach <b>twin</b> one edit at a time. Par is <b>${DEMO_PAR}</b> strokes.`,
-  `<b>Swap</b> a letter: l becomes w, so <b>wife</b>. Every word must be a real word.`,
-  `<b>Swap</b> again: f becomes n, so <b>wine</b>.`,
-  `<b>Remove</b> a letter: drop the e, so <b>win</b>.`,
-  `<b>Add</b> a letter: t at the front, so <b>twin</b>. That's the goal! <b>4 strokes</b> against a par of ${DEMO_PAR} is a <b>birdie</b> 🐦. Fewer strokes is better.`,
+  `Start on <b>life</b>. Reach <b>twin</b> one edit at a time. Par is <b>${DEMO_PAR}</b> strokes. In the real game you <b>type</b> each new word.`,
+  `<b>Swap</b> a letter: l becomes w. You would type <b>wife</b>. Every word must be a real word.`,
+  `<b>Swap</b> again: f becomes n. You type <b>wine</b>.`,
+  `<b>Remove</b> a letter: drop the e. You type <b>win</b>.`,
+  `<b>Add</b> a letter: t at the front. You type <b>twin</b>. That's the goal! <b>4 strokes</b> against a par of ${DEMO_PAR} is a <b>birdie</b> 🐦. Fewer strokes is better.`,
 ];
 let demoN = 1;                                   // words on the demo board (1 = just the start); DEMO.length = finished
 const onDemo = () => SLIDES[slideN]?.[5] === "demo";
@@ -307,7 +307,7 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
       const ends = el("div", "demo-ends"); ends.innerHTML = `<b>${DEMO[0]}</b> → <b>${DEMO.at(-1)}</b> · par ${DEMO_PAR}`;
       const ol = el("ol", "demo"); ol.id = "demo-rows";
       const p = el("p", ""); p.id = "demo-say"; p.setAttribute("aria-live", "polite");
-      const hint = el("div", "demo-hint"); hint.id = "demo-hint"; hint.innerHTML = "Press <kbd>Enter</kbd> for the next move";
+      const hint = el("div", "demo-hint"); hint.id = "demo-hint"; hint.innerHTML = "Press <kbd>Enter</kbd> for the next move (in the game, Enter submits the word you typed)";
       sl.append(h, ends, ol, p, hint); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
     if (kind === "bunker") {
@@ -328,7 +328,7 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
 function fillGoal(p) {
   $("goal-tee").replaceChildren(...[...p.start].map(c => tile(c)));
   $("goal-pin").replaceChildren(...[...p.goal].map(c => tile(c, "pin")));
-  $("goal-text").innerHTML = `Turn <b>${p.start}</b> into <b>${p.goal}</b> by changing the word <b>one edit at a time</b>. Fewest strokes wins.${p.bunker ? ` One letter, <b>${p.start[p.lock]}</b>, is stuck.` : ""}`;
+  $("goal-text").innerHTML = `Turn <b>${p.start}</b> into <b>${p.goal}</b> by typing a new word each stroke. Each new word is <b>one edit</b> from the last: <b>swap</b> a letter, <b>add</b> a letter, or <b>remove</b> a letter. Every word must be real. Fewest strokes wins.${p.bunker ? ` One letter, <b>${p.start[p.lock]}</b>, is stuck.` : ""}`;
 }
 function goSlide(d, instant) {
   const last = SLIDES.length - 1, was = slideN;
