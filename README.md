@@ -20,15 +20,15 @@ add letters on either side, so it slides along the word and ends up in the goal 
 - The draft is empty like Classic: type the whole next word. On submit the move is checked against every position the tile could be in (an equal letter added beside it leaves two candidates), and the tile stays highlighted in the committed rows.
 - `data/bunkers.js` – pre-computed (`npm run build:bunkers`, 400 days; ~4 min). Later dates compute at runtime.
 
-## Takebacks: Undo / Restart
+## Restart
 
-A tray above the keyboard holds **Undo** (last stroke) and **Restart** (back to the tee word), plus a live chip: **✓ Clean** until the first takeback, then **✎ N takebacks**.
-Cmd/Ctrl+Z also undoes. Neither costs anything: the **score stands**, so streaks, stats and par are untouched. What changes is the record: the scorecard says
-`✓ Clean card` or `✎ N takebacks`, the share text carries the same line, and history marks takeback holes with ✎.
+A tray above the keyboard holds one **Restart** button (back to the tee word) and a live chip: **✓ Clean** until the first restart, then **✎ N restarts**.
+There is no undo. Because a restart can't be reversed, the first tap arms the button (**Tap again**, red, 3 s) and the second restarts; a stroke or a mode flip cancels it.
+It costs nothing: the **score stands**, so streaks, stats and par are untouched. What changes is the record: the scorecard says
+`✓ Clean card` or `✎ N restarts`, the share text carries the same line, and history marks restarted holes with ✎.
 
-- Every takeback shows a toast with its own reversal (**Redo** / **Undo restart**, 6 s), so there is no confirm dialog. Reversing one restores the earlier count.
-- `state.tb` is the takeback count; it is saved with the game (`oea:game:*`, field `tb`) so a reload cannot launder a clean card. Bunker works because the lock list is popped with the path.
-- `takeBack` / `remount` / `restoreSnap` / `syncTray` in `src/main.js`.
+- `state.tb` is the restart count; it is saved with the game (`oea:game:*`, field `tb`) so a reload cannot launder a clean card. Bunker works because the lock list is reset with the path.
+- The draft and flag rows glide to their new spots (`remount` in `src/main.js`) rather than jumping. `restart` / `syncTray` hold the rest.
 
 ## Share card
 

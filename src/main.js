@@ -45,7 +45,7 @@ function restore(mode, p) {
 }
 
 let puzzle = null, ready = false;
-let state = { path: [], locks: [], done: false, tb: 0 };   // tb = takebacks (undo/restart taps) this hole: the score stands, but the card is marked   // locks[i] = index of the stuck tile in path[i] (Bunker only)
+let state = { path: [], locks: [], done: false, tb: 0 };   // tb = restarts this hole: the score stands, but the card is marked   // locks[i] = index of the stuck tile in path[i] (Bunker only)
 const path = () => state.path;
 const current = () => path().at(-1);
 const lockIdx = () => (BUNKER ? state.locks.at(-1) : []);   // indices the stuck tile could be at in the current word
@@ -345,7 +345,7 @@ function fillGoal(p) {
   $("goal-tee").replaceChildren(...[...p.start].map(c => tile(c)));
   $("goal-pin").replaceChildren(...[...p.goal].map(c => tile(c, "pin")));
   const mv = (k, t) => `<li><span class="lab ${KIND[k][0]}">${kindHtml(KIND[k])}</span><span>${t}</span></li>`;
-  $("goal-text").innerHTML = `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> one word at a time. Type a new word <b>one edit</b> away from the previous each play. An edit can be:<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can. Stuck? <b>Undo</b> or <b>Restart</b> are always there; your score stands, but the card is marked with a ✎ unless you play it clean.${p.bunker ? ` One letter, <b>${p.start[p.lock].toUpperCase()}</b>, is stuck.` : ""}`;
+  $("goal-text").innerHTML = `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> one word at a time. Type a new word <b>one edit</b> away from the previous each play. An edit can be:<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can. Stuck? <b>Restart</b> is always there; your score stands, but the card is marked with a ✎ unless you play it clean.${p.bunker ? ` One letter, <b>${p.start[p.lock].toUpperCase()}</b>, is stuck.` : ""}`;
 }
 function goSlide(d, instant) {
   const last = SLIDES.length - 1, was = slideN;
@@ -481,8 +481,8 @@ function fillResult() {
   $("r-sq").replaceChildren(...path().slice(1).map((w, i) => el("i", { "~": "s", "+": "p", "-": "m" }[editKind(path()[i], w)])));   // the glyph is drawn in CSS (centered shapes, not font metrics)
   const tb = state.tb, note = $("tk-note");
   note.className = tb ? "pencil" : "seal";
-  note.innerHTML = tb ? `✎ ${tb} takeback${tb > 1 ? "s" : ""} <small>· the score stands</small>` : "✓ Clean card <small>· no takebacks</small>";
-  $("share-text").textContent = shareText(puzzle, path(), 0) + `\n${tb ? `✎ ${tb} takeback${tb > 1 ? "s" : ""}` : "✓ clean card"}`;
+  note.innerHTML = tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""} <small>· the score stands</small>` : "✓ Clean card <small>· no restarts</small>";
+  $("share-text").textContent = shareText(puzzle, path(), 0) + `\n${tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""}` : "✓ clean card"}`;
   const s = finalStats, b = $("badge");
   document.querySelectorAll("#stats [data-s]").forEach(n => { n.textContent = s ? (s.was?.[n.dataset.s] ?? s[n.dataset.s]) : 0; });   // show the old totals first, never a 0 that then jumps
   b.hidden = !(s && s.streak >= 2);
@@ -692,7 +692,6 @@ $("kb").addEventListener("contextmenu", e => e.preventDefault());
 function flash(k) { const b = kbBtn[k]; if (!b) return; b.classList.add("down"); setTimeout(() => b.classList.remove("down"), 90); }
 document.addEventListener("keydown", e => {
   if (modalOpen()) return;                                      // Esc/Enter/Tab belong to the dialog
-  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); return takeBack("undo"); }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "Enter") { if (e.target.closest?.("button, summary")) return; e.preventDefault(); flash("go"); return submit(); }
   if (e.key === "Backspace") { e.preventDefault(); flash("back"); return press("back"); }
@@ -732,8 +731,7 @@ $("share").addEventListener("click", async () => {
   b.disabled = false;
 });
 
-// ---- takebacks: Undo / Restart tray. The score is never touched; a hole with none earns a "clean card", otherwise the card shows a ✎ count. ----
-const snapshot = () => ({ mode: modeName(), path: [...state.path], locks: state.locks.map(l => l), tb: state.tb });
+// ---- restart: one button back to the tee word. The score is never touched; a hole with no restarts earns a "clean card", otherwise the card shows a ✎ count. ----
 function remount() {
   const d0 = $("draft")?.getBoundingClientRect().top, g0 = $("chain").querySelector(".goal")?.getBoundingClientRect().top;   // where the rows below the strokes were
   const m = mount(puzzle, state, null); persist();
@@ -743,41 +741,26 @@ function remount() {
   if (goal && g0 != null) anim(goal, [{ transform: `translateY(${g0 - goal.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, delay: 40, easing: EASE.out });
   keepVisible(m.draft);
 }
-function restoreSnap(sn) {
-  if (sn.mode !== modeName() || state.done) return;   // the player flipped modes or finished meanwhile
-  state.path = sn.path; state.locks = sn.locks; state.tb = sn.tb; remount();
-}
-function canTakeBack() { return ready && !switching && !state.done && path().length > 1 && !modalOpen(); }
-function takeBack(kind) {
-  if (!canTakeBack()) return;
-  const before = snapshot(), gone = current();
-  state.tb++;
-  if (kind === "restart") { state.path = [puzzle.start]; state.locks = [[puzzle.lock]]; }
-  else { state.path = state.path.slice(0, -1); state.locks = state.locks.slice(0, -1); }
-  remount(); haptic(kind === "restart" ? 14 : 10);
-  toast(kind === "restart" ? `Back on the tee <b>${puzzle.start}</b>` : `Took back <b>${gone}</b>`, kind === "restart" ? "Undo restart" : "Redo", () => { restoreSnap(before); hideToast(); });
-}
-let toastT;
-const hideToast = () => { clearTimeout(toastT); $("toast")?.classList.remove("show"); };
-function toast(html, label, fn) {
-  let t = $("toast"); if (!t) { t = el("div", ""); t.id = "toast"; t.setAttribute("role", "status"); $("dock").prepend(t); }
-  t.replaceChildren(el("span", "")); t.firstChild.innerHTML = html;
-  const b = el("button", "", label); b.type = "button"; b.addEventListener("click", fn); t.append(b);
-  t.classList.add("show");
-  anim(t, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 });   // fades in place: nothing slides
-  clearTimeout(toastT); toastT = setTimeout(hideToast, 6000);
+// There is no undo, so a stray tap must not wipe the hole: the first tap arms the button ("Tap again"), the second restarts.
+let armT;
+const disarm = () => { clearTimeout(armT); const b = $("t-restart"); b.classList.remove("arm"); b.lastElementChild.textContent = "Restart"; };
+function restart() {
+  if (!ready || switching || state.done || path().length < 2 || modalOpen()) return;
+  const b = $("t-restart");
+  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.lastElementChild.textContent = "Tap again"; armT = setTimeout(disarm, 3000); haptic(8); return; }
+  disarm();
+  state.tb++; state.path = [puzzle.start]; state.locks = [[puzzle.lock]];
+  remount(); haptic(14);
 }
 function syncTray() {
   const can = ready && !state.done && path().length > 1, tb = state.tb;
-  $("t-undo").disabled = $("t-restart").disabled = !can;
-  const c = $("t-chip"), html = tb ? `<b class="pencil">✎ ${tb}</b><small>takeback${tb > 1 ? "s" : ""}</small>` : `<b class="seal">✓ Clean</b><small>no takebacks</small>`;
+  disarm();   // any board change (a stroke, a mode flip) cancels an armed restart
+  $("t-restart").disabled = !can;
+  const c = $("t-chip"), html = tb ? `<b class="pencil">✎ ${tb}</b><small>restart${tb > 1 ? "s" : ""}</small>` : `<b class="seal">✓ Clean</b><small>no restarts</small>`;
   if (c.innerHTML !== html) c.innerHTML = html;
 }
-for (const [id, kind] of [["t-undo", "undo"], ["t-restart", "restart"]]) {
-  const b = $(id);
-  b.addEventListener("pointerdown", e => e.preventDefault());   // keep focus off the buttons so the hardware keyboard keeps typing
-  b.addEventListener("click", () => takeBack(kind));
-}
+$("t-restart").addEventListener("pointerdown", e => e.preventDefault());   // keep focus off the button so the hardware keyboard keeps typing
+$("t-restart").addEventListener("click", restart);
 
 // ---- boot + mode switching: nothing here reloads the page ----
 const modeName = () => (BUNKER ? "bunker" : "classic");
@@ -872,7 +855,7 @@ function switchMode(mode) {
   if (mode === modeName()) return;
   switching = true; ready = false;
   sessions[modeName()] = { puzzle, state, finalStats };
-  closeModal($("result")); closeModal($("help")); hideToast();
+  closeModal($("result")); closeModal($("help"));
   const dir = mode === "bunker" ? 1 : -1, parts = [$("hud"), $("chain")];
   BUNKER = mode === "bunker";
   document.body.classList.toggle("bunker", BUNKER);                    // header edge colour eases over
