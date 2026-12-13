@@ -41,7 +41,7 @@ const KIND_NAME = { "~": "swap", "+": "add", "-": "remove" };
 const box = () => $("draft").lastElementChild;
 
 /** One stroke row. Every row sits on the same 7-column grid, left-aligned, so unchanged letters stay under the row above. */
-function rowEl(prev, w, locks = []) {
+function rowEl(prev, w, locks = [], withGhost = false) {
   const li = document.createElement("li");
   const kind = prev ? editKind(prev, w) : null;
   let at = -1;
@@ -49,12 +49,13 @@ function rowEl(prev, w, locks = []) {
   const lab = el("span", "lab " + (kind ? KIND[kind][0] : ""), kind ? KIND[kind][1] : "Start");
   const tiles = el("div", "tiles");
   let col = 0;
-  const put = t => { t.style.gridColumn = ++col; tiles.append(t); };
+  const put = t => { t.style.gridColumn = ++col; if (withGhost) t.style.gridRow = 1; tiles.append(t); };   // explicit row so the ghost may share a cell
   [...w].forEach((c, k) => {
-    if (kind === "-" && k === at) put(tile(prev[at], "ghost"));                  // the letter that was removed
     put(locks.includes(k) && !(kind === "+" && k === at) ? tile(c, "lock") : k === at && kind === "~" ? tile(c, "chg sub") : k === at && kind === "+" ? tile(c, "chg add") : tile(c));
   });
-  if (kind === "-" && at >= w.length) put(tile(prev[at], "ghost"));              // removed from the end
+  if (kind === "-" && withGhost) {   // the removed letter sits where it stood, underneath; enter() slides the new word over it, then drops it
+    const g = tile(prev[at], "ghost"); g.style.gridColumn = at + 1; g.style.gridRow = 1; tiles.prepend(g);
+  }
   li.append(lab, tiles);
   return li;
 }
@@ -300,9 +301,27 @@ new MutationObserver(() => { if ($("result").open) playStats(); }).observe($("re
 //      visibly *become* the stroke: dashed → solid, a little hop, label stamps on. ----
 function enter(row) {
   anim(row.firstElementChild, [{ transform: "scale(1.45) rotate(-7deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: EASE.spring });
+  const ghost = row.querySelector(".ghost"), slid = new Set();
+  if (ghost) {   // old word shows with the removed letter in red, then the tiles to its right slide left over it
+    const at = parseInt(ghost.style.gridColumn, 10), tl = ghost.parentElement;
+    const step = ghost.offsetWidth + (parseFloat(getComputedStyle(tl).columnGap) || 0);
+    const done = () => ghost.remove();
+    row._lag = calm.matches ? 0 : 1700;
+    if (calm.matches) done();
+    else {
+      let last = null;
+      // the word opens a gap for the red tile (0–360ms), holds, then closes over it (900–1600ms): same clock as the ghost's own animation
+      const open = [{ transform: "translateX(0)", easing: EASE.out }, { transform: `translateX(${step}px)`, offset: .225, easing: "linear" }, { transform: `translateX(${step}px)`, offset: .5625, easing: EASE.soft }, { transform: "translateX(0)" }];
+      [...tl.children].forEach(t => { if (t !== ghost && parseInt(t.style.gridColumn, 10) >= at) { slid.add(t); last = anim(t, open, { duration: 1600, delay: 60, easing: "linear" }); } });
+      // one animation for the ghost: pops in (0–360ms), holds, then fades as the word slides over it (900–1600ms)
+      const tail = !slid.size;   // last letter removed: nothing slides over it, so it tucks left under the word's new last tile instead
+      const fade = anim(ghost, [{ transform: "scale(.4) rotate(-10deg)", opacity: 0, easing: EASE.spring }, { transform: "none", opacity: 1, offset: .225, easing: "linear" }, { transform: "none", opacity: 1, offset: .5625, easing: tail ? EASE.soft : "linear" }, { transform: tail ? `translateX(${-step}px)` : "none", opacity: 0 }], { duration: 1600, delay: 60, easing: "linear", fill: "both" });
+      (last || fade).finished.then(done, done);
+    }
+  }
   [...row.querySelectorAll(".t")].forEach((t, i) => {
-    if (t.classList.contains("ghost")) anim(t, [{ transform: "scale(.4) rotate(-10deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 360, delay: 60, easing: EASE.spring });
-    else if (t.classList.contains("chg")) anim(t, [{ transform: "scale(1)" }, { transform: "scale(1.22) rotate(3deg)", offset: .45 }, { transform: "none" }], { duration: 380, easing: EASE.out });
+    if (t === ghost || slid.has(t)) return;
+    if (t.classList.contains("chg")) anim(t, [{ transform: "scale(1)" }, { transform: "scale(1.22) rotate(3deg)", offset: .45 }, { transform: "none" }], { duration: 380, easing: EASE.out });
     else bump(t, 1.06, { delay: i * 20, duration: 180 });
   });
 }
@@ -310,7 +329,7 @@ function morphInto(row, li) {
   const tiles = row.lastElementChild;
   [...tiles.children].filter(t => !t.classList.contains("ghost")).forEach((nt, k) => {
     const t = dEls[k]; if (!t) return;
-    t.style.gridColumn = nt.style.gridColumn; t.className = nt.className; t.removeAttribute("data-i");
+    t.style.gridColumn = nt.style.gridColumn; t.style.gridRow = nt.style.gridRow; t.className = nt.className; t.removeAttribute("data-i");
     nt.replaceWith(t);
   });
   const dl = li.firstElementChild, rl = row.firstElementChild;
@@ -324,9 +343,10 @@ function celebrate(row, moves) {
   const st = state;   // the player may flip modes before the scorecard opens
   const over = moves - puzzle.par, tier = over <= 0 ? "par" : over === 1 ? "bogey" : "rest";
   const ts = [...row.querySelectorAll(".t:not(.ghost)")];
-  setTimeout(() => row.classList.add("won"), 200);                      // tiles fade to pine after they've locked in
+  const lag = row._lag || 0;
+  setTimeout(() => row.classList.add("won"), 200 + lag);                      // tiles fade to pine after they've locked in
   const hop = tier === "par" ? 22 : tier === "bogey" ? 14 : 8;
-  ts.forEach((t, i) => anim(t, [{ transform: "none" }, { transform: `translateY(-${hop}px) scale(1.1)`, offset: .4 }, { transform: "none" }], { duration: 560, delay: 280 + i * 70, easing: EASE.soft }));
+  ts.forEach((t, i) => anim(t, [{ transform: "none" }, { transform: `translateY(-${hop}px) scale(1.1)`, offset: .4 }, { transform: "none" }], { duration: 560, delay: 280 + lag + i * 70, easing: EASE.soft }));
   const r = row.getBoundingClientRect(), cy = r.top + r.height / 2;
   if (tier !== "rest") [...$("pips").children].forEach((p, i) => bump(p, 1.7, { delay: 250 + i * 60, duration: 320, easing: EASE.spring }));   // pips ripple
   if (tier === "par") {
@@ -356,7 +376,7 @@ function submit() {
   const li = $("draft"), top0 = li.getBoundingClientRect().top, prev = current();
   state.path.push(r.word);
   if (BUNKER) state.locks.push(r.locks);
-  const row = rowEl(prev, r.word, BUNKER ? r.locks : []);
+  const row = rowEl(prev, r.word, BUNKER ? r.locks : [], true);
   li.before(row);
   morphInto(row, li);
   updateHud(true);
