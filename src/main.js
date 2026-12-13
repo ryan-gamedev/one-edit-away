@@ -110,6 +110,7 @@ function prompt(html, cls = "") {            // one persistent pill; it fades/sl
 
 function renderSlot(errMsg) {
   const li = $("draft"); if (!li || state.done) return;
+  if (errMsg == null) dEls.forEach(t => t.classList.remove("bad"));
   const st = status(), cur = current(), lab = li.firstElementChild;
   const k = st.kind ? KIND[st.kind] : null, want = k ? k[0] : "wait";
   if (lab.dataset.k !== want) { lab.dataset.k = want; lab.className = "lab " + want; if (k) pop(lab, { duration: 150 }); }
@@ -136,6 +137,7 @@ function jolt(t) {   // a sharper, smaller shake for a single tile
 function rejectDraft(msg) {
   const st = status(), culprit = st.at >= 0 && st.at < dEls.length ? dEls[st.at] : null;
   renderSlot(msg);
+  dEls.forEach(t => t.classList.remove("bad")); culprit?.classList.add("bad");   // stays marked until the next keystroke
   dEls.forEach(t => anim(t, [{ backgroundColor: t === culprit ? "var(--flash1)" : "var(--flash2)" }, { backgroundColor: "var(--tile)" }], { duration: 420, fill: "none" }));
   if (culprit) { jolt(culprit); wobble($("draft").firstElementChild); } else wobble($("draft"));   // unknown culprit (not one edit away) → whole row
   haptic([18, 30, 18]);
@@ -144,7 +146,10 @@ function rejectDraft(msg) {
 // ---- HUD: updated in place; numbers roll, new pips pop ----
 function updateHud(animate) {
   const strokes = path().length - 1, s = $("h-strokes");
+  const wasOver = s.classList.contains("over"), isOver = strokes > puzzle.par;
+  s.classList.toggle("over", isOver);
   if (s.textContent !== String(strokes)) { s.textContent = strokes; if (animate) tick(s); }
+  if (animate && isOver && !wasOver) bump(s, 1.35, { duration: 320, easing: EASE.spring });   // crossing par: the count turns red and pulses
   const pips = $("pips"), n = Math.max(puzzle.par, strokes);
   while (pips.children.length < n) { const p = el("span", "pip"); pips.append(p); if (animate) pop(p, { duration: 260 }); }
   [...pips.children].forEach((p, i) => {
@@ -195,6 +200,14 @@ for (const d of document.querySelectorAll("dialog")) {
   d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) closeModal(d); });   // backdrop / ✕ / buttons
 }
 const modalOpen = () => !!document.querySelector("dialog[open]");
+// Mouse/touch users: a clicked header button (theme, history, ?) or the button a closed dialog hands focus back to must not keep focus,
+// or letters and Enter would be swallowed by it. Keyboard (Tab) users keep their focus ring and native Enter/Space on buttons.
+let pointerNav = false;
+addEventListener("pointerdown", () => { pointerNav = true; }, true);
+addEventListener("keydown", e => { if (e.key === "Tab") pointerNav = false; }, true);
+const dropFocus = () => { if (pointerNav) document.activeElement?.closest?.("button, summary")?.blur(); };
+for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", dropFocus);
+document.querySelector(".top").addEventListener("click", () => setTimeout(dropFocus, 0));
 $("reopen").addEventListener("click", () => openModal($("result")));
 // ---- help: one rule per slide (swipe, or Back/Next) ----
 const BASE_SLIDES = [
@@ -300,6 +313,10 @@ $("theme-btn").addEventListener("click", () => { applyTheme(document.documentEle
 osDark.addEventListener?.("change", e => { let s = null; try { s = localStorage.getItem("oea:theme"); } catch {} if (!s) applyTheme(e.matches ? "dark" : "light", false); });
 
 $("hist-btn").addEventListener("click", () => { fillHistory(); openModal($("history")); });
+function introHelp() {           // first ever visit: the ? tutorial opens by itself, once; nothing else is added to the board
+  let seen = false; try { seen = !!localStorage.getItem("oea:seen-help"); localStorage.setItem("oea:seen-help", "1"); } catch {}
+  if (!seen && !BUNKER) setTimeout(() => { if (!modalOpen() && !state.done) openHelp(); }, 400);   // a first visit straight into Bunker gets the Bunker intro instead
+}
 function introBunker() {         // first time in Bunker: show how the bunker tile works
   let seen = false; try { seen = !!localStorage.getItem("oea:seen-bunker"); localStorage.setItem("oea:seen-bunker", "1"); } catch {}
   if (!seen) setTimeout(() => { if (BUNKER) openHelp(1); }, 500);
@@ -383,7 +400,7 @@ new MutationObserver(() => { if ($("result").open) playStats(); }).observe($("re
 
 // ---- a stroke lands. The draft's own tiles + label are moved into the committed row (same elements, same spot), so they
 //      visibly *become* the stroke: dashed → solid, a little hop, label stamps on. ----
-const GAP_MS = 700, GAP_OPEN = 200 / GAP_MS, GAP_HOLD = 400 / GAP_MS;   // removed-letter choreography: open 0–200ms, hold, close 400–700ms (was 1600ms)
+const GAP_MS = 450, GAP_OPEN = 130 / GAP_MS, GAP_HOLD = 260 / GAP_MS;   // removed-letter choreography: open 0–130ms, hold, close 260–450ms (was 1600ms, then 700ms)
 function enter(row) {
   anim(row.firstElementChild, [{ transform: "scale(1.45) rotate(-7deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: EASE.spring });
   const ghost = row.querySelector(".ghost"), slid = new Set();
@@ -443,7 +460,7 @@ function celebrate(row, moves) {
     setTimeout(() => confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, .8), peak);   // a small, muted pop
     haptic([12, 40, 24]);
   } else haptic(14);
-  setTimeout(() => { if (state === st && st.done) openModal($("result")); }, calm.matches ? 250 : lag + (tier === "par" ? 1600 : 1200));   // let the player see the finished word land   // wait for the removed-letter gap, then the wave
+  setTimeout(() => { if (state === st && st.done) openModal($("result")); }, calm.matches ? 250 : lag + (tier === "par" ? 1200 : 1000));   // let the player see the finished word land   // wait for the removed-letter gap, then the wave
 }
 
 // the keyboard slides away and is replaced by a "show scorecard" bar (no empty gap)
@@ -563,7 +580,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") return press("clear");
   const nav = { ArrowLeft: "left", ArrowRight: "right", Delete: "del", Home: "home", End: "end" }[e.key];
   if (nav) { e.preventDefault(); return press(nav); }
-  if (/^[a-zA-Z]$/.test(e.key) && !e.target.closest?.("button, summary")) { const k = e.key.toLowerCase(); flash(k); press(k); }
+  if (/^[a-zA-Z]$/.test(e.key)) { e.target.closest?.("button, summary")?.blur(); const k = e.key.toLowerCase(); flash(k); press(k); }   // typing always plays, even if a button still has focus
 });
 
 $("share").addEventListener("click", async () => {
@@ -588,7 +605,7 @@ function computePuzzle(mode) {  // date outside the pre-built tables: ~1s graph 
 /** The pin: the goal word, planted at the bottom of the chain so the player always sees where the hole is. */
 function goalRow(p) {
   const li = el("li", "goal"), lab = el("span", "lab flag"), tiles = el("div", "tiles");
-  lab.innerHTML = '<svg viewBox="0 0 16 18" width="13" height="15" aria-hidden="true"><path d="M3 1v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 1.5l10 3.5-10 3.5z" fill="#c0392b"/></svg><span class="w"> pin</span>';
+  lab.innerHTML = '<svg viewBox="2 0 11.5 18" width="9.4" height="15" aria-hidden="true"><path d="M3 1v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 1.5l10 3.5-10 3.5z" fill="#c0392b"/></svg><span class="w"> pin</span>';
   [...p.goal].forEach((c, i) => { const t = tile(c, BUNKER && c === p.start[p.lock] ? "lock" : "pin"); t.style.gridColumn = i + 1; tiles.append(t); });
   li.append(lab, tiles); return li;
 }
@@ -654,9 +671,10 @@ function placeThumb(animate) {
   }
 }
 
-let switching = false;
+let switching = false, pendingMode = null;   // a tap during a switch is queued, so the last tap wins
 function switchMode(mode) {
-  if (switching || mode === modeName()) return;
+  if (switching) { pendingMode = mode; return; }
+  if (mode === modeName()) return;
   switching = true; ready = false;
   sessions[modeName()] = { puzzle, state, finalStats };
   closeModal($("result")); closeModal($("help"));
@@ -667,18 +685,19 @@ function switchMode(mode) {
   try { history.replaceState(null, "", "#" + mode); } catch { try { location.hash = mode; } catch {} }
   placeThumb(true);
   // out: the board slides away from the new mode's side …
-  const outs = parts.map(n => anim(n, [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 28}px)`, opacity: 0 }], { duration: 170, easing: "ease-in", fill: "forwards" }));
-  const dockOut = anim($("dock"), [{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: "forwards" });
+  const outs = parts.map(n => anim(n, [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 28}px)`, opacity: 0 }], { duration: 120, easing: "ease-in", fill: "forwards" }));
+  const dockOut = anim($("dock"), [{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" });
   const swap = () => {
     outs.forEach(a => a?.cancel()); dockOut?.cancel();
     loadMode(mode, (p, st, ses) => {
       const m = mount(p, st, ses);
       // … in: the other mode's board arrives from the other side
-      parts.forEach(n => anim(n, [{ transform: `translateX(${dir * 28}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, easing: EASE.out }));
-      anim($("dock"), [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+      parts.forEach(n => anim(n, [{ transform: `translateX(${dir * 28}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: EASE.out }));
+      anim($("dock"), [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
       if (!ses) { pop(m.rows[0].firstElementChild, { duration: 260 }); [...m.rows[0].querySelectorAll(".t")].forEach((t, i) => pop(t, { duration: 260, delay: 140 + i * 40 })); }
       switching = false;
       if (BUNKER) introBunker();
+      if (pendingMode && pendingMode !== modeName()) { const q = pendingMode; pendingMode = null; switchMode(q); } else pendingMode = null;
     });
   };
   outs[0] ? outs[0].finished.then(swap, swap) : swap();
@@ -694,4 +713,4 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h =
 addEventListener("resize", () => placeThumb(false));
 document.fonts?.ready.then(() => placeThumb(false));
 placeThumb(false);
-loadMode(modeName(), (p, st, ses) => { const m = mount(p, st, ses); intro(m); if (BUNKER) introBunker(); });
+loadMode(modeName(), (p, st, ses) => { const m = mount(p, st, ses); intro(m); if (BUNKER) introBunker(); introHelp(); });
