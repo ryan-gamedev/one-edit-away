@@ -37,7 +37,7 @@ let draft = [], dEls = [], stop = 0, wasOk = false;
 const MAXLEN = 6;   // dictionary words are 3–6 letters, so every row fits the 6-column grid (--cols)
 const word = () => draft.join("");
 const KIND = { "~": ["sub", "~", "swap"], "+": ["add", "+", "add"], "-": ["del", "−", "del"] };
-const kindHtml = k => `<span class="g">${k[1]}</span><span class="w"> ${k[2]}</span>`;   // glyph always, word hidden on narrow screens
+const kindHtml = k => `<span class="g" role="img" aria-label="${k[2]}"></span><span class="w" aria-hidden="true"> ${k[2]}</span>`;   // glyph (drawn in CSS) always, word hidden on narrow screens
 const KIND_NAME = { "~": "swap", "+": "add", "-": "remove" };
 const box = () => $("draft").lastElementChild;
 
@@ -49,6 +49,7 @@ function rowEl(prev, w, locks = [], withGhost = false) {
   if (kind) { at = 0; while (at < Math.min(prev.length, w.length) && prev[at] === w[at]) at++; }
   const lab = el("span", "lab " + (kind ? KIND[kind][0] : ""));
   lab.innerHTML = kind ? kindHtml(KIND[kind]) : "Start";
+  if (kind) lab.setAttribute("aria-label", KIND[kind][2]);   // the phone layout hides the glyph element and the word
   const tiles = el("div", "tiles");
   let col = 0;
   const put = t => { t.style.gridColumn = ++col; if (withGhost) t.style.gridRow = 1; tiles.append(t); };   // explicit row so the ghost may share a cell
@@ -113,6 +114,7 @@ function renderSlot(errMsg) {
   const k = st.kind ? KIND[st.kind] : null, want = k ? k[0] : "wait";
   if (lab.dataset.k !== want) { lab.dataset.k = want; lab.className = "lab " + want; if (k) pop(lab, { duration: 150 }); }
   const text = k ? kindHtml(k) : DOTS[dotN]; if (lab.innerHTML !== text) lab.innerHTML = text;
+  if (k) lab.setAttribute("aria-label", k[2]); else lab.removeAttribute("aria-label");
   dEls.forEach((t, i) => {
     const sub = st.kind === "~" && i === st.at, add = st.kind === "+" && i === st.at;
     t.style.gridColumn = i + 1; t.dataset.i = i;
