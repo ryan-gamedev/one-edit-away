@@ -316,20 +316,22 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .verdict.sheen::after { animation:sheen .7s ease-out forwards; }
 @keyframes sheen { to { transform:translateX(120%); } }
 
-/* ===== takebacks: Undo / Restart tray (above the keyboard), toast, clean-card marks ===== */
-.tray { display:flex; align-items:stretch; gap:8px; padding:7px 10px; background:var(--tray); border-top:2px solid var(--pine); }
-.tray + .kb { border-top:0; padding-top:0; }
-.tray button { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:8px; height:46px; padding:0 8px; border:2px solid var(--pine); border-radius:10px; background:var(--card); box-shadow:2px 2px 0 var(--sand); color:var(--pine); font:700 .8rem/1.05 var(--mono); letter-spacing:.08em; text-transform:uppercase; }
-.tray button:active:not(:disabled) { transform:translateY(1px); box-shadow:1px 1px 0 var(--sand); }
-.tray button:disabled { opacity:.45; box-shadow:none; }
-.tray button i { font-style:normal; font-size:1.25rem; line-height:1; }
-.tray .chip { flex:.9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
-.tray .chip b { font:700 .95rem var(--serif); letter-spacing:.06em; }
-.tray .chip small { font:600 .6rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+/* ===== takebacks: a floating pill over the board (same family as the status pill), with a toast that takes its place ===== */
+.tray { position:absolute; left:50%; bottom:calc(100% + 56px); z-index:6; transform:translateX(-50%); display:flex; align-items:center; gap:4px; max-width:calc(100% - 24px); padding:4px;
+  border:2px solid var(--pine); border-radius:999px; background:var(--card); box-shadow:2px 2px 0 var(--sand); }
+.tray[hidden], .tray.away, .dock.done .tray, .dock.done #toast { display:none; }
+.tray button { display:flex; align-items:center; gap:7px; height:44px; padding:0 16px; border:0; border-radius:999px; background:transparent; color:var(--pine); font:700 .86rem var(--mono); letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+.tray button:active:not(:disabled) { background:var(--tray); }
+.tray button:disabled { opacity:.4; }
+.tray button i { font-style:normal; font-size:1.3rem; line-height:1; }
+.tray .chip { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; padding:0 10px; border-left:2px dashed var(--sand); border-right:2px dashed var(--sand); align-self:stretch; }
+.tray .chip b { font:700 .86rem var(--serif); letter-spacing:.06em; white-space:nowrap; }
+.tray .chip small { font:600 .58rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
 .seal { color:var(--add); } .pencil { color:var(--swap); }
 :root[data-theme="dark"] .seal { color:#6fd08c; } :root[data-theme="dark"] .pencil { color:#e6c34a; }
-.dock.done .tray, .dock.done #toast { display:none; }
-#toast { position:absolute; left:50%; bottom:calc(100% + 46px); z-index:7; transform:translateX(-50%); display:none; align-items:center; gap:10px; padding:6px 8px 6px 14px; border:2px solid var(--pine); border-radius:999px; background:var(--bar); color:var(--on-bar); box-shadow:2px 2px 0 var(--gold); white-space:nowrap; font:.82rem var(--mono); }
-#toast.show { display:flex; } #toast b { color:var(--gold); }
-#toast button { border:0; border-radius:999px; padding:5px 12px; background:var(--gold); color:var(--on-gold); font:700 .74rem var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+#toast { position:absolute; left:50%; bottom:calc(100% + 56px); z-index:7; transform:translateX(-50%); display:none; align-items:center; gap:10px; max-width:calc(100% - 24px); padding:4px 4px 4px 16px;
+  border:2px solid var(--pine); border-radius:999px; background:var(--card); box-shadow:2px 2px 0 var(--sand); white-space:nowrap; font:.9rem var(--mono); color:var(--ink); }
+#toast.show { display:flex; } #toast b { color:var(--pine); }
+#toast button { height:36px; border:0; border-radius:999px; padding:0 16px; background:var(--gold); color:var(--on-gold); font:700 .8rem var(--mono); letter-spacing:.08em; text-transform:uppercase; }
+.play { padding-bottom:84px; }   /* the floating pill must never hide the last row */
 #tk-note { margin:6px 0 2px; text-align:center; font:700 .9rem var(--mono); letter-spacing:.04em; } #tk-note small { font-weight:500; color:var(--muted); letter-spacing:0; }
