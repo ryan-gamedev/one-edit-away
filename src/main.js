@@ -155,12 +155,23 @@ function updateHud(animate) {
 }
 
 // ---- scrolling: only move the page when the draft row would end up behind the keyboard dock ----
-function keepVisible(node) {
-  const r = node.getBoundingClientRect(), dock = $("dock").getBoundingClientRect(), top = $("chain").getBoundingClientRect().top, pin = $("pin").getBoundingClientRect().bottom;
-  const hidden = r.bottom + 52 - dock.top;        // 52 = room for the status pill above the dock
-  const behavior = calm.matches ? "auto" : "smooth";
-  if (hidden > 0) window.scrollBy({ top: hidden, behavior });
-  else if (r.top < pin && top < pin) window.scrollBy({ top: r.top - pin - 12, behavior });
+// Where a node really sits, ignoring any transform an animation is applying right now (so we can aim at where it is *going*).
+function settled(node) {
+  const r = node.getBoundingClientRect(), dy = new DOMMatrixReadOnly(getComputedStyle(node).transform).m42;
+  return { top: r.top - dy, bottom: r.bottom - dy };
+}
+/** Auto-scroll after a stroke: the flag row (the goal) is the last thing in the chain, so keep *it* above the keyboard, so the player always sees where the hole is.
+ *  The draft they type in comes first: it never gets pushed up under the sticky header to make room. */
+function keepVisible(draftEl) {
+  const goalEl = $("chain").querySelector(".goal") || draftEl;
+  const dock = $("dock").getBoundingClientRect(), pin = $("pin").getBoundingClientRect().bottom;
+  const g = settled(goalEl), d = settled(draftEl);
+  let by = g.bottom + 52 - dock.top;                     // 52 = room for the status pill above the dock
+  if (by > 0) by = Math.min(by, d.top - pin - 8);        // …but keep the draft row clear of the header
+  else if (d.top < pin) by = d.top - pin - 12;           // scrolled too far down: bring the draft back
+  else return;
+  if (Math.abs(by) < 1) return;
+  window.scrollBy({ top: by, behavior: calm.matches ? "auto" : "smooth" });
 }
 
 // ---- modals: native <dialog> (focus trap, Esc, inert page) with animated open/close ----
