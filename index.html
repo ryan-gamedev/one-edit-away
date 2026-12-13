@@ -14,6 +14,7 @@
   <header class="top">
     <div class="ttl"><h1>Word Golf</h1><span class="when">#<span id="hole"></span> · <span id="date"></span></span></div>
     <nav class="modes" aria-label="Game mode"><i class="thumb" id="m-thumb" aria-hidden="true"></i><a id="m-classic" href="#classic">Classic</a><a id="m-bunker" href="#bunker"><span aria-hidden="true">🏖️</span> Bunker</a></nav>
+    <button class="help" id="hist-btn" type="button" aria-label="Your history" aria-haspopup="dialog">📊</button>
     <button class="help" id="help-btn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
   </header>
 
@@ -41,6 +42,12 @@
   <div class="vp"><div class="slides" id="slides"></div></div>
   <div class="dots" id="dots" aria-hidden="true"></div>
   <div class="nav"><button type="button" class="gold alt" id="h-prev">Back</button><button type="button" class="gold" id="h-next">Next</button></div>
+</div></dialog>
+
+<dialog id="history" aria-labelledby="hist-t"><div class="panel pd">
+  <div class="lbl" id="hist-t">Your history</div>
+  <div id="hist-body"></div>
+  <button type="button" class="gold alt hclose" data-close>Close</button>
 </div></dialog>
 
 <dialog id="result" aria-labelledby="result-title"><div class="panel pd">

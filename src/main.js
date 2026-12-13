@@ -247,6 +247,32 @@ function openHelp(at = 0) {      // opens on slide `at` (default 1st), without a
   openModal($("help"));
 }
 $("help-btn").addEventListener("click", () => openHelp());
+
+// ---- history: lifetime stats per mode + the most recent finished games (games are logged from now on) ----
+function fillHistory() {
+  const log = load("oea:history", []), body = $("hist-body"); body.replaceChildren();
+  for (const [name, sk, m] of [["Classic", "oea:stats", "c"], ["Bunker", "oea:stats:bunker", "b"]]) {
+    const s = load(sk, { played: 0, streak: 0, best: 0, birdies: 0, perfect: 0 }), sec = el("section", "hsec");
+    sec.append(el("h3", "", name));
+    const g = el("div", "hstats");
+    for (const [k, lab] of [["played", "played"], ["streak", "streak"], ["best", "best"], ["birdies", "birdies"], ["perfect", "pars"]]) {
+      const c = document.createElement("div"); c.append(el("b", "", s[k] ?? 0), el("small", "", lab)); g.append(c);
+    }
+    sec.append(g);
+    const mine = log.filter(x => x.m === m).slice(-8).reverse();
+    if (mine.length) {
+      const ul = el("ul", "hlog");
+      for (const x of mine) {
+        const li = document.createElement("li"), d = x.s - x.p;
+        li.append(el("span", "", `#${x.n} · ${x.d}`), el("span", d < 0 ? "u" : d > 0 ? "o" : "", `${x.s}/${x.p} ${d < 0 ? "birdie" : d === 0 ? "par" : "+" + d}`));
+        ul.append(li);
+      }
+      sec.append(ul);
+    } else sec.append(el("p", "hempty", "Finished games will be listed here."));
+    body.append(sec);
+  }
+}
+$("hist-btn").addEventListener("click", () => { fillHistory(); openModal($("history")); });
 function introBunker() {         // first time in Bunker: show how the bunker tile works
   let seen = false; try { seen = !!localStorage.getItem("oea:seen-bunker"); localStorage.setItem("oea:seen-bunker", "1"); } catch {}
   if (!seen) setTimeout(() => { if (BUNKER) openHelp(1); }, 500);
@@ -262,6 +288,7 @@ function recordStats() {
   s.birdies ??= 0; s.perfect ??= 0;   // older saves lack these
   const strokes = path().length - 1;
   if (strokes < puzzle.par) s.birdies++; else if (strokes === puzzle.par) s.perfect++;
+  const log = load("oea:history", []); log.push({ d: key, m: BUNKER ? "b" : "c", n: puzzle.number, s: strokes, p: puzzle.par }); save("oea:history", log.slice(-90));
   save(statsKey(), s); return s;
 }
 let finalStats = null, counted = false;
