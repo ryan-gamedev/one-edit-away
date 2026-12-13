@@ -21,4 +21,4 @@ The pill (`#prompt`, set by `prompt()` in `src/main.js`) already has `role="stat
 
 | State | Class | Text |
 |---|---|---|
-| Valid move ready | `ok` (green) | **swap** cart → card ✓ press Enter |
+| Valid move ready | `ok` (green) | **swap** cart → card |

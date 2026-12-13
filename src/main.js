@@ -156,7 +156,7 @@ function renderSlot(errMsg) {
     t.classList.toggle("sel", stop === i * 2 + 1);
   });
   li.setAttribute("aria-label", `Your next word: ${word() || "empty"}`);
-  prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()} ✓ press Enter` : ""), errMsg ? "err" : st.ok ? "ok" : "");
+  prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()}` : ""), errMsg ? "err" : st.ok ? "ok" : "");
   const go = document.querySelector("#kb .go");
   go?.classList.toggle("ready", !!st.ok);
   if (st.ok && !wasOk) { bump(go, 1.12); dEls.forEach((t, i) => bump(t, 1.07, { delay: i * 24 })); }   // "this move is good" cue
