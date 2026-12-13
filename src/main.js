@@ -283,7 +283,7 @@ function demoShow(n, instant) {                  // put the demo board at n word
 }
 function navLabels() {
   const last = slideN === SLIDES.length - 1;
-  $("h-next").textContent = last && demoN === DEMO.length ? "Let's play" : onDemo() ? "Next move" : "Next";
+  $("h-next").textContent = last && demoN === DEMO.length ? "Let's play" : onDemo() ? "Enter" : "Next";
   $("h-prev").style.visibility = slideN || (onDemo() && demoN > 1) ? "visible" : "hidden";
 }
 function helpNext() {
@@ -299,7 +299,7 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
     const sl = el("section", "slide"), h = el("h2", cls, `${$("slides").children.length + 1} · ${title.replace(/^\d · /, "") || "The bunker 🏖️"}`);
     const a = el("div", "big"), b = el("div", "big");
     if (kind === "goal") {
-      const arrow = el("div", "arrow", "↓"), p = el("p", ""); p.id = "goal-text";
+      const arrow = el("div", "arrow", "↓"), p = el("div", "gp"); p.id = "goal-text";
       a.id = "goal-tee"; b.id = "goal-pin";
       sl.append(h, a, arrow, b, p); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
@@ -328,7 +328,8 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
 function fillGoal(p) {
   $("goal-tee").replaceChildren(...[...p.start].map(c => tile(c)));
   $("goal-pin").replaceChildren(...[...p.goal].map(c => tile(c, "pin")));
-  $("goal-text").innerHTML = `Turn <b>${p.start}</b> into <b>${p.goal}</b> by typing a new word each stroke. Each new word is <b>one edit</b> from the last: <b>swap</b> a letter, <b>add</b> a letter, or <b>remove</b> a letter. Every word must be real. Fewest strokes wins.${p.bunker ? ` One letter, <b>${p.start[p.lock]}</b>, is stuck.` : ""}`;
+  const mv = (k, t) => `<li><span class="lab ${KIND[k][0]}">${kindHtml(KIND[k])}</span><span>${t}</span></li>`;
+  $("goal-text").innerHTML = `Turn <b>${p.start}</b> into <b>${p.goal}</b> by typing a new word each stroke. Each one is <b>one edit</b> from the last. Every word must be real.<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Fewest strokes wins.${p.bunker ? ` One letter, <b>${p.start[p.lock]}</b>, is stuck.` : ""}`;
 }
 function goSlide(d, instant) {
   const last = SLIDES.length - 1, was = slideN;
