@@ -224,7 +224,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 /* ===== proposed additions ===== */
 .play { padding-left:var(--padx); padding-right:var(--padx); }
 /* goal row: the pin planted at the bottom of the chain */
-.play li.goal { margin-top:4px; padding-top:12px; border-top:2px dashed var(--div); }
+.play li.goal { margin-top:4px; padding-top:12px; border-top:2px dashed var(--sand); }
 .play li.goal .t.pin { pointer-events:none; }
 .lab.flag { gap:3px; border-style:solid; background:var(--card); color:var(--pine); box-shadow:2px 2px 0 var(--sand); }
 .lab .w { display:inline; white-space:pre; }
