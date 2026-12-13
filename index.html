@@ -14,6 +14,7 @@
   <header class="top">
     <div class="ttl"><h1>Word Golf</h1><span class="when">#<span id="hole"></span> · <span id="date"></span></span></div>
     <nav class="modes" aria-label="Game mode"><i class="thumb" id="m-thumb" aria-hidden="true"></i><a id="m-classic" href="#classic">Classic</a><a id="m-bunker" href="#bunker"><span aria-hidden="true">🏖️</span> Bunker</a></nav>
+    <button class="help pinbtn" id="end-btn" type="button" aria-label="Pin end word at bottom" aria-pressed="false">📌</button>
     <button class="help" id="help-btn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
   </header>
 
@@ -31,6 +32,7 @@
 
 
   <div class="dock" id="dock">
+    <div class="endbar" id="endbar" hidden aria-label="End word"><span class="lab">End</span><div class="tiles" id="end-tiles"></div></div>
     <p id="prompt" role="status" aria-live="polite"></p>
     <div class="resbar" id="resbar" hidden><button id="reopen" type="button" class="gold">Show scorecard</button></div>
     <div class="kb" id="kb" aria-label="On-screen keyboard"></div>

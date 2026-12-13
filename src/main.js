@@ -247,6 +247,13 @@ function openHelp(at = 0) {      // opens on slide `at` (default 1st), without a
   openModal($("help"));
 }
 $("help-btn").addEventListener("click", () => openHelp());
+// ---- test toggle: keep the end word pinned above the keyboard (remembered; ?endpin=1/0 overrides) ----
+let ENDPIN = params.has("endpin") ? params.get("endpin") === "1" : load("oea:endpin", false);
+function applyEndPin() {
+  $("end-btn").setAttribute("aria-pressed", ENDPIN); $("endbar").hidden = !ENDPIN;
+  if (puzzle) $("end-tiles").replaceChildren(...[...puzzle.goal].map(c => tile(c, "pin")));
+}
+$("end-btn").addEventListener("click", () => { ENDPIN = !ENDPIN; save("oea:endpin", ENDPIN); applyEndPin(); });
 function introBunker() {         // first time in Bunker: show how the bunker tile works
   let seen = false; try { seen = !!localStorage.getItem("oea:seen-bunker"); localStorage.setItem("oea:seen-bunker", "1"); } catch {}
   if (!seen) setTimeout(() => { if (BUNKER) openHelp(1); }, 500);
@@ -500,7 +507,7 @@ function mount(p, st, ses) {
   $("h-tee").replaceChildren(...[...p.start].map((c, i) => BUNKER && i === p.lock ? el("span", "lk", c) : document.createTextNode(c)));
   const lockCh = BUNKER ? p.start[p.lock] : null;
   $("h-pin").replaceChildren(...[...p.goal].map(c => c === lockCh ? el("span", "lk", c) : document.createTextNode(c)));   // the stuck letter, wherever it can land in the goal
-  $("h-par").textContent = p.par;
+  $("h-par").textContent = p.par; applyEndPin();
   const rows = st.path.map((w, i) => rowEl(i ? st.path[i - 1] : null, w, BUNKER ? st.locks[i] : []));
   dEls = []; draft = []; stop = 0; wasOk = false; lastPrompt = ""; prompt("");
   const d = el("li", "draft"); d.id = "draft"; d.append(el("span", "lab"), el("div", "tiles"));
