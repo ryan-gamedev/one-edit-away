@@ -412,20 +412,20 @@ function celebrate(row, moves) {
   const ts = [...row.querySelectorAll(".t:not(.ghost)")];
   const lag = row._lag || 0;
   setTimeout(() => row.classList.add("won"), 200 + lag);                      // tiles fade to pine after they've locked in
-  const hop = tier === "par" ? 22 : tier === "bogey" ? 14 : 8;
+  const hop = tier === "par" ? 14 : tier === "bogey" ? 10 : 6;   // a lift, not a leap: the whole word stays readable
   ts.forEach((t, i) => anim(t, [{ transform: "none" }, { transform: `translateY(-${hop}px) scale(1.1)`, offset: .4 }, { transform: "none" }], { duration: 560, delay: 280 + lag + i * 70, easing: EASE.soft }));
   const r = row.getBoundingClientRect(), cy = r.top + r.height / 2;
   if (tier !== "rest") [...$("pips").children].forEach((p, i) => bump(p, 1.7, { delay: 250 + i * 60, duration: 320, easing: EASE.spring }));   // pips ripple
+  const peak = lag + 280 + Math.max(0, ts.length - 1) * 35 + 220;   // when the middle of the wave is at the top of its hop
   if (tier === "par") {
     const gold = ["#c9a227", "#e6c34a", "#1f7a40", "#c0392b", "#d9c27a", "#f4efe0"];
-    setTimeout(() => confetti(r.left + r.width * .25, cy, gold, 46, 1.15), 380);
-    setTimeout(() => confetti(r.left + r.width * .75, cy, gold, 46, 1.15), 560);
+    setTimeout(() => confetti(r.left + r.width / 2, cy, gold, 40, 1.05), peak);   // one burst, launched from the finished word
     haptic([14, 40, 14, 40, 14, 40, 50]);
   } else if (tier === "bogey") {
-    setTimeout(() => confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, .8), 420);   // a small, muted pop
+    setTimeout(() => confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, .8), peak);   // a small, muted pop
     haptic([12, 40, 24]);
   } else haptic(14);
-  setTimeout(() => { if (state === st && st.done) openModal($("result")); }, calm.matches ? 250 : lag + (tier === "par" ? 1300 : 1000));   // wait for the removed-letter gap, then the wave
+  setTimeout(() => { if (state === st && st.done) openModal($("result")); }, calm.matches ? 250 : lag + (tier === "par" ? 1600 : 1200));   // let the player see the finished word land   // wait for the removed-letter gap, then the wave
 }
 
 // the keyboard slides away and is replaced by a "show scorecard" bar (no empty gap)
@@ -450,7 +450,11 @@ function submit() {
   haptic(8);
   if (r.word === puzzle.goal) {
     state.done = true; finalStats = recordStats();
-    li.remove(); $("chain").querySelector(".goal")?.remove(); prompt("");
+    li.remove(); prompt("");
+    if (goal) {   // the flag row has done its job: it rises into the draft's slot while fading out, then goes
+      const g = anim(goal, [{ transform: "none", opacity: 1 }, { transform: "translateY(-10px)", opacity: 0 }], { duration: 260, easing: EASE.out, fill: "forwards" });
+      g ? g.finished.then(() => goal.remove(), () => goal.remove()) : goal.remove();
+    }
     fillResult(); enter(row); celebrate(row, path().length - 1); retireKeyboard();
     return;
   }
