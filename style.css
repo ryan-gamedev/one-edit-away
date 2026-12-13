@@ -1,12 +1,13 @@
 @font-face { font-family:"Fredoka"; src:url(fonts/fredoka.woff2) format("woff2"); font-weight:300 700; font-display:swap; }
 /* Word Golf — riso scorecard: cream grid paper, pine green, sand gold, flagstick red. */
 :root {
-  --paper:#f4efe0; --card:#fbf7e8; --ink:#1f2a1f; --muted:#7a7a66; --pine:#1f4a2c; --pine2:#2c6a3f;
-  --gold:#c9a227; --sand:#d9c27a; --bunker:#d9c27a; --bunker-edge:#8a6d00; --red:#c0392b; --sub:#c9a227; --add:#2f8f4e; --del:#c0392b;
+  --paper:#f4efe0; --card:#fbf7e8; --ink:#1f2a1f; --muted:#5f5f4c; --pine:#1f4a2c; --pine2:#2c6a3f;
+  --gold:#c9a227; --sand:#d9c27a; --bunker:#d9c27a; --bunker-edge:#8a6d00; --red:#c0392b; --sub:#c9a227; --add:#1f7a40; --del:#c0392b;
   --bar:#1f4a2c; --bar2:#2c6a3f; --on-bar:#f4efe0; --on-gold:#1f2a1f;   /* solid fills (header, keys, won tiles) vs --pine = lines & text */
   --tile:#fffdf3; --tray:#ebe4cc; --grid:#1f4a2c14; --edge:#1f4a2c; --ksub:#8a6d00; --flash1:#ee9a8f; --flash2:#f6d3cd;
   --serif:"Fredoka",ui-rounded,"Nunito","Varela Round",system-ui,sans-serif; --mono:"Fredoka",ui-rounded,"Nunito",system-ui,sans-serif;
-  --t:clamp(32px, calc((100vw - 148px) / 7 - 4px), 56px);   /* tile size */
+  --cols:6; --labw:3.6rem; --padx:16px;   /* dictionary words are 3–6 letters */
+  --t:clamp(30px, calc((100vw - 2 * var(--padx) - 2 * 16px - var(--labw) - (var(--cols) - 1) * 4px) / var(--cols)), 56px);   /* tile size: fills the row width instead of a fixed 7 columns */
 }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html { background:var(--paper); }
@@ -25,17 +26,17 @@ button:disabled { opacity:.4; cursor:default; }
   background:
     linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,
     linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px, var(--card); }
-.play li { display:grid; grid-template-columns:5.4rem 1fr; align-items:center; }
-.lab { display:inline-flex; align-items:center; justify-content:center; width:4.7rem; height:2rem; justify-self:start; padding:4px 9px; border:2px solid var(--pine); border-radius:7px; background:var(--card); box-shadow:2px 2px 0 var(--sand);
+.play li { display:grid; grid-template-columns:var(--labw) 1fr; align-items:center; }
+.lab { display:inline-flex; align-items:center; justify-content:center; width:calc(var(--labw) - .7rem); height:2rem; justify-self:start; padding:4px 9px; border:2px solid var(--pine); border-radius:7px; background:var(--card); box-shadow:2px 2px 0 var(--sand);
   user-select:none; transition:background-color .15s, color .15s, border-color .15s;
   font:700 .68rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--pine); white-space:nowrap; }
-.lab.sub { background:var(--gold); color:var(--on-gold); } .lab.add { background:var(--add); color:#fff; border-color:#1d6a38; } .lab.del { background:var(--red); color:#fff; border-color:#8e2a20; }
+.lab.sub { background:var(--gold); color:var(--on-gold); } .lab.add { background:var(--add); color:#fff; border-color:#14562c; } .lab.del { background:var(--red); color:#fff; border-color:#8e2a20; }
 .t { width:var(--t); height:calc(var(--t) * 1.08); display:grid; place-items:center; position:relative;
   border:2px solid var(--pine); border-radius:calc(var(--t) * .18); background:var(--tile); box-shadow:3px 3px 0 var(--sand);
   font:700 calc(var(--t) * .56) var(--serif); color:var(--pine); text-transform:uppercase;
   user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
   transition:background-color .16s, color .16s, border-color .16s, box-shadow .25s; }
-.t.chg.sub { background:var(--gold); color:var(--on-gold); } .t.chg.add { background:var(--add); color:#fff; border-color:#1d6a38; }
+.t.chg.sub { background:var(--gold); color:var(--on-gold); } .t.chg.add { background:var(--add); color:#fff; border-color:#14562c; }
 .t.ghost { background:#c0392b33; border:2px dashed var(--red); color:var(--red); box-shadow:none; text-decoration:line-through; text-decoration-thickness:2px; }
 .play li.won .t:not(.ghost) { transition-duration:.35s; background:var(--bar); color:var(--on-bar); border-color:var(--bar); box-shadow:3px 3px 0 var(--gold); }
 .play li.won .t.chg { background:var(--bar); }
@@ -65,13 +66,15 @@ button:disabled { opacity:.4; cursor:default; }
 .kb button.down::before, .kb button:active::before { background:var(--bar2); transform:translateY(2px); box-shadow:0 1px 0 var(--gold); }
 .kb button.wide, .kb button.go { flex:0 0 15%; font-size:.78rem; letter-spacing:.06em; }
 .kb button.wide { font-size:1.3rem; }
-.kb button.go { opacity:.5; transition:opacity .15s; }
+.kb button.go::before { background:#4f6f58; }   /* disabled: a desaturated pine, not opacity .5 (label stays 4.9:1) */
+.kb button.go { transition:opacity .15s; }
 .kb button.go.ready { opacity:1; } .kb button.go.ready::before { background:var(--add); }
 @media (max-width:700px), (pointer:coarse) { .kb { display:flex; } }
-@media (min-width:701px) and (pointer:fine) { :root { --t:56px; } .play li { grid-template-columns:6.4rem 1fr; } }
+@media (min-width:701px) and (pointer:fine) { :root { --t:56px; --labw:6.4rem; } .lab .w { display:inline; } }
+@media (min-width:431px) and (max-width:700px) { :root { --labw:5.6rem; } }   /* the words show here but the phone-width pill was too narrow for "~ SWAP" */
 
 /* ===== rows: one shared left-aligned 7-column grid, so unchanged letters line up ===== */
-.tiles { position:relative; display:grid; grid-template-columns:repeat(7, var(--t)); gap:4px; justify-content:center; }
+.tiles { position:relative; display:grid; grid-template-columns:repeat(var(--cols), var(--t)); gap:4px; justify-content:center; }
 .play li { position:relative; contain:layout style; }
 
 /* ===== HEADER (locked): pine bar, stacked title + date chip, round ?, gold rule ===== */
@@ -85,7 +88,7 @@ main > .pin { margin-left:0; margin-right:0; position:sticky; top:0; z-index:5; 
 /* ===== TEE → PIN, PIPS, and the strokes / par cells (locked) ===== */
 #hud { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 16px; background:var(--card); border-bottom:2px solid var(--pine); color:var(--muted); }
 #hud b { font:700 1.15rem var(--serif); letter-spacing:.04em; color:var(--pine); text-transform:uppercase; }
-#hud small { font:600 .62rem var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+#hud small { font:600 .68rem var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
 .ends { display:flex; align-items:center; gap:8px; } .to { font-style:normal; color:var(--muted); }
 .stat { display:flex; align-items:center; gap:10px; min-width:0; }
 .pips { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; max-width:112px; }   /* up to 7 in a row, then wraps */
@@ -129,12 +132,12 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 
 /* scorecard */
 .lbl { font:600 .62rem var(--mono); letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
-.num { margin:4px 0 0; font:700 6rem/.95 var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; }
-.num small { margin-left:4px; font:700 1.1rem var(--serif); color:var(--muted); letter-spacing:.04em; }
+.num { margin:8px 0 0; font:700 4.2rem/.95 var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; }
+.num small { margin-left:6px; font:700 .95rem var(--serif); color:var(--muted); letter-spacing:.04em; }
 .rpips { display:flex; gap:5px; justify-content:center; flex-wrap:wrap; margin:8px 0 10px; }
 .rpips i { width:13px; height:13px; border-radius:50%; background:var(--pine); border:2px solid var(--pine); } .rpips i.over { background:var(--red); border-color:var(--red); }
-.verdict { display:inline-block; margin:0 0 10px; padding:2px 12px; border:2px solid var(--pine); border-radius:999px; background:var(--gold); color:var(--on-gold); font:700 .8rem var(--serif); }
-.sq { display:flex; gap:3px; justify-content:center; margin-bottom:2px; } .sq i { width:16px; height:16px; border-radius:4px; background:#2f6fd0; } .sq i.p { background:#3aa655; } .sq i.m { background:#e0372b; }
+.verdict { display:inline-block; margin:6px 0 0; padding:4px 20px; border:2px solid var(--pine); border-radius:999px; background:var(--gold); box-shadow:3px 3px 0 var(--sand); color:var(--on-gold); font:700 1.7rem/1.15 var(--serif); letter-spacing:.02em; }
+.sq { display:flex; gap:3px; justify-content:center; margin-bottom:2px; } .sq i { width:16px; height:16px; border-radius:4px; border:2px solid var(--pine); background:var(--gold); } .sq i.p { background:var(--add); } .sq i.m { background:var(--red); }
 .best { margin:12px 0 0; }
 #best-path { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:6px 0 0; padding:0; list-style:none; }
 #best-path li { padding:2px 8px; border:2px solid var(--pine); border-radius:7px; background:var(--tile); box-shadow:2px 2px 0 var(--sand); font:700 .85rem var(--mono); letter-spacing:.04em; }
@@ -180,10 +183,10 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 #badge[hidden] { display:none; }
 
 /* ===== BUNKER mode: the stuck tile is sand-coloured, and a small Classic | Bunker switch ===== */
-.t.lock { background:var(--bunker); color:var(--ink); border:2px solid var(--bunker-edge); box-shadow:3px 3px 0 #8a6d0066; }
-.play li.won .t.lock { background:var(--bunker); color:var(--ink); border-color:var(--bunker-edge); box-shadow:3px 3px 0 var(--gold); }
+.t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 5px,#d2b96a 5px 10px); color:var(--ink); border:2px solid var(--bunker-edge); border-bottom-width:4px; box-shadow:3px 3px 0 #8a6d0066; }   /* hatched sand: told apart from gold by texture, not hue */
+.play li.won .t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 5px,#d2b96a 5px 10px); color:var(--ink); border-color:var(--bunker-edge); box-shadow:3px 3px 0 var(--gold); }
 .slide .big .t.lock { box-shadow:2px 2px 0 #8a6d0066; }
-#hud .lk { background:var(--bunker); border-radius:5px; padding:0 3px; margin:0 1px; box-shadow:inset 0 0 0 2px var(--bunker-edge); }
+#hud .lk { background:repeating-linear-gradient(135deg,#ecdca8 0 4px,#d2b96a 4px 8px); border-radius:5px; padding:0 3px; margin:0 1px; box-shadow:inset 0 0 0 2px var(--bunker-edge); }
 .modes { position:relative; display:flex; gap:2px; padding:3px; border-radius:999px; background:#ffffff1f; flex:none; }
 .modes .thumb { position:absolute; top:3px; bottom:3px; left:0; width:0; border-radius:999px; background:var(--gold); box-shadow:0 1px 0 #00000033; transform-origin:0 50%; pointer-events:none; }
 .modes a { position:relative; z-index:1; padding:6px 11px; border-radius:999px; color:#d9d2b0; font:700 .66rem var(--mono); letter-spacing:.09em; text-transform:uppercase; text-decoration:none; white-space:nowrap; transition:color .25s; }
@@ -206,3 +209,65 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .hlog .u { color:var(--add); font-weight:700; } .hlog .o { color:var(--red); font-weight:700; }
 .hempty { margin:0; font:.78rem var(--mono); color:var(--muted); }
 .hclose { margin-top:14px; width:100%; }
+
+/* ===== proposed additions ===== */
+.play { padding-left:var(--padx); padding-right:var(--padx); }
+/* goal row: the pin planted at the bottom of the chain */
+.play li.goal { margin-top:4px; padding-top:12px; border-top:2px dashed var(--sand); }
+.play li.goal .t.pin { pointer-events:none; }
+.lab.flag { gap:3px; border-style:solid; background:var(--card); color:var(--pine); box-shadow:2px 2px 0 var(--sand); }
+.lab .w { display:inline; white-space:pre; }
+/* touch targets: keep the 36px visuals, extend the hit area to 44px */
+.help { position:relative; } .help::after { content:""; position:absolute; inset:-4px; }
+.modes a::after { content:""; position:absolute; inset:-10px -2px; }
+
+/* narrow phones: glyph-only edit labels, tighter header, short Enter */
+@media (max-width:430px) {
+  .lab .w { display:none; } .lab .g { font-size:1.35rem; line-height:1; letter-spacing:0; }
+  .lab { font-size:.68rem; letter-spacing:.02em; padding:4px 2px; }
+  .lab.wait { text-indent:0; letter-spacing:.1em; }
+  .lab.flag .w { display:none; }
+}
+@media (max-width:360px) {
+  :root { --labw:3.2rem; --padx:10px; }
+  .top { gap:6px; padding:8px 10px; }
+  h1 { font-size:1.25rem; }
+  .when { font-size:.6rem; padding:1px 7px; }
+  .modes a { padding:5px 7px; font-size:.6rem; letter-spacing:.03em; } .modes a span[aria-hidden] { display:none; }
+  #hud { padding:8px 10px; gap:6px; } #hud b { font-size:1rem; } #hud .cnt b, #hud .par b { font-size:1.15rem; }
+  .ends { gap:4px; } .stat { gap:6px; } .par { padding-left:6px; }
+  .pips { flex-wrap:nowrap; max-width:none; gap:3px; } .pip { width:9px; height:9px; border-width:2px; }
+  .kb button.wide, .kb button.go { flex-basis:15.5%; } .kb button.go { font-size:.62rem; letter-spacing:0; }
+}
+
+/* ===== dark mode ===== */
+/* theme: <html data-theme> is set before first paint (inline script in index.html) from the saved choice, else the OS setting */
+:root[data-theme="light"] { color-scheme:light; } :root[data-theme="dark"] { color-scheme:dark; }
+  :root[data-theme="dark"] { --paper:#0d1710; --card:#14221a; --tile:#1d3125; --tray:#0a120c; --ink:#ece6d2; --muted:#a9a995; --pine:#a8d8b0; --pine2:#2c6a3f;
+    --sand:#5c5226; --bunker:#b8a35a; --bunker-edge:#e0c76a; --bar:#143a22; --bar2:#1f5535; --on-bar:#f4efe0; --grid:#ffffff0b; --edge:#000;
+    --flash1:#8a4038; --flash2:#4a2a27; --ksub:#e0c05a; --red:#e0584a; --del:#e0584a; --add:#1f7a40; }
+  :root[data-theme="dark"] .t.lock, :root[data-theme="dark"] .play li.won .t.lock { background:repeating-linear-gradient(135deg,#e6d6a0 0 5px,#c8ae5c 5px 10px); color:#1f2a1f; border-color:#8a6d00; }
+  :root[data-theme="dark"] .t.chg.add, :root[data-theme="dark"] .lab.add { color:#fff; }
+  :root[data-theme="dark"] .t.ghost { background:#e0584a33; }
+  :root[data-theme="dark"] .play li.won .t:not(.ghost) { background:#2c6a3f; border-color:#a8d8b0; color:#f4efe0; }
+  :root[data-theme="dark"] .play li.won .t.chg { background:#2c6a3f; }
+  :root[data-theme="dark"] .t.pin { background:#2c6a3f; color:#f4efe0; border-color:#a8d8b0; }
+  :root[data-theme="dark"] .kb button::before { background:#1f5535; }
+  :root[data-theme="dark"] .kb button.down::before, :root[data-theme="dark"] .kb button:active::before { background:#2c6a3f; }
+  :root[data-theme="dark"] .kb button.go::before { background:#35503d; }
+  :root[data-theme="dark"] .gold { color:#1f2a1f; border-color:#a8d8b0; }
+  :root[data-theme="dark"] .gold.alt { color:var(--ink); background:var(--card); }
+  :root[data-theme="dark"] dialog { box-shadow:7px 7px 0 #000; border-color:#a8d8b0; }
+  :root[data-theme="dark"] .rpips i { background:#a8d8b0; border-color:#a8d8b0; }
+  :root[data-theme="dark"] .rpips i.over { background:var(--red); border-color:var(--red); }
+  :root[data-theme="dark"] .pip.on { background:#a8d8b0; }
+  :root[data-theme="dark"] #best-path li:first-child, :root[data-theme="dark"] #best-path li:last-child:not(:only-child) { background:#2c6a3f; border-color:#a8d8b0; }
+  :root[data-theme="dark"] .modes .thumb, :root[data-theme="dark"] .help { color:#1f2a1f; }
+
+#theme-btn svg { display:block; } #theme-btn .moon { display:none; } :root[data-theme="dark"] #theme-btn .sun { display:none; } :root[data-theme="dark"] #theme-btn .moon { display:block; }
+/* three header buttons: keep the title clear of the mode pill on phones */
+@media (min-width:376px) and (max-width:430px) { .top { gap:5px; } h1 { font-size:1.2rem; } .help { width:32px; height:32px; font-size:1rem; } .help svg { width:16px; height:16px; } .modes a { padding:5px 8px; } }
+@media (max-width:375px) {
+  .help { width:28px; height:28px; font-size:.95rem; } .help svg { width:15px; height:15px; }
+  .top { gap:4px; } h1 { font-size:1.1rem; } .modes a { padding:5px 6px; }
+}

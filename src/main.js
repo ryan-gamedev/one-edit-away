@@ -34,9 +34,10 @@ const lockIdx = () => (BUNKER ? state.locks.at(-1) : []);   // indices the stuck
 // identity and can glide when neighbours are inserted/removed). `stop` walks caret positions:
 // even 2c = caret in the gap before tile c (typing inserts), odd 2i+1 = tile i selected (typing replaces).
 let draft = [], dEls = [], stop = 0, wasOk = false;
-const MAXLEN = 7;
+const MAXLEN = 6;   // dictionary words are 3–6 letters, so every row fits the 6-column grid (--cols)
 const word = () => draft.join("");
-const KIND = { "~": ["sub", "~ swap"], "+": ["add", "+ add"], "-": ["del", "− del"] };
+const KIND = { "~": ["sub", "~", "swap"], "+": ["add", "+", "add"], "-": ["del", "−", "del"] };
+const kindHtml = k => `<span class="g">${k[1]}</span><span class="w"> ${k[2]}</span>`;   // glyph always, word hidden on narrow screens
 const KIND_NAME = { "~": "swap", "+": "add", "-": "remove" };
 const box = () => $("draft").lastElementChild;
 
@@ -46,7 +47,8 @@ function rowEl(prev, w, locks = [], withGhost = false) {
   const kind = prev ? editKind(prev, w) : null;
   let at = -1;
   if (kind) { at = 0; while (at < Math.min(prev.length, w.length) && prev[at] === w[at]) at++; }
-  const lab = el("span", "lab " + (kind ? KIND[kind][0] : ""), kind ? KIND[kind][1] : "Start");
+  const lab = el("span", "lab " + (kind ? KIND[kind][0] : ""));
+  lab.innerHTML = kind ? kindHtml(KIND[kind]) : "Start";
   const tiles = el("div", "tiles");
   let col = 0;
   const put = t => { t.style.gridColumn = ++col; if (withGhost) t.style.gridRow = 1; tiles.append(t); };   // explicit row so the ghost may share a cell
@@ -110,7 +112,7 @@ function renderSlot(errMsg) {
   const st = status(), cur = current(), lab = li.firstElementChild;
   const k = st.kind ? KIND[st.kind] : null, want = k ? k[0] : "wait";
   if (lab.dataset.k !== want) { lab.dataset.k = want; lab.className = "lab " + want; if (k) pop(lab, { duration: 150 }); }
-  const text = k ? k[1] : DOTS[dotN]; if (lab.textContent !== text) lab.textContent = text;
+  const text = k ? kindHtml(k) : DOTS[dotN]; if (lab.innerHTML !== text) lab.innerHTML = text;
   dEls.forEach((t, i) => {
     const sub = st.kind === "~" && i === st.at, add = st.kind === "+" && i === st.at;
     t.style.gridColumn = i + 1; t.dataset.i = i;
@@ -272,6 +274,18 @@ function fillHistory() {
     body.append(sec);
   }
 }
+// ---- theme: light/dark toggle. The inline script in index.html sets <html data-theme> before first paint; the choice is remembered, and until one is made we follow the OS. ----
+const osDark = matchMedia("(prefers-color-scheme:dark)");
+function applyTheme(t, saved) {
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === "dark" ? "#0b2314" : "#f4efe0";
+  $("theme-btn").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  if (saved) { try { localStorage.setItem("oea:theme", t); } catch {} }
+}
+applyTheme(document.documentElement.dataset.theme || (osDark.matches ? "dark" : "light"), false);
+$("theme-btn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true); haptic(8); });
+osDark.addEventListener?.("change", e => { let s = null; try { s = localStorage.getItem("oea:theme"); } catch {} if (!s) applyTheme(e.matches ? "dark" : "light", false); });
+
 $("hist-btn").addEventListener("click", () => { fillHistory(); openModal($("history")); });
 function introBunker() {         // first time in Bunker: show how the bunker tile works
   let seen = false; try { seen = !!localStorage.getItem("oea:seen-bunker"); localStorage.setItem("oea:seen-bunker", "1"); } catch {}
@@ -320,10 +334,11 @@ let finalStats = null, counted = false;
 function fillResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
   $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}`;
-  $("r-num").textContent = moves; $("r-par").textContent = `/ par ${puzzle.par}`;
+  $("r-num").textContent = moves; $("r-par").textContent = `strokes · par ${puzzle.par}`;
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i >= puzzle.par ? "over" : "")));
-  $("result-title").textContent = over < 0 ? "BIRDIE · beat par 🐦" : over === 0 ? "PAR · in the hole 🎯" : over === 1 ? "BOGEY · so close ⛳" : `${scoreName(moves, puzzle.par).toUpperCase()} · holed out ⛳`;
-  $("r-sq").replaceChildren(...path().slice(1).map((w, i) => el("i", { "~": "", "+": "p", "-": "m" }[editKind(path()[i], w)])));
+  const nm = scoreName(moves, puzzle.par).toUpperCase(), sc = over < 0 ? `−${-over}` : over === 0 ? "±0" : `+${over}`;
+  $("result-title").textContent = `${nm} ${sc} ${over < 0 ? "🐦" : over === 0 ? "🎯" : "⛳"}`;
+  $("r-sq").replaceChildren(...path().slice(1).map((w, i) => el("i", { "~": "s", "+": "p", "-": "m" }[editKind(path()[i], w)])));
   $("share-text").textContent = shareText(puzzle, path(), 0);
   const s = finalStats, b = $("badge");
   b.hidden = !(s && s.streak >= 2);
@@ -350,6 +365,7 @@ new MutationObserver(() => { if ($("result").open) playStats(); }).observe($("re
 
 // ---- a stroke lands. The draft's own tiles + label are moved into the committed row (same elements, same spot), so they
 //      visibly *become* the stroke: dashed → solid, a little hop, label stamps on. ----
+const GAP_MS = 700, GAP_OPEN = 200 / GAP_MS, GAP_HOLD = 400 / GAP_MS;   // removed-letter choreography: open 0–200ms, hold, close 400–700ms (was 1600ms)
 function enter(row) {
   anim(row.firstElementChild, [{ transform: "scale(1.45) rotate(-7deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: EASE.spring });
   const ghost = row.querySelector(".ghost"), slid = new Set();
@@ -357,16 +373,16 @@ function enter(row) {
     const at = parseInt(ghost.style.gridColumn, 10), tl = ghost.parentElement;
     const step = ghost.offsetWidth + (parseFloat(getComputedStyle(tl).columnGap) || 0);
     const done = () => ghost.remove();
-    row._lag = calm.matches ? 0 : 1700;
+    row._lag = calm.matches ? 0 : GAP_MS + 60;
     if (calm.matches) done();
     else {
       let last = null;
-      // the word opens a gap for the red tile (0–360ms), holds, then closes over it (900–1600ms): same clock as the ghost's own animation
-      const open = [{ transform: "translateX(0)", easing: EASE.out }, { transform: `translateX(${step}px)`, offset: .225, easing: "linear" }, { transform: `translateX(${step}px)`, offset: .5625, easing: EASE.soft }, { transform: "translateX(0)" }];
-      [...tl.children].forEach(t => { if (t !== ghost && parseInt(t.style.gridColumn, 10) >= at) { slid.add(t); last = anim(t, open, { duration: 1600, delay: 60, easing: "linear" }); } });
+      // the word opens a gap for the red tile (0–200ms), holds, then closes over it (400–700ms): same clock as the ghost's own animation
+      const open = [{ transform: "translateX(0)", easing: EASE.out }, { transform: `translateX(${step}px)`, offset: GAP_OPEN, easing: "linear" }, { transform: `translateX(${step}px)`, offset: GAP_HOLD, easing: EASE.soft }, { transform: "translateX(0)" }];
+      [...tl.children].forEach(t => { if (t !== ghost && parseInt(t.style.gridColumn, 10) >= at) { slid.add(t); last = anim(t, open, { duration: GAP_MS, delay: 60, easing: "linear" }); } });
       // one animation for the ghost: pops in (0–360ms), holds, then fades as the word slides over it (900–1600ms)
       const tail = !slid.size;   // last letter removed: nothing slides over it, so it tucks left under the word's new last tile instead
-      const fade = anim(ghost, [{ transform: "scale(.4) rotate(-10deg)", opacity: 0, easing: EASE.spring }, { transform: "none", opacity: 1, offset: .225, easing: "linear" }, { transform: "none", opacity: 1, offset: .5625, easing: tail ? EASE.soft : "linear" }, { transform: tail ? `translateX(${-step}px)` : "none", opacity: 0 }], { duration: 1600, delay: 60, easing: "linear", fill: "both" });
+      const fade = anim(ghost, [{ transform: "scale(.4) rotate(-10deg)", opacity: 0, easing: EASE.spring }, { transform: "none", opacity: 1, offset: GAP_OPEN, easing: "linear" }, { transform: "none", opacity: 1, offset: GAP_HOLD, easing: tail ? EASE.soft : "linear" }, { transform: tail ? `translateX(${-step}px)` : "none", opacity: 0 }], { duration: GAP_MS, delay: 60, easing: "linear", fill: "both" });
       (last || fade).finished.then(done, done);
     }
   }
@@ -384,7 +400,7 @@ function morphInto(row, li) {
     nt.replaceWith(t);
   });
   const dl = li.firstElementChild, rl = row.firstElementChild;
-  dl.className = rl.className; dl.textContent = rl.textContent; delete dl.dataset.k;
+  dl.className = rl.className; dl.innerHTML = rl.innerHTML; delete dl.dataset.k;
   rl.replaceWith(dl);
   li.prepend(el("span", "lab"));
   dEls = []; draft = []; stop = 0; wasOk = false;
@@ -401,7 +417,7 @@ function celebrate(row, moves) {
   const r = row.getBoundingClientRect(), cy = r.top + r.height / 2;
   if (tier !== "rest") [...$("pips").children].forEach((p, i) => bump(p, 1.7, { delay: 250 + i * 60, duration: 320, easing: EASE.spring }));   // pips ripple
   if (tier === "par") {
-    const gold = ["#c9a227", "#e6c34a", "#2f8f4e", "#c0392b", "#3f9f5f", "#d9c27a"];
+    const gold = ["#c9a227", "#e6c34a", "#1f7a40", "#c0392b", "#d9c27a", "#f4efe0"];
     setTimeout(() => confetti(r.left + r.width * .25, cy, gold, 46, 1.15), 380);
     setTimeout(() => confetti(r.left + r.width * .75, cy, gold, 46, 1.15), 560);
     haptic([14, 40, 14, 40, 14, 40, 50]);
@@ -409,7 +425,7 @@ function celebrate(row, moves) {
     setTimeout(() => confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, .8), 420);   // a small, muted pop
     haptic([12, 40, 24]);
   } else haptic(14);
-  setTimeout(() => { if (state === st && st.done) openModal($("result")); }, tier === "par" ? 1300 : 1000);
+  setTimeout(() => { if (state === st && st.done) openModal($("result")); }, calm.matches ? 250 : lag + (tier === "par" ? 1300 : 1000));   // wait for the removed-letter gap, then the wave
 }
 
 // the keyboard slides away and is replaced by a "show scorecard" bar (no empty gap)
@@ -424,7 +440,7 @@ function submit() {
   if (!ready || state.done) return;
   const r = BUNKER ? checkBunkerMove(current(), lockIdx(), word(), DICT) : checkMove(current(), word(), DICT);
   if (!r.ok) return rejectDraft(r.reason);
-  const li = $("draft"), top0 = li.getBoundingClientRect().top, prev = current();
+  const li = $("draft"), goal = $("chain").querySelector(".goal"), top0 = li.getBoundingClientRect().top, goal0 = goal?.getBoundingClientRect().top, prev = current();
   state.path.push(r.word);
   if (BUNKER) state.locks.push(r.locks);
   const row = rowEl(prev, r.word, BUNKER ? r.locks : [], true);
@@ -434,12 +450,13 @@ function submit() {
   haptic(8);
   if (r.word === puzzle.goal) {
     state.done = true; finalStats = recordStats();
-    li.remove(); prompt("");
+    li.remove(); $("chain").querySelector(".goal")?.remove(); prompt("");
     fillResult(); enter(row); celebrate(row, path().length - 1); retireKeyboard();
     return;
   }
   // the (now empty) draft row drops one line; start it where it was and let it slide
   anim(li, [{ transform: `translateY(${top0 - li.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, easing: EASE.out });
+  if (goal) anim(goal, [{ transform: `translateY(${goal0 - goal.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, delay: 40, easing: EASE.out });   // the flag row follows the draft down, a beat behind
   renderSlot();
   enter(row);
   keepVisible(li);
@@ -546,6 +563,14 @@ function computePuzzle(mode) {  // date outside the pre-built tables: ~1s graph 
   return mode === "bunker" ? dailyBunker(key, f, COMMON, full) : { ...dailyPuzzle(key, f, COMMON, full), lock: -1, bunker: false };
 }
 
+/** The pin: the goal word, planted at the bottom of the chain so the player always sees where the hole is. */
+function goalRow(p) {
+  const li = el("li", "goal"), lab = el("span", "lab flag"), tiles = el("div", "tiles");
+  lab.innerHTML = '<svg viewBox="0 0 16 18" width="13" height="15" aria-hidden="true"><path d="M3 1v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 1.5l10 3.5-10 3.5z" fill="#c0392b"/></svg><span class="w"> pin</span>';
+  [...p.goal].forEach((c, i) => { const t = tile(c, BUNKER && c === p.start[p.lock] ? "lock" : "pin"); t.style.gridColumn = i + 1; tiles.append(t); });
+  li.append(lab, tiles); return li;
+}
+
 /** Put a puzzle + game state on screen (HUD, every played row, the draft, and the keyboard or "show scorecard" bar). */
 function mount(p, st, ses) {
   puzzle = p; state = st; finalStats = ses?.finalStats ?? null; counted = false;
@@ -557,7 +582,7 @@ function mount(p, st, ses) {
   const rows = st.path.map((w, i) => rowEl(i ? st.path[i - 1] : null, w, BUNKER ? st.locks[i] : []));
   dEls = []; draft = []; stop = 0; wasOk = false; lastPrompt = ""; prompt("");
   const d = el("li", "draft"); d.id = "draft"; d.append(el("span", "lab"), el("div", "tiles"));
-  $("chain").replaceChildren(...rows, ...(st.done ? [] : [d]));
+  $("chain").replaceChildren(...rows, ...(st.done ? [] : [d, goalRow(p)]));
   $("pips").replaceChildren(); $("h-strokes").textContent = "";
   updateHud(false);
   const dock = $("dock");
