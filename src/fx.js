@@ -69,14 +69,14 @@ export function confetti(x, y, colors, count = 28, power = 1, z = 4) {   // z 4 
   }
 }
 
-/** Count a number up from 0 (eased). Writes text, so keep it to a handful of small nodes. */
-export function countUp(node, to, ms = 650, delay = 0) {
-  if (calm.matches || !to) { node.textContent = to; return; }
-  node.textContent = 0;
+/** Count a number up from `from` (default 0), eased. Writes text, so keep it to a handful of small nodes. */
+export function countUp(node, to, ms = 650, delay = 0, from = 0) {
+  if (calm.matches || to === from) { node.textContent = to; return; }
+  node.textContent = from;
   const t0 = performance.now() + delay;
   const step = now => {
     const p = Math.min(1, Math.max(0, (now - t0) / ms));
-    node.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+    node.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
     if (p < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);

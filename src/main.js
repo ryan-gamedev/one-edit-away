@@ -296,14 +296,18 @@ function introBunker() {         // first time in Bunker: show how the bunker ti
 function recordStats() {
   const s = load(statsKey(), { played: 0, streak: 0, best: 0, lastDay: null, perfect: 0 });
   if (s.lastDay === key) return s;
+  const was0 = { streak: s.streak, best: s.best };   // totals before this game
   const prev = new Date(key + "T00:00:00"); prev.setDate(prev.getDate() - 1);
-  s.streak = s.lastDay === dateKey(prev) ? s.streak + 1 : 1;
+  const kept = s.lastDay === dateKey(prev);
+  s.streak = kept ? s.streak + 1 : 1;
   s.best = Math.max(s.best, s.streak); s.played++; s.lastDay = key;
   s.birdies ??= 0; s.perfect ??= 0;   // older saves lack these
   const strokes = path().length - 1;
   if (strokes < puzzle.par) s.birdies++; else if (strokes === puzzle.par) s.perfect++;
   const log = load("oea:history", []); log.push({ d: key, m: BUNKER ? "b" : "c", n: puzzle.number, s: strokes, p: puzzle.par }); save("oea:history", log.slice(-90));
-  save(statsKey(), s); return s;
+  save(statsKey(), s);
+  const hit = strokes < puzzle.par, par = strokes === puzzle.par;   // what this game added, so the scorecard can roll from the old totals
+  return { ...s, was: { played: s.played - 1, streak: kept ? was0.streak : 0, best: was0.best, birdies: s.birdies - (hit ? 1 : 0), perfect: s.perfect - (par ? 1 : 0) } };
 }
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
 // so it is built on first win, after the celebration has started, and each puzzle's answer is cached.
@@ -338,9 +342,10 @@ function fillResult() {
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i >= puzzle.par ? "over" : "")));
   const nm = scoreName(moves, puzzle.par).toUpperCase(), sc = over < 0 ? `−${-over}` : over === 0 ? "±0" : `+${over}`;
   $("result-title").textContent = `${nm} ${sc} ${over < 0 ? "🐦" : over === 0 ? "🎯" : "⛳"}`;
-  $("r-sq").replaceChildren(...path().slice(1).map((w, i) => el("i", { "~": "s", "+": "p", "-": "m" }[editKind(path()[i], w)])));
+  $("r-sq").replaceChildren(...path().slice(1).map((w, i) => { const k = editKind(path()[i], w), q = el("i", { "~": "s", "+": "p", "-": "m" }[k], { "~": "~", "+": "+", "-": "−" }[k]); return q; }));   // a glyph in each square: not hue alone
   $("share-text").textContent = shareText(puzzle, path(), 0);
   const s = finalStats, b = $("badge");
+  document.querySelectorAll("#stats [data-s]").forEach(n => { n.textContent = s ? (s.was?.[n.dataset.s] ?? s[n.dataset.s]) : 0; });   // show the old totals first, never a 0 that then jumps
   b.hidden = !(s && s.streak >= 2);
   if (!b.hidden) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
   fillBest();
@@ -352,7 +357,7 @@ function playStats() {        // numbers roll up the first time the scorecard op
   [...$("r-pips").children].forEach((p, i) => pop(p, { duration: 260, delay: 200 + i * 70 }));
   [...$("r-sq").children].forEach((q, i) => pop(q, { duration: 240, delay: 450 + i * 70 }));
   anim($("result-title"), [{ transform: "scale(.5) rotate(-6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay: 380, easing: EASE.spring });
-  document.querySelectorAll("#stats [data-s]").forEach((n, i) => countUp(n, s[n.dataset.s], 700, 500 + i * 90));
+  document.querySelectorAll("#stats [data-s]").forEach((n, i) => countUp(n, s[n.dataset.s], 700, 500 + i * 90, s.was?.[n.dataset.s] ?? s[n.dataset.s]));   // old total -> new total
   const b = $("badge"); if (!b.hidden) anim(b, [{ transform: "scale(.4) rotate(-8deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay: 900, easing: EASE.spring });
 }
 function tickCountdown() {
