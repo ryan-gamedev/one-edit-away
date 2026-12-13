@@ -183,6 +183,7 @@ function keepVisible(draftEl) {
 // ---- modals: native <dialog> (focus trap, Esc, inert page) with animated open/close ----
 function openModal(d) {
   if (d.open) return;
+  for (const an of d.getAnimations({ subtree: true })) an.cancel();   // drop any leftover fill-forwards from a previous close
   d.showModal();
   anim(d, [{ opacity: 0, transform: "translateY(20px) scale(.95)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: EASE.spring });
   if (!calm.matches) try { d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, pseudoElement: "::backdrop" }); } catch {}
@@ -193,8 +194,8 @@ function closeModal(d) {
   if (calm.matches) return done();
   d.closing = true;
   const a = d.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(14px) scale(.97)" }], { duration: 160, easing: "ease-in", fill: "forwards" });
-  try { d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards", pseudoElement: "::backdrop" }); } catch {}
-  a.onfinish = () => { done(); a.cancel(); };
+  let b; try { b = d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards", pseudoElement: "::backdrop" }); } catch {}
+  a.onfinish = () => { done(); a.cancel(); b?.cancel(); };   // cancel the backdrop's fill too, or its opacity:0 sticks and dims nothing on the next open
 }
 for (const d of document.querySelectorAll("dialog")) {
   d.addEventListener("cancel", e => { e.preventDefault(); closeModal(d); });                      // Esc
