@@ -18,11 +18,31 @@ let remembered = null; try { remembered = localStorage.getItem("oea:mode"); } ca
 let BUNKER = (asked === "bunker" || asked === "classic" ? asked : remembered) === "bunker";   // Bunker: one tile is stuck and can only be built around. Switchable at runtime (no reload).
 document.body.classList.toggle("bunker", BUNKER);
 const key = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date") : dateKey();
+const LIVE_DAY = !/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "");   // following today's date (not a ?date= link)
+const loadedOn = dateKey();
+// ?reset (validation): never restore or save the in-progress game, and clear what was saved, so every load starts from zero.
+const NO_SAVE = params.has("reset") || location.hash === "#reset";   // #reset works where a query string can't be passed (the artifact viewer)
+if (NO_SAVE) { try { for (const m of ["classic", "bunker"]) localStorage.removeItem("oea:game:" + m); } catch {} }
 
-// ---- persistence: lifetime streak/stats only — in-progress games are NOT saved, so every load starts at zero ----
+// ---- persistence: lifetime streak/stats, plus each mode's game for the day in view (restored on reload; `?reset` turns this off) ----
 const statsKey = () => (BUNKER ? "oea:stats:bunker" : "oea:stats");   // each mode keeps its own streak
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+const gameKey = m => "oea:game:" + m;
+function persist() {
+  if (NO_SAVE || !puzzle) return;
+  save(gameKey(modeName()), { d: key, start: puzzle.start, goal: puzzle.goal, path: state.path, locks: state.locks, done: state.done, stats: finalStats });
+}
+/** A saved game for this mode if it is for the same day and puzzle; otherwise null. */
+function restore(mode, p) {
+  if (NO_SAVE) return null;
+  const g = load(gameKey(mode), null);
+  if (!g || g.d !== key || g.start !== p.start || g.goal !== p.goal || !Array.isArray(g.path) || g.path[0] !== p.start) return null;
+  if (!g.path.every(w => typeof w === "string") || (mode === "bunker" && (!Array.isArray(g.locks) || g.locks.length !== g.path.length))) return null;
+  const done = g.path.at(-1) === p.goal;
+  return { st: { path: g.path, locks: mode === "bunker" ? g.locks : [], done }, stats: done ? g.stats ?? null : null };
+}
 
 let puzzle = null, ready = false;
 let state = { path: [], locks: [], done: false };   // locks[i] = index of the stuck tile in path[i] (Bunker only)
@@ -145,13 +165,17 @@ function rejectDraft(msg) {
 }
 
 // ---- HUD: updated in place; numbers roll, new pips pop ----
+const tiny = matchMedia("(max-width:360px)");
+tiny.addEventListener?.("change", () => { if (puzzle) updateHud(false); });
 function updateHud(animate) {
   const strokes = path().length - 1, s = $("h-strokes");
   const wasOver = s.classList.contains("over"), isOver = strokes > puzzle.par;
   s.classList.toggle("over", isOver);
   if (s.textContent !== String(strokes)) { s.textContent = strokes; if (animate) tick(s); }
   if (animate && isOver && !wasOver) bump(s, 1.35, { duration: 320, easing: EASE.spring });   // crossing par: the count turns red and pulses
-  const pips = $("pips"), n = Math.max(puzzle.par, strokes);
+  const pips = $("pips");
+  if (tiny.matches) { pips.replaceChildren(); return; }   // too narrow for the pip row (it pushes PAR off-screen): the stroke count is enough
+  const n = Math.max(puzzle.par, strokes);
   while (pips.children.length < n) { const p = el("span", "pip"); pips.append(p); if (animate) pop(p, { duration: 260 }); }
   [...pips.children].forEach((p, i) => {
     const on = i < strokes;
@@ -326,6 +350,7 @@ function introBunker() {         // first time in Bunker: show how the bunker ti
 
 // ---- stats + result ----
 function recordStats() {
+  if (!LIVE_DAY) return null;   // an old ?date= puzzle is practice: it must not touch the streak, stats or history
   const s = load(statsKey(), { played: 0, streak: 0, best: 0, lastDay: null, perfect: 0 });
   if (s.lastDay === key) return s;
   const was0 = { streak: s.streak, best: s.best };   // totals before this game
@@ -369,7 +394,7 @@ function fillBest() {
 let finalStats = null, counted = false;
 function fillResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
-  $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}`;
+  $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}${LIVE_DAY ? "" : " · Practice"}`;
   $("r-num").textContent = moves; $("r-par").textContent = `strokes · par ${puzzle.par}`;
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i >= puzzle.par ? "over" : "")));
   $("result-title").textContent = (over > 3 ? "In the rough" : scoreName(moves, puzzle.par)).toUpperCase();   // same names as the share card
@@ -396,7 +421,9 @@ function tickCountdown() {
   const s = Math.max(0, Math.floor((next - n) / 1000)), p = x => String(x).padStart(2, "0");
   $("countdown").textContent = `Next puzzle in ${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
-setInterval(() => { if (state.done) tickCountdown(); }, 1000);
+function checkNewDay() { if (LIVE_DAY && dateKey() !== loadedOn) location.reload(); }   // the game is saved, so a reload at midnight loses nothing
+setInterval(() => { if (state.done) tickCountdown(); checkNewDay(); }, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkNewDay(); });
 new MutationObserver(() => { if ($("result").open) playStats(); }).observe($("result"), { attributes: true, attributeFilter: ["open"] });
 
 // ---- a stroke lands. The draft's own tiles + label are moved into the committed row (same elements, same spot), so they
@@ -479,13 +506,14 @@ function submit() {
   const li = $("draft"), goal = $("chain").querySelector(".goal"), top0 = li.getBoundingClientRect().top, goal0 = goal?.getBoundingClientRect().top, prev = current();
   state.path.push(r.word);
   if (BUNKER) state.locks.push(r.locks);
+  persist();
   const row = rowEl(prev, r.word, BUNKER ? r.locks : [], true);
   li.before(row);
   morphInto(row, li);
   updateHud(true);
   haptic(8);
   if (r.word === puzzle.goal) {
-    state.done = true; finalStats = recordStats();
+    state.done = true; finalStats = recordStats(); persist();
     li.remove(); prompt("");
     if (goal) {   // the flag row has done its job: it rises into the draft's slot while fading out, then goes
       const g = anim(goal, [{ transform: "none", opacity: 1 }, { transform: "translateY(-10px)", opacity: 0 }], { duration: 260, easing: EASE.out, fill: "forwards" });
@@ -676,10 +704,11 @@ function showSkeleton() {
 function loadMode(mode, then) {
   const ses = sessions[mode];
   if (ses) return then(ses.puzzle, ses.state, ses);
+  const start = (q) => { const r = restore(mode, q); return r ? then(q, r.st, r.st.done ? { finalStats: r.stats } : null) : then(q, fresh(q), null); };
   const p = puzzleFor(mode);
-  if (p) return then(p, fresh(p), null);
+  if (p) return start(p);
   showSkeleton();
-  requestAnimationFrame(() => setTimeout(() => { const q = computePuzzle(mode); then(q, fresh(q), null); }, 0));
+  requestAnimationFrame(() => setTimeout(() => start(computePuzzle(mode)), 0));
 }
 
 // the pill's gold highlight slides (FLIP: jump to the new spot, animate from the old one)
