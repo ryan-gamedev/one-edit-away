@@ -520,6 +520,7 @@ function retireKeyboard() {
   if (a) a.onfinish = () => { swap(); a.cancel(); }; else swap();
 }
 
+$("prompt").addEventListener("click", () => { if ($("prompt").classList.contains("ok")) { flash("go"); submit(); } });
 function submit() {
   if (!ready || state.done) return;
   const r = BUNKER ? checkBunkerMove(current(), lockIdx(), word(), DICT) : checkMove(current(), word(), DICT);
