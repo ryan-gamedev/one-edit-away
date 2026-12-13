@@ -72,10 +72,8 @@ function status() {
 }
 function firstDiff(a, b) { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; }
 
-// the "waiting" label counts • → •• → ••• (static for reduced motion)
-const DOTS = ["•", "••", "•••"]; let dotN = 2;
-if (!calm.matches)
-  setInterval(() => { dotN = (dotN + 1) % 3; const l = document.querySelector("#draft .lab.wait"); if (l) l.textContent = DOTS[dotN]; }, 450);
+// the "waiting" label is three static dots (no animation, so it doesn't read as loading)
+const DOTS = ["•", "••", "•••"], dotN = 2;
 
 // ---- draft tiles: surgical updates, never a rebuild ----
 function ghostOut(t) {                       // a removed tile shrinks away from where it stood
