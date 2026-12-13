@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
-import { PAR_SLACK, scoreName, lockStep, lockedSearch, dailyBunker, checkBunkerMove, isOneEdit, WordGraph, dailyPuzzle, puzzleNumber, checkMove } from "../src/game.js";
+import { PAR_SLACK, bestPath, scoreName, lockStep, lockedSearch, dailyBunker, checkBunkerMove, isOneEdit, WordGraph, dailyPuzzle, puzzleNumber, checkMove } from "../src/game.js";
 
 const graph = new WordGraph(DICTIONARY);
 const friendly = new WordGraph(FRIENDLY);
@@ -115,4 +115,19 @@ test("prebuilt bunker table matches the generator", async () => {
   const hit = BUNKERS["2026-12-12"], p = dailyBunker("2026-12-12", friendly, COMMON, graph);
   assert.deepEqual(hit, [p.start, p.goal, p.par, p.lock]);
   assert.equal(Object.keys(BUNKERS).length, 400);
+});
+
+test("bestPath: a true-minimum route, as made of known words as possible", () => {
+  const rank = new Map(FRIENDLY.map((w, i) => [w, i]));
+  for (const [s, g] of [["cold", "warm"], ["guns", "horn"], ["thin", "seek"]]) {
+    const b = bestPath(graph, s, g, rank), min = graph.shortestPath(s, g).length;
+    assert.equal(b.path.length, min);                                     // never longer than the true minimum
+    assert.ok(b.path[0] === s && b.path.at(-1) === g);
+    for (let i = 1; i < b.path.length; i++) assert.ok(isOneEdit(b.path[i - 1], b.path[i]) && graph.has(b.path[i]));
+    assert.ok(b.path.filter(w => !rank.has(w)).length <= graph.shortestPath(s, g).filter(w => !rank.has(w)).length);   // no worse than BFS's arbitrary pick
+    assert.deepEqual(bestPath(graph, s, g, rank), b);                     // deterministic
+  }
+  const b = bestPath(graph, "meet", "crest", rank, 3);                    // Bunker: matches the locked search and keeps the tile alive
+  assert.equal(b.path.length - 1, lockedSearch(graph, "meet", 3, { goal: "crest" }).d);
+  for (let i = 1; i < b.path.length; i++) assert.ok(lockStep(b.path[i - 1], b.locks[i - 1], b.path[i]).includes(b.locks[i]));
 });

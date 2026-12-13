@@ -185,6 +185,35 @@ export function dailyBunker(key, friendly, common, full, taken = new Set()) {
   throw new Error("no bunker puzzle found for " + key);
 }
 
+/**
+ * The best route for the scorecard: always a true-minimum route over the full dictionary (nothing shorter exists), and among the
+ * routes of that length, the one that leans hardest on everyday words. `rank` maps known words to their frequency rank; a word
+ * not in it costs far more than any known one, so a route made only of known words wins whenever one exists, and ties go to the
+ * more common words (then to whichever the search reached first, so the answer is deterministic). `lock` (Bunker) is the stuck
+ * tile's index in `start`. Returns {path, locks} (locks[i] = the stuck tile's index in path[i]) or null.
+ */
+export function bestPath(graph, start, goal, rank, lock = -1) {
+  const bunker = lock >= 0, sk = (w, l) => w + "|" + l;
+  const cost = w => (rank.has(w) ? 1 + rank.get(w) / 1e5 : 1000);
+  const root = { w: start, l: lock, d: 0, c: 0, prev: null };
+  const seen = new Map([[sk(start, lock), root]]), q = [root];
+  let best = null, limit = Infinity;
+  for (let h = 0; h < q.length; h++) {              // BFS order: every state of layer d is settled before any of layer d+1 expands
+    const s = q[h];
+    if (s.d >= limit) break;
+    for (const n of graph.neighbors(s.w)) for (const l of bunker ? lockStep(s.w, s.l, n) : [-1]) {
+      const k = sk(n, l), c = s.c + (n === goal ? 0 : cost(n));
+      const old = seen.get(k);
+      if (!old) { const o = { w: n, l, d: s.d + 1, c, prev: s }; seen.set(k, o); q.push(o); if (n === goal) { limit = o.d; if (!best || c < best.c) best = o; } }
+      else if (old.d === s.d + 1 && c < old.c) { old.c = c; old.prev = s; if (n === goal && (!best || c < best.c)) best = old; }
+    }
+  }
+  if (!best) return null;
+  const path = [], locks = [];
+  for (let x = best; x; x = x.prev) { path.push(x.w); locks.push(x.l); }
+  return { path: path.reverse(), locks: locks.reverse() };
+}
+
 /** A hint path from `from` to `goal`: everyday words if possible, else any word. */
 export function hintPath(from, goal, friendly, full) {
   return (friendly.has(from) && friendly.shortestPath(from, goal)) || full.shortestPath(from, goal);

@@ -20,6 +20,12 @@ add letters on either side, so it slides along the word and ends up in the goal 
 - The draft is empty like Classic: type the whole next word. On submit the move is checked against every position the tile could be in (an equal letter added beside it leaves two candidates), and the tile stays highlighted in the committed rows.
 - `data/bunkers.js` – pre-computed (`npm run build:bunkers`, 400 days; ~4 min). Later dates compute at runtime.
 
+## Scorecard: best path
+
+The win card shows a best route (one, even when several tie). `bestPath` in `src/game.js` searches over the full dictionary, so it is always a
+true-minimum route, and among routes of that length picks the one with the fewest words outside the known (`FRIENDLY`) list, then the most common words.
+Whenever a known-words-only route of minimum length exists, that is the one shown. It is built on first win (graph ~0.3 s) and cached per puzzle.
+
 ## Run
 
 Static site, no build step (ES modules need an HTTP server):

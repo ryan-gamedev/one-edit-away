@@ -1,7 +1,7 @@
 import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
 import { PUZZLES } from "../data/puzzles.js";
 import { BUNKERS } from "../data/bunkers.js";
-import { WordGraph, isOneEdit, dateKey, dailyPuzzle, dailyBunker, puzzleNumber, checkMove, checkBunkerMove, editKind, shareText, scoreName } from "./game.js";
+import { WordGraph, bestPath, isOneEdit, dateKey, dailyPuzzle, dailyBunker, puzzleNumber, checkMove, checkBunkerMove, editKind, shareText, scoreName } from "./game.js";
 import { calm, EASE, anim, pop, bump, wobble, tick, snap, glide, haptic, confetti, countUp } from "./fx.js";
 
 const $ = id => document.getElementById(id);
@@ -291,6 +291,31 @@ function recordStats() {
   const log = load("oea:history", []); log.push({ d: key, m: BUNKER ? "b" : "c", n: puzzle.number, s: strokes, p: puzzle.par }); save("oea:history", log.slice(-90));
   save(statsKey(), s); return s;
 }
+// The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
+// so it is built on first win, after the celebration has started, and each puzzle's answer is cached.
+const RANK = new Map(FRIENDLY.map((w, i) => [w, i]));
+let fullGraph = null; const bests = new WeakMap();
+function fillBest() {
+  const p = puzzle, ol = $("best-path");
+  const show = b => {
+    if (puzzle !== p) return;                                            // the player flipped modes meanwhile
+    const n = b.path.length - 1, mine = path().length - 1;
+    $("best-lbl").textContent = `Best path · ${n} stroke${n > 1 ? "s" : ""}${mine === n ? " · you found it" : ""}`;
+    ol.replaceChildren(...b.path.map((w, i) => {
+      const li = el("li", i ? { "~": "sub", "+": "add", "-": "del" }[editKind(b.path[i - 1], w)] : "end");
+      [...w].forEach((c, k) => li.append(p.bunker && k === b.locks[i] ? el("span", "lk", c) : document.createTextNode(c)));
+      return li;
+    }));
+  };
+  const hit = bests.get(p);
+  if (hit) return show(hit);
+  $("best-lbl").textContent = "Best path"; ol.replaceChildren(el("li", "wait", "•••"));
+  setTimeout(() => {
+    fullGraph ??= new WordGraph(DICTIONARY);
+    const b = bestPath(fullGraph, p.start, p.goal, RANK, p.bunker ? p.lock : -1);
+    if (b) { bests.set(p, b); show(b); }
+  }, 60);
+}
 let finalStats = null, counted = false;
 function fillResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
@@ -303,6 +328,7 @@ function fillResult() {
   const s = finalStats, b = $("badge");
   b.hidden = !(s && s.streak >= 2);
   if (!b.hidden) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
+  fillBest();
   tickCountdown();
 }
 function playStats() {        // numbers roll up the first time the scorecard opens; afterwards they just sit there
