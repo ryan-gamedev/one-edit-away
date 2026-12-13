@@ -15,6 +15,7 @@ body { margin:0; color:var(--ink); font:16px/1.4 var(--serif); background:var(--
 main { overflow-x:clip; max-width:560px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column; }
 main > * { margin-left:16px; margin-right:16px; }
 html, body { touch-action:manipulation; overscroll-behavior-y:none; }   /* no double-tap zoom delay, no rubber-banding the sticky keyboard */
+main { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }   /* the game screen is not text to select: stray drags/long-presses highlighted it and confused players. Dialogs live outside <main>, so their text stays selectable. */
 button { font:inherit; color:var(--ink); cursor:pointer; touch-action:manipulation; }
 button:disabled { opacity:.4; cursor:default; }
 
