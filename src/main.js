@@ -166,7 +166,7 @@ function keepVisible(draftEl) {
   const goalEl = $("chain").querySelector(".goal") || draftEl;
   const dock = $("dock").getBoundingClientRect(), pin = $("pin").getBoundingClientRect().bottom;
   const g = settled(goalEl), d = settled(draftEl);
-  let by = g.bottom + 52 - dock.top;                     // 52 = room for the status pill above the dock
+  let by = g.bottom + 24 - dock.top;                     // 24 = breathing room under the flag row (the status pill may briefly overlap it)
   if (by > 0) by = Math.min(by, d.top - pin - 8);        // …but keep the draft row clear of the header
   else if (d.top < pin) by = d.top - pin - 12;           // scrolled too far down: bring the draft back
   else return;
