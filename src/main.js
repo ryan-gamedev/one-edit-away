@@ -212,7 +212,7 @@ function keepVisible(draftEl) {
   const goalEl = $("chain").querySelector(".goal") || draftEl;
   const dock = $("dock").getBoundingClientRect(), pin = $("pin").getBoundingClientRect().bottom;
   const g = settled(goalEl), d = settled(draftEl);
-  let by = g.bottom + 72 - dock.top;                     // 72 = room under the flag row for the floating status / takeback pills
+  let by = g.bottom + 24 - dock.top;                     // 24 = breathing room under the flag row (the status pill may briefly overlap it)
   if (by > 0) by = Math.min(by, d.top - pin - 8);        // …but keep the draft row clear of the header
   else if (d.top < pin) by = d.top - pin - 12;           // scrolled too far down: bring the draft back
   else return;
@@ -754,18 +754,17 @@ function takeBack(kind) {
   toast(kind === "restart" ? `Back on the tee <b>${puzzle.start}</b>` : `Took back <b>${gone}</b>`, kind === "restart" ? "Undo restart" : "Redo", () => { restoreSnap(before); hideToast(); });
 }
 let toastT;
-const hideToast = () => { clearTimeout(toastT); $("toast")?.classList.remove("show"); $("tray").classList.remove("away"); };
+const hideToast = () => { clearTimeout(toastT); $("toast")?.classList.remove("show"); };
 function toast(html, label, fn) {
   let t = $("toast"); if (!t) { t = el("div", ""); t.id = "toast"; t.setAttribute("role", "status"); $("dock").prepend(t); }
   t.replaceChildren(el("span", "")); t.firstChild.innerHTML = html;
   const b = el("button", "", label); b.type = "button"; b.addEventListener("click", fn); t.append(b);
-  t.classList.add("show"); $("tray").classList.add("away");
+  t.classList.add("show");
   anim(t, [{ opacity: 0, transform: "translate(-50%,10px)" }, { opacity: 1, transform: "translate(-50%,0)" }], { duration: 200, easing: EASE.out });
   clearTimeout(toastT); toastT = setTimeout(hideToast, 6000);
 }
 function syncTray() {
   const can = ready && !state.done && path().length > 1, tb = state.tb;
-  const tr = $("tray"), was = tr.hidden; tr.hidden = !can; if (can && was && ready && !calm.matches) anim(tr, [{ opacity: 0, transform: "translate(-50%,10px) scale(.92)" }, { opacity: 1, transform: "translate(-50%,0)" }], { duration: 220, easing: EASE.spring });
   $("t-undo").disabled = $("t-restart").disabled = !can;
   const c = $("t-chip"), html = tb ? `<b class="pencil">✎ ${tb}</b><small>takeback${tb > 1 ? "s" : ""}</small>` : `<b class="seal">✓ Clean</b><small>no takebacks</small>`;
   if (c.innerHTML !== html) c.innerHTML = html;
