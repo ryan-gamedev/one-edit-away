@@ -205,7 +205,6 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .modes a.on { color:var(--on-gold); }
 @media (max-width:370px) { .modes a { padding:6px 8px; letter-spacing:.04em; } .top { gap:8px; padding-left:12px; padding-right:12px; } h1 { font-size:1.4rem; } }
 body.bunker .top { border-bottom-color:var(--bunker); }
-#prompt.hint { color:var(--ink); border-color:var(--bunker-edge); }
 
 /* ===== history button + dialog ===== */
 #hist-btn { font-size:1rem; }

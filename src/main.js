@@ -156,8 +156,7 @@ function renderSlot(errMsg) {
     t.classList.toggle("sel", stop === i * 2 + 1);
   });
   li.setAttribute("aria-label", `Your next word: ${word() || "empty"}`);
-  const idle = BUNKER && path().length === 1 && !draft.length ? `Type the next word · keep the sand <b>${cur[lockIdx()[0]].toUpperCase()}</b>` : "";   // shown only until the first guess
-  prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()} ✓ press Enter` : idle), errMsg ? "err" : st.ok ? "ok" : idle ? "hint" : "");
+  prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()} ✓ press Enter` : ""), errMsg ? "err" : st.ok ? "ok" : "");
   const go = document.querySelector("#kb .go");
   go?.classList.toggle("ready", !!st.ok);
   if (st.ok && !wasOk) { bump(go, 1.12); dEls.forEach((t, i) => bump(t, 1.07, { delay: i * 24 })); }   // "this move is good" cue
@@ -564,7 +563,7 @@ function press(k) {
   else if (k === "end") stop = draft.length * 2;
   else if (stop & 1) { setTile(stop >> 1, k); stop++; }                  // replace the selected tile
   else if (draft.length < MAXLEN) { insertTile(stop >> 1, k); stop += 2; }
-  else { wobble($("draft")); return renderSlot(`${MAXLEN} letters max.`); }
+  else { wobble($("draft")); return renderSlot(`Up to ${MAXLEN} letters`); }
   renderSlot();
   glide(dEls, first);                                                    // neighbours slide into their new columns
 }
@@ -630,7 +629,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") return press("clear");
   const nav = { ArrowLeft: "left", ArrowRight: "right", Delete: "del", Home: "home", End: "end" }[e.key];
   if (nav) { e.preventDefault(); return press(nav); }
-  if (e.key.length === 1 && !/[a-zA-Z]/.test(e.key) && e.key !== " " && ready && !state.done) { wobble($("draft")); return renderSlot("Letters only."); }
+  if (e.key.length === 1 && !/[a-zA-Z]/.test(e.key) && e.key !== " " && ready && !state.done) { wobble($("draft")); return renderSlot("Letters only, please"); }
   if (/^[a-zA-Z]$/.test(e.key)) { e.target.closest?.("button, summary")?.blur(); const k = e.key.toLowerCase(); flash(k); press(k); }   // typing always plays, even if a button still has focus
 });
 

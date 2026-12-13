@@ -81,6 +81,7 @@ export function hashString(s) {
 }
 
 /** Par is one stroke over the true minimum, so finding the shortest route beats par (a birdie). */
+export const MINLEN = 3; // dictionary words are 3–6 letters
 export const PAR_SLACK = 1;
 
 export const EPOCH = "2026-12-12"; // puzzle #1
@@ -150,8 +151,7 @@ export function checkBunkerMove(cur, Ls, next, graph) {
   if (!r.ok) return r;
   const locks = [...new Set(Ls.flatMap(L => lockStep(cur, L, r.word)))];
   if (!locks.length) {
-    const ord = n => ["1st", "2nd", "3rd", "4th", "5th", "6th"][n] ?? `${n + 1}th`, ch = cur[Ls[0]].toUpperCase();
-    return { ok: false, lock: true, lockAt: Ls, reason: Ls.length > 1 ? `Keep the sand ${ch}: it can't be swapped or removed.` : `Keep the sand ${ch} (${ord(Ls[0])} letter): it can't be swapped or removed.` };
+    return { ok: false, lock: true, lockAt: Ls, reason: "Cannot edit bunker letter" };
   }
   return { ...r, locks };
 }
@@ -244,11 +244,12 @@ export function hintPath(from, goal, friendly, full) {
 /** Validate a move (revisiting a word is allowed — it just costs another stroke); returns {ok:true, word} or {ok:false, reason}. */
 export function checkMove(current, next, graph) {
   next = next.trim().toLowerCase();
-  if (!next) return { ok: false, reason: "Type a word first." };
-  if (!/^[a-z]+$/.test(next)) return { ok: false, reason: "Letters only." };
-  if (next === current) return { ok: false, reason: "That's the same word." };
-  if (!isOneEdit(current, next)) return { ok: false, reason: "Change exactly one letter: swap, add, or remove." };
-  if (!graph.has(next)) return { ok: false, reason: `"${next}" isn't in the word list.` };
+  if (!next) return { ok: false, reason: "Type a word" };
+  if (!/^[a-z]+$/.test(next)) return { ok: false, reason: "Letters only, please" };
+  if (next.length < MINLEN) return { ok: false, reason: "Needs at least 3 letters" };
+  if (next === current) return { ok: false, reason: "Try a different word" };
+  if (!isOneEdit(current, next)) return { ok: false, reason: "Make just one edit" };
+  if (!graph.has(next)) return { ok: false, reason: "Not in our word list" };
   return { ok: true, word: next };
 }
 

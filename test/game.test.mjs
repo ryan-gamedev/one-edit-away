@@ -49,6 +49,7 @@ test("puzzle numbers", () => {
 test("checkMove", () => {
   assert.ok(checkMove("cat", "bat", graph).ok);
   assert.ok(checkMove("cat", "cot", graph).ok, "going back to an earlier word is fine");
+  assert.equal(checkMove("cat", "at", graph).reason, "Needs at least 3 letters");
   assert.ok(!checkMove("cat", "dog", graph).ok);
   assert.ok(!checkMove("cat", "cqt", graph).ok);
 });
@@ -75,7 +76,7 @@ test("checkBunkerMove validates that some edit leaves the stuck tile alone", () 
   const ok = checkBunkerMove("cart", [2], "card", graph);                   // swap the last letter: fine
   assert.ok(ok.ok); assert.deepEqual(ok.locks, [2]);
   const bad = checkBunkerMove("cart", [2], "cast", graph);                  // swaps the stuck r for an s: a real word, but illegal here
-  assert.equal(bad.ok, false); assert.equal(bad.lock, true); assert.match(bad.reason, /R/);
+  assert.equal(bad.ok, false); assert.equal(bad.lock, true); assert.match(bad.reason, /bunker letter/);
   assert.ok(!checkBunkerMove("cart", [2], "cat", graph).ok);                // removes the stuck r
   assert.deepEqual(checkBunkerMove("ore", [1], "gore", graph).locks, [2]);  // add before it: the tile slides right
   assert.equal(checkBunkerMove("cart", [2], "xyzzy", graph).lock, undefined); // non-words fail for the usual reason first
