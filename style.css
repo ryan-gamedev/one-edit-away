@@ -11,7 +11,7 @@
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html { background:var(--paper); }
 body { margin:0; color:var(--ink); font:16px/1.4 var(--serif); background:var(--paper); }
-main { overflow-x:clip; padding-top:env(safe-area-inset-top); max-width:560px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column; }
+main { overflow-x:clip; max-width:560px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column; }
 main > * { margin-left:16px; margin-right:16px; }
 html, body { touch-action:manipulation; overscroll-behavior-y:none; }   /* no double-tap zoom delay, no rubber-banding the sticky keyboard */
 button { font:inherit; color:var(--ink); cursor:pointer; touch-action:manipulation; }
@@ -80,7 +80,7 @@ button:disabled { opacity:.4; cursor:default; }
 h1 { margin:0; font:700 1.6rem/1.05 var(--serif); letter-spacing:.01em; }
 .when { padding:1px 9px; border-radius:999px; background:#ffffff1f; font:500 .7rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:#d9d2b0; white-space:nowrap; }
 
-main > .top, main > #hud { margin-left:0; margin-right:0; }
+main > .pin { margin-left:0; margin-right:0; position:sticky; top:0; z-index:5; padding-top:env(safe-area-inset-top); background:var(--bar); }   /* header + HUD stay put; only the chain scrolls under them */
 
 /* ===== TEE → PIN, PIPS, and the strokes / par cells (locked) ===== */
 #hud { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 16px; background:var(--card); border-bottom:2px solid var(--pine); color:var(--muted); }
@@ -96,7 +96,7 @@ main > .top, main > #hud { margin-left:0; margin-right:0; }
 #hud .cnt b, #hud .par b { font-size:1.3rem; }
 
 /* the row being typed: same grid as the strokes above it, dashed tiles = not played yet */
-.play li.draft { min-height:calc(var(--t) * 1.08 + 4px); scroll-margin-bottom:260px; }
+.play li.draft { min-height:calc(var(--t) * 1.08 + 4px); scroll-margin-bottom:260px; scroll-margin-top:130px; }
 .play li.draft .tiles { min-height:calc(var(--t) * 1.08); }
 .play li.draft .t { border-style:dashed; cursor:pointer; }
 .play li.draft .t.sel { outline:3px solid var(--red); outline-offset:2px; }
