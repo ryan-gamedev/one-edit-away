@@ -254,11 +254,11 @@ $("othermode").addEventListener("click", () => { const m = $("othermode").datase
 // ---- help: one rule per slide (swipe, or Back/Next) ----
 const BASE_SLIDES = [
   ["k-goal", "1 · The goal", "", "", "", "goal"],      // filled with today's real tee/pin words once the puzzle is known
-  ["k-sub", "2 · Swap a letter", "farms", "forms", "Change one letter. <b>farms → forms</b>", "sub"],
-  ["k-add", "3 · Add a letter", "form", "forms", "Slip one in anywhere. <b>form → forms</b>", "add"],
-  ["k-del", "4 · Remove a letter", "forms", "form", "Drop one. Every word must be real — fewest strokes wins.", "del"],
+  ["k-sub", "2 · Swap a letter", "golf", "gulf", "Change one letter. <b>golf → gulf</b>", "sub"],
+  ["k-add", "3 · Add a letter", "word", "words", "Slip one in anywhere. <b>word → words</b>", "add"],
+  ["k-del", "4 · Remove a letter", "words", "word", "Drop one. Every word must be real — fewest strokes wins.", "del"],
 ];
-const BUNKER_SLIDE = ["k-bunker", "", "farms", "forms", "One <b>sand tile</b> is stuck in the bunker. It can't be swapped or removed, but you can add letters either side, so it slides along. It ends up in the goal too.", "bunker"];
+const BUNKER_SLIDE = ["k-bunker", "", "golf", "gulf", "One <b>sand tile</b> is stuck in the bunker. It can't be swapped or removed, but you can add letters either side, so it slides along. It ends up in the goal too.", "bunker"];
 let SLIDES = [], slideN = 0;
 function buildSlides() {         // rebuilt whenever the mode changes: Bunker gets an extra slide
   SLIDES = [...BASE_SLIDES]; if (BUNKER) SLIDES.splice(1, 0, BUNKER_SLIDE);
