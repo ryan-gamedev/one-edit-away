@@ -259,11 +259,11 @@ const BASE_SLIDES = [
 // One complete example game, played a stroke at a time (Enter / Next move): swap, swap, remove, add. The shortest route is 4, so par is 5 and this beats it by one.
 const DEMO = ["life", "wife", "wine", "win", "twin"], DEMO_PAR = 5;
 const DEMO_SAY = [
-  `Start on <b>life</b>. Reach <b>twin</b> one edit at a time. Par is <b>${DEMO_PAR}</b> strokes. In the real game you <b>type</b> each new word.`,
-  `<b>Swap</b> a letter: l becomes w. You would type <b>wife</b>. Every word must be a real word.`,
-  `<b>Swap</b> again: f becomes n. You type <b>wine</b>.`,
-  `<b>Remove</b> a letter: drop the e. You type <b>win</b>.`,
-  `<b>Add</b> a letter: t at the front. You type <b>twin</b>. That's the goal! <b>4 strokes</b> against a par of ${DEMO_PAR} is a <b>birdie</b> 🐦. Fewer strokes is better.`,
+  `Start on <b>life</b>. Reach <b>twin</b> one edit at a time.`,
+  `We typed <b>wife</b>: a <b>swap</b>, l became w. Every word must be a real word.`,
+  `We typed <b>wine</b>: another <b>swap</b>, f became n.`,
+  `We typed <b>win</b>: a <b>remove</b>, the e is gone.`,
+  `We typed <b>twin</b>: an <b>add</b>, a t at the front. That's the goal! <b>4 strokes</b> against a par of ${DEMO_PAR} is a <b>birdie</b> 🐦. Fewer strokes is better.`,
 ];
 let demoN = 1;                                   // words on the demo board (1 = just the start); DEMO.length = finished
 const onDemo = () => SLIDES[slideN]?.[5] === "demo";
@@ -279,6 +279,10 @@ function demoShow(n, instant) {                  // put the demo board at n word
   if (done) { ol.lastElementChild.classList.add("won"); if (!instant && !calm.matches) bump(ol.lastElementChild, 1.06); }
   demoN = n; say.innerHTML = DEMO_SAY[n - 1];
   $("demo-hint").style.visibility = done ? "hidden" : "visible";
+  if (!done) {                                   // preview of the stroke Enter will play
+    const a = DEMO[n - 1], w = DEMO[n], at = firstDiff(a, w), k = editKind(a, w);
+    $("demo-hint").innerHTML = `<kbd>Enter</kbd> we type <b>${w}</b> to ` + (k === "~" ? `change <b>${a[at]}</b> into <b>${w[at]}</b>` : k === "+" ? `add <b>${w[at]}</b>` : `remove <b>${a[at]}</b>`);
+  }
   navLabels();
 }
 function navLabels() {
@@ -307,7 +311,7 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
       const ends = el("div", "demo-ends"); ends.innerHTML = `<b>${DEMO[0]}</b> → <b>${DEMO.at(-1)}</b> · par ${DEMO_PAR}`;
       const ol = el("ol", "demo"); ol.id = "demo-rows";
       const p = el("p", ""); p.id = "demo-say"; p.setAttribute("aria-live", "polite");
-      const hint = el("div", "demo-hint"); hint.id = "demo-hint"; hint.innerHTML = "Press <kbd>Enter</kbd> for the next move (in the game, Enter submits the word you typed)";
+      const hint = el("div", "demo-hint"); hint.id = "demo-hint"; 
       sl.append(h, ends, ol, p, hint); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
     if (kind === "bunker") {
