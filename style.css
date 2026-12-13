@@ -295,3 +295,9 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 /* over par: the stroke count turns red; a rejected word keeps its culprit tile marked until the next keystroke */
 #h-strokes.over { color:var(--red); }
 .play li.draft .t.bad { box-shadow:0 0 0 3px var(--red); border-color:var(--red); }
+
+/* birdie foil: one glint sweeps across the verdict pill after it stamps in */
+.verdict { position:relative; overflow:hidden; }
+.verdict::after { content:""; position:absolute; inset:0; background:linear-gradient(105deg,transparent 35%,#ffffffb3 50%,transparent 65%); transform:translateX(-120%); pointer-events:none; }
+.verdict.sheen::after { animation:sheen .7s ease-out forwards; }
+@keyframes sheen { to { transform:translateX(120%); } }

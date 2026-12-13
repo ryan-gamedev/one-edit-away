@@ -224,16 +224,16 @@ function openModal(d) {
   if (d.open) return;
   for (const an of d.getAnimations({ subtree: true })) an.cancel();   // drop any leftover fill-forwards from a previous close
   d.showModal();
-  anim(d, [{ opacity: 0, transform: "translateY(20px) scale(.95)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: EASE.spring });
-  if (!calm.matches) try { d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, pseudoElement: "::backdrop" }); } catch {}
+  anim(d, [{ opacity: 0, transform: "translateY(20px) scale(.95)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE.spring });
+  if (!calm.matches) try { d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, pseudoElement: "::backdrop" }); } catch {}
 }
 function closeModal(d) {
   if (!d.open || d.closing) return;
   const done = () => { d.closing = false; d.close(); };
   if (calm.matches) return done();
   d.closing = true;
-  const a = d.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(14px) scale(.97)" }], { duration: 160, easing: "ease-in", fill: "forwards" });
-  let b; try { b = d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards", pseudoElement: "::backdrop" }); } catch {}
+  const a = d.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(14px) scale(.97)" }], { duration: 130, easing: "ease-in", fill: "forwards" });
+  let b; try { b = d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: "forwards", pseudoElement: "::backdrop" }); } catch {}
   a.onfinish = () => { done(); a.cancel(); b?.cancel(); };   // cancel the backdrop's fill too, or its opacity:0 sticks and dims nothing on the next open
 }
 for (const d of document.querySelectorAll("dialog")) {
@@ -429,12 +429,13 @@ function fillResult() {
 }
 function playStats() {        // numbers roll up the first time the scorecard opens; afterwards they just sit there
   const s = finalStats; if (!s || counted) return; counted = true;
-  countUp($("r-num"), path().length - 1, 600, 120);
-  [...$("r-pips").children].forEach((p, i) => pop(p, { duration: 260, delay: 200 + i * 70 }));
-  [...$("r-sq").children].forEach((q, i) => pop(q, { duration: 240, delay: 450 + i * 70 }));
-  anim($("result-title"), [{ transform: "scale(.5) rotate(-6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay: 380, easing: EASE.spring });
-  document.querySelectorAll("#stats [data-s]").forEach((n, i) => countUp(n, s[n.dataset.s], 700, 500 + i * 90, s.was?.[n.dataset.s] ?? s[n.dataset.s]));   // old total -> new total
-  const b = $("badge"); if (!b.hidden) anim(b, [{ transform: "scale(.4) rotate(-8deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, delay: 900, easing: EASE.spring });
+  countUp($("r-num"), path().length - 1, 450, 60);
+  [...$("r-pips").children].forEach((p, i) => pop(p, { duration: 220, delay: 100 + i * 45 }));
+  [...$("r-sq").children].forEach((q, i) => pop(q, { duration: 200, delay: 260 + i * 45 }));
+  anim($("result-title"), [{ transform: "scale(.5) rotate(-6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, delay: 160, easing: EASE.spring });
+  const vd = $("result-title"); vd.classList.remove("sheen"); void vd.offsetWidth; if (!calm.matches) setTimeout(() => vd.classList.add("sheen"), 480);   // foil glint after the stamp lands
+  document.querySelectorAll("#stats [data-s]").forEach((n, i) => countUp(n, s[n.dataset.s], 500, 300 + i * 60, s.was?.[n.dataset.s] ?? s[n.dataset.s]));   // old total -> new total
+  const b = $("badge"); if (!b.hidden) anim(b, [{ transform: "scale(.4) rotate(-8deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, delay: 560, easing: EASE.spring });
 }
 function tickCountdown() {
   const n = new Date(), next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
@@ -508,7 +509,7 @@ function celebrate(row, moves) {
     setTimeout(() => confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, .8), peak);   // a small, muted pop
     haptic([12, 40, 24]);
   } else haptic(14);
-  setTimeout(() => { if (state === st && st.done) openModal($("result")); }, calm.matches ? 250 : lag + (tier === "par" ? 1200 : 1000));   // let the player see the finished word land   // wait for the removed-letter gap, then the wave
+  setTimeout(() => { if (state === st && st.done) openModal($("result")); }, calm.matches ? 250 : lag + (tier === "par" ? 700 : 550));   // let the player see the finished word land   // wait for the removed-letter gap, then the wave
 }
 
 // the keyboard slides away and is replaced by a "show scorecard" bar (no empty gap)
@@ -712,6 +713,10 @@ function intro({ rows, draft: d }) {
   pop(first.firstElementChild, { duration: 260 });
   [...first.querySelectorAll(".t")].forEach((t, i) => pop(t, { duration: 300, delay: 90 + i * 45 }));
   anim(d, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 300 });
+  const g = $("chain").querySelector(".goal");   // the pin is planted last: its letters drop in
+  if (g) {
+    [...g.querySelectorAll(".t")].forEach((t, i) => anim(t, [{ transform: "translateY(-14px) scale(.8)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, delay: 420 + i * 55, easing: EASE.spring }));
+  }
 }
 
 function showSkeleton() {
