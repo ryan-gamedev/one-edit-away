@@ -3,11 +3,22 @@
 A daily word game. You're given a start word and a goal word. Each move changes the
 current word by exactly **one edit** (Levenshtein distance 1): swap a letter, add a letter,
 or remove a letter. Every word along the way must be a real word. Reach the goal in as few
-moves as you can; **par** is the true minimum.
+moves as you can. **Par** is the true minimum **+ 1**, so finding the shortest route beats par (a birdie).
 
 ```
 farms → forms → form → worm → word → lord
 ```
+
+## Bunker mode
+
+A second daily puzzle. One tile of the start word is **stuck in the bunker**: it can't be swapped or removed, but you can
+add letters on either side, so it slides along the word and ends up in the goal too. Switch with the Classic | Bunker pills in the header: animated, no page reload, and each mode keeps its in-progress game while you play the other
+(`#bunker` / `#classic` in the URL; the last mode played is remembered). Each mode keeps its own streak and stats.
+
+- `lockStep` / `checkBunkerMove` / `lockedSearch` / `dailyBunker` in `src/game.js`: the tile's index is tracked through every edit;
+  par is the shortest *locked* route + 1, so it can't be beaten. Puzzles prefer starts where the bunker changes the route.
+- The draft is empty like Classic: type the whole next word. On submit the move is checked against every position the tile could be in (an equal letter added beside it leaves two candidates), and the tile stays highlighted in the committed rows.
+- `data/bunkers.js` – pre-computed (`npm run build:bunkers`, 400 days; ~4 min). Later dates compute at runtime.
 
 ## Run
 
@@ -31,7 +42,7 @@ Open `/?date=YYYY-MM-DD` to play any day's puzzle.
   - `DICTIONARY`: ~41k words (3–6 letters) accepted as moves.
   - `FRIENDLY` / `COMMON`: everyday words used to route puzzles and pick start/goal.
 - Puzzles are deterministic from the local date (seeded RNG), so everyone gets the same one.
-  Par is 4–6 edits, computed over the full dictionary so it can't be beaten.
+  The true minimum is 4–6 edits, computed over the full dictionary so nothing can beat it; par is that + 1 (`PAR_SLACK`), so the optimal route is a birdie.
 
 Puzzle #1 is 2026-12-12. Known rough edge: the frequency list still lets a few names/abbreviations
 through; extend `JUNK` in `scripts/build-words.mjs` to prune them.

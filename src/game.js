@@ -80,6 +80,9 @@ export function hashString(s) {
   return h >>> 0;
 }
 
+/** Par is one stroke over the true minimum, so finding the shortest route beats par (a birdie). */
+export const PAR_SLACK = 1;
+
 export const EPOCH = "2026-12-12"; // puzzle #1
 export function dateKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -93,7 +96,7 @@ export function puzzleNumber(key) {
  * Deterministic daily puzzle: same date => same puzzle for everyone.
  * Start/goal are common words. The reference solution is routed through
  * everyday words (`friendly` graph); `par` is the true minimum over the full
- * dictionary so nobody can beat it, and is kept between 4 and 6.
+ * dictionary (4-6 edits); `par` is that minimum + PAR_SLACK, so the optimal route scores a birdie.
  */
 export function dailyPuzzle(key, friendly, common, full) {
   const rng = mulberry32(hashString("one-edit-away:" + key));
@@ -103,11 +106,83 @@ export function dailyPuzzle(key, friendly, common, full) {
     const cands = common.filter(w => { const e = info.get(w); return e && e.d >= 4 && e.d <= 6; });
     if (!cands.length) continue;
     const goal = cands[Math.floor(rng() * cands.length)];
-    const par = full.bfs(start).get(goal)?.d;
-    if (!par || par < 4) continue;
-    return { key, number: puzzleNumber(key), start, goal, par, solution: friendly.shortestPath(start, goal) };
+    const best = full.bfs(start).get(goal)?.d;
+    if (!best || best < 4) continue;
+    return { key, number: puzzleNumber(key), start, goal, par: best + PAR_SLACK, solution: friendly.shortestPath(start, goal) };
   }
   throw new Error("no puzzle found for " + key);
+}
+
+// ---- Bunker mode: one tile is stuck. It can't be swapped or removed, but letters can be added on either side, so it slides along the word. ----
+
+/** Where the locked tile can sit after moving cur -> next without touching the tile at index L (usually one index; two when an equal letter is inserted beside it). */
+export function lockStep(cur, L, next) {
+  const out = new Set(), n = cur.length;
+  if (next.length === n) {
+    let e = 0; while (e < n && cur[e] === next[e]) e++;
+    if (e < n && e !== L && cur.slice(e + 1) === next.slice(e + 1)) out.add(L);                                   // swap
+  } else if (next.length === n + 1) {
+    for (let p = 0; p <= n; p++) if (cur.slice(0, p) + next[p] + cur.slice(p) === next) out.add(p <= L ? L + 1 : L); // add
+  } else if (next.length === n - 1) {
+    for (let q = 0; q < n; q++) if (q !== L && cur.slice(0, q) + cur.slice(q + 1) === next) out.add(q < L ? L - 1 : L); // remove
+  }
+  return [...out];
+}
+
+/**
+ * checkMove, plus: some edit from cur to next must leave the stuck tile alone. `Ls` = every index the tile could be at in `cur`
+ * (usually one; two after an equal letter is added beside it). On success also returns `locks`: where it could be in `next`.
+ */
+export function checkBunkerMove(cur, Ls, next, graph) {
+  const r = checkMove(cur, next, graph);
+  if (!r.ok) return r;
+  const locks = [...new Set(Ls.flatMap(L => lockStep(cur, L, r.word)))];
+  if (!locks.length) return { ok: false, lock: true, reason: `The sand tile (${cur[Ls[0]].toUpperCase()}) can't be swapped or removed.` };
+  return { ...r, locks };
+}
+
+/**
+ * BFS over (word, lock index) states. With `goal`, returns {d, path} for the shortest locked route (or null); without it,
+ * returns Map word -> shortest locked distance (searching no deeper than maxD).
+ */
+export function lockedSearch(graph, start, L, { goal = null, maxD = 99 } = {}) {
+  const sk = (w, l) => w + "|" + l, root = { w: start, l: L, d: 0, prev: null };
+  const seen = new Set([sk(start, L)]), q = [root], dist = new Map([[start, 0]]);
+  for (let h = 0; h < q.length; h++) {
+    const s = q[h]; if (s.d >= maxD) continue;
+    for (const n of graph.neighbors(s.w)) for (const l of lockStep(s.w, s.l, n)) {
+      const k = sk(n, l); if (seen.has(k)) continue; seen.add(k);
+      const o = { w: n, l, d: s.d + 1, prev: s }; q.push(o);
+      if (!dist.has(n)) dist.set(n, o.d);
+      if (n === goal) { const path = []; for (let x = o; x; x = x.prev) path.push(x.w); return { d: o.d, path: path.reverse() }; }
+    }
+  }
+  return goal ? null : dist;
+}
+
+/**
+ * Deterministic daily Bunker puzzle. Same shape as dailyPuzzle plus `lock` (index of the stuck tile in `start`).
+ * The locked route is 3-5 edits over everyday words and verified over the full dictionary; `par` is that + PAR_SLACK.
+ * Early attempts insist the bunker actually changes the route (locked distance > unlocked distance).
+ */
+export function dailyBunker(key, friendly, common, full, taken = new Set()) {
+  const rng = mulberry32(hashString("one-edit-away:bunker:" + key));
+  for (let attempt = 0; attempt < 400; attempt++) {
+    const start = common[Math.floor(rng() * common.length)];
+    const lock = Math.floor(rng() * start.length);
+    const near = lockedSearch(friendly, start, lock, { maxD: 5 }), free = friendly.bfs(start), pick = attempt < 60;
+    const cands = common.filter(w => {
+      const d = near.get(w);
+      return d >= 3 && d <= 5 && !taken.has(start + w) && !taken.has(w + start) && (!pick || free.get(w).d < d);   // cheap on the everyday graph
+    });
+    if (!cands.length) continue;
+    const goal = cands[Math.floor(rng() * cands.length)];
+    const best = lockedSearch(full, start, lock, { goal })?.d;
+    if (!best || best < 3 || best > 5) continue;
+    if (pick && full.bfs(start).get(goal).d >= best) continue;     // confirm over the full dictionary
+    return { key, number: puzzleNumber(key), start, goal, lock, par: best + PAR_SLACK, bunker: true };
+  }
+  throw new Error("no bunker puzzle found for " + key);
 }
 
 /** A hint path from `from` to `goal`: everyday words if possible, else any word. */
@@ -130,15 +205,16 @@ export function editKind(a, b) {
   return a.length === b.length ? "~" : a.length < b.length ? "+" : "-";
 }
 
-/** Golf-style label for strokes vs par (par is the true minimum, so never under). */
+/** Golf-style label for strokes vs par. The true minimum is par - PAR_SLACK (birdie). */
 export function scoreName(strokes, par) {
   const d = strokes - par;
-  return d <= 0 ? "Par" : d === 1 ? "Bogey" : d === 2 ? "Double bogey" : d === 3 ? "Triple bogey" : `+${d}`;
+  return d < 0 ? "Birdie" : d === 0 ? "Par" : d === 1 ? "Bogey" : d === 2 ? "Double bogey" : d === 3 ? "Triple bogey" : `+${d}`;
 }
 
 export function shareText(p, path, hints) {
   const strokes = path.length - 1;
   const icon = { "~": "🟦", "+": "🟩", "-": "🟥" };
   const icons = path.slice(1).map((w, i) => icon[editKind(path[i], w)]).join("");
-  return `⛳ Word Golf #${p.number}\n${p.start} → ${p.goal}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
+  const head = p.bunker ? `🏖️ Word Golf Bunker #${p.number}` : `⛳ Word Golf #${p.number}`;
+  return `${head}\n${p.start} → ${p.goal}${p.bunker ? ` · stuck ${p.start[p.lock].toUpperCase()}` : ""}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
 }

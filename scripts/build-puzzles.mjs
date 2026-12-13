@@ -7,11 +7,13 @@ import { WordGraph, dailyPuzzle, EPOCH } from "../src/game.js";
 
 const days = +process.argv[2] || 400;
 const full = new WordGraph(DICTIONARY), friendly = new WordGraph(FRIENDLY);
-const out = {};
+const out = {}, seen = new Set(); // no repeated start/goal pair (either direction)
 const d = new Date(EPOCH + "T00:00:00Z");
 for (let i = 0; i < days; i++, d.setUTCDate(d.getUTCDate() + 1)) {
   const key = d.toISOString().slice(0, 10);
-  const p = dailyPuzzle(key, friendly, COMMON, full);
+  let p = dailyPuzzle(key, friendly, COMMON, full);
+  for (let n = 1; seen.has(p.start + p.goal) || seen.has(p.goal + p.start); n++) p = dailyPuzzle(key + "#" + n, friendly, COMMON, full);
+  seen.add(p.start + p.goal);
   out[key] = [p.start, p.goal, p.par];
 }
 const rows = Object.entries(out).map(([k, v]) => `  ${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n");

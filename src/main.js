@@ -1,6 +1,7 @@
 import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
 import { PUZZLES } from "../data/puzzles.js";
-import { WordGraph, isOneEdit, dateKey, dailyPuzzle, puzzleNumber, checkMove, editKind, shareText, scoreName } from "./game.js";
+import { BUNKERS } from "../data/bunkers.js";
+import { WordGraph, isOneEdit, dateKey, dailyPuzzle, dailyBunker, puzzleNumber, checkMove, checkBunkerMove, editKind, shareText, scoreName } from "./game.js";
 import { calm, EASE, anim, pop, bump, wobble, tick, snap, glide, haptic, confetti, countUp } from "./fx.js";
 
 const $ = id => document.getElementById(id);
@@ -10,17 +11,23 @@ const tile = (ch, cls = "") => el("span", "t " + cls, ch);
 // Validation only needs set membership. The expensive word *graph* is built lazily, and only if today's puzzle isn't pre-computed.
 const DICT = new Set(DICTIONARY);
 const params = new URLSearchParams(location.search);
+// Mode: #bunker / #classic in the URL (the hosted viewer only passes a plain hash) or ?mode=; otherwise the last mode played.
+const asked = location.hash.slice(1) || params.get("mode");   // an explicit click (hash) beats a ?mode= link
+let remembered = null; try { remembered = localStorage.getItem("oea:mode"); } catch {}
+let BUNKER = (asked === "bunker" || asked === "classic" ? asked : remembered) === "bunker";   // Bunker: one tile is stuck and can only be built around. Switchable at runtime (no reload).
+document.body.classList.toggle("bunker", BUNKER);
 const key = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date") : dateKey();
 
 // ---- persistence: lifetime streak/stats only — in-progress games are NOT saved, so every load starts at zero ----
-const STATS = "oea:stats";
+const statsKey = () => (BUNKER ? "oea:stats:bunker" : "oea:stats");   // each mode keeps its own streak
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 let puzzle = null, ready = false;
-let state = { path: [], done: false };
+let state = { path: [], locks: [], done: false };   // locks[i] = index of the stuck tile in path[i] (Bunker only)
 const path = () => state.path;
 const current = () => path().at(-1);
+const lockIdx = () => (BUNKER ? state.locks.at(-1) : []);   // indices the stuck tile could be at in the current word
 
 // ---- draft row ----
 // The last row of the chain is the one being typed. `draft` holds letters, `dEls` the tile elements (kept in step, so tiles keep their
@@ -34,7 +41,7 @@ const KIND_NAME = { "~": "swap", "+": "add", "-": "remove" };
 const box = () => $("draft").lastElementChild;
 
 /** One stroke row. Every row sits on the same 7-column grid, left-aligned, so unchanged letters stay under the row above. */
-function rowEl(prev, w) {
+function rowEl(prev, w, locks = []) {
   const li = document.createElement("li");
   const kind = prev ? editKind(prev, w) : null;
   let at = -1;
@@ -45,7 +52,7 @@ function rowEl(prev, w) {
   const put = t => { t.style.gridColumn = ++col; tiles.append(t); };
   [...w].forEach((c, k) => {
     if (kind === "-" && k === at) put(tile(prev[at], "ghost"));                  // the letter that was removed
-    put(k === at && kind === "~" ? tile(c, "chg sub") : k === at && kind === "+" ? tile(c, "chg add") : tile(c));
+    put(locks.includes(k) && !(kind === "+" && k === at) ? tile(c, "lock") : k === at && kind === "~" ? tile(c, "chg sub") : k === at && kind === "+" ? tile(c, "chg add") : tile(c));
   });
   if (kind === "-" && at >= w.length) put(tile(prev[at], "ghost"));              // removed from the end
   li.append(lab, tiles);
@@ -57,10 +64,10 @@ function status() {
   const cur = current(), w = word();
   if (!w) return { msg: `One edit from <b>${cur}</b>: swap, add or remove a letter` };
   if (w === cur) return { msg: "Tap a letter to <b>swap</b> it, or the gap between letters to <b>add</b> one. ⌫ <b>removes</b>." };
-  const r = checkMove(cur, w, DICT);
+  const r = BUNKER ? checkBunkerMove(cur, lockIdx(), w, DICT) : checkMove(cur, w, DICT);
   if (r.ok) return { ok: true, kind: editKind(cur, w), msg: "", at: firstDiff(cur, w) };
   const one = isOneEdit(cur, w);
-  return { kind: one ? editKind(cur, w) : null, at: one ? firstDiff(cur, w) : -1, msg: r.reason, bad: true };
+  return { kind: one ? editKind(cur, w) : null, at: r.lock ? -1 : one ? firstDiff(cur, w) : -1, msg: r.reason, bad: true };
 }
 function firstDiff(a, b) { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; }
 
@@ -112,7 +119,8 @@ function renderSlot(errMsg) {
     t.classList.toggle("sel", stop === i * 2 + 1);
   });
   li.setAttribute("aria-label", `Your next word: ${word() || "empty"}`);
-  prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()} ✓ press GO` : ""), errMsg ? "err" : st.ok ? "ok" : "");
+  const idle = BUNKER && path().length === 1 && !draft.length ? `Type the next word · keep the sand <b>${cur[lockIdx()[0]].toUpperCase()}</b>` : "";   // shown only until the first guess
+  prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()} ✓ press GO` : idle), errMsg ? "err" : st.ok ? "ok" : idle ? "hint" : "");
   const go = document.querySelector("#kb .go");
   go?.classList.toggle("ready", !!st.ok);
   if (st.ok && !wasOk) { bump(go, 1.12); dEls.forEach((t, i) => bump(t, 1.07, { delay: i * 24 })); }   // "this move is good" cue
@@ -175,21 +183,29 @@ for (const d of document.querySelectorAll("dialog")) {
 const modalOpen = () => !!document.querySelector("dialog[open]");
 $("reopen").addEventListener("click", () => openModal($("result")));
 // ---- help: one rule per slide (swipe, or Back/Next) ----
-const SLIDES = [
+const BASE_SLIDES = [
   ["k-goal", "1 · The goal", "", "", "", "goal"],      // filled with today's real tee/pin words once the puzzle is known
   ["k-sub", "2 · Swap a letter", "farms", "forms", "Change one letter. <b>farms → forms</b>", "sub"],
   ["k-add", "3 · Add a letter", "form", "forms", "Slip one in anywhere. <b>form → forms</b>", "add"],
   ["k-del", "4 · Remove a letter", "forms", "form", "Drop one. Every word must be real — fewest strokes wins.", "del"],
 ];
-let slideN = 0;
-{
+const BUNKER_SLIDE = ["k-bunker", "", "farms", "forms", "One <b>sand tile</b> is stuck in the bunker. It can't be swapped or removed, but you can add letters either side, so it slides along. It ends up in the goal too.", "bunker"];
+let SLIDES = [], slideN = 0;
+function buildSlides() {         // rebuilt whenever the mode changes: Bunker gets an extra slide
+  SLIDES = [...BASE_SLIDES]; if (BUNKER) SLIDES.splice(1, 0, BUNKER_SLIDE);
+  $("slides").replaceChildren(); $("dots").replaceChildren(); slideN = 0;
   for (const [cls, title, from, to, text, kind] of SLIDES) {
-    const sl = el("section", "slide"), h = el("h2", cls, title);
+    const sl = el("section", "slide"), h = el("h2", cls, `${$("slides").children.length + 1} · ${title.replace(/^\d · /, "") || "The bunker 🏖️"}`);
     const a = el("div", "big"), b = el("div", "big");
     if (kind === "goal") {
       const arrow = el("div", "arrow", "↓"), p = el("p", ""); p.id = "goal-text";
       a.id = "goal-tee"; b.id = "goal-pin";
       sl.append(h, a, arrow, b, p); $("slides").append(sl); $("dots").append(el("i", "")); continue;
+    }
+    if (kind === "bunker") {
+      [...from].forEach((c, i) => a.append(tile(c, i === 2 ? "lock" : "")));
+      [...to].forEach((c, i) => b.append(tile(c, i === 2 ? "lock" : i === 1 ? "chg sub" : "")));
+      const p = el("p", ""); p.innerHTML = text; sl.append(h, a, el("div", "arrow", "↓"), b, p); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
     [...from].forEach(c => a.append(tile(c)));
     const at = firstDiff(from, to);
@@ -204,7 +220,7 @@ let slideN = 0;
 function fillGoal(p) {
   $("goal-tee").replaceChildren(...[...p.start].map(c => tile(c)));
   $("goal-pin").replaceChildren(...[...p.goal].map(c => tile(c, "pin")));
-  $("goal-text").innerHTML = `Turn <b>${p.start}</b> into <b>${p.goal}</b> by changing the word <b>one edit at a time</b>. Fewest strokes wins.`;
+  $("goal-text").innerHTML = `Turn <b>${p.start}</b> into <b>${p.goal}</b> by changing the word <b>one edit at a time</b>. Fewest strokes wins.${p.bunker ? ` One letter, <b>${p.start[p.lock]}</b>, is stuck.` : ""}`;
 }
 function goSlide(d, instant) {
   const last = SLIDES.length - 1, was = slideN;
@@ -227,28 +243,35 @@ $("h-prev").addEventListener("click", () => goSlide(-1));
   vp.addEventListener("pointerup", e => { if (x0 != null && Math.abs(e.clientX - x0) > 40) goSlide(e.clientX < x0 ? 1 : -1); x0 = null; });
   vp.addEventListener("pointercancel", () => { x0 = null; });
 }
-$("help-btn").addEventListener("click", () => {      // always opens on slide 1, without a visible slide-back
-  const sl = $("slides"); slideN = 0; sl.style.transition = "none"; goSlide(0, true); void sl.offsetWidth; sl.style.transition = "";
+function openHelp(at = 0) {      // opens on slide `at` (default 1st), without a visible slide-back
+  const sl = $("slides"); slideN = 0; sl.style.transition = "none"; goSlide(at, true); void sl.offsetWidth; sl.style.transition = "";
   openModal($("help"));
-});
+}
+$("help-btn").addEventListener("click", () => openHelp());
+function introBunker() {         // first time in Bunker: show how the bunker tile works
+  let seen = false; try { seen = !!localStorage.getItem("oea:seen-bunker"); localStorage.setItem("oea:seen-bunker", "1"); } catch {}
+  if (!seen) setTimeout(() => { if (BUNKER) openHelp(1); }, 500);
+}
 
 // ---- stats + result ----
 function recordStats() {
-  const s = load(STATS, { played: 0, streak: 0, best: 0, lastDay: null, perfect: 0 });
+  const s = load(statsKey(), { played: 0, streak: 0, best: 0, lastDay: null, perfect: 0 });
   if (s.lastDay === key) return s;
   const prev = new Date(key + "T00:00:00"); prev.setDate(prev.getDate() - 1);
   s.streak = s.lastDay === dateKey(prev) ? s.streak + 1 : 1;
   s.best = Math.max(s.best, s.streak); s.played++; s.lastDay = key;
-  if (path().length - 1 === puzzle.par) s.perfect++;
-  save(STATS, s); return s;
+  s.birdies ??= 0; s.perfect ??= 0;   // older saves lack these
+  const strokes = path().length - 1;
+  if (strokes < puzzle.par) s.birdies++; else if (strokes === puzzle.par) s.perfect++;
+  save(statsKey(), s); return s;
 }
 let finalStats = null, counted = false;
 function fillResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
-  $("r-lbl").textContent = `Hole #${puzzle.number} · ${$("date").textContent}`;
+  $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}`;
   $("r-num").textContent = moves; $("r-par").textContent = `/ par ${puzzle.par}`;
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i >= puzzle.par ? "over" : "")));
-  $("result-title").textContent = over === 0 ? "PAR · in the hole 🎯" : over === 1 ? "BOGEY · so close ⛳" : `${scoreName(moves, puzzle.par).toUpperCase()} · holed out ⛳`;
+  $("result-title").textContent = over < 0 ? "BIRDIE · beat par 🐦" : over === 0 ? "PAR · in the hole 🎯" : over === 1 ? "BOGEY · so close ⛳" : `${scoreName(moves, puzzle.par).toUpperCase()} · holed out ⛳`;
   $("r-sq").replaceChildren(...path().slice(1).map((w, i) => el("i", { "~": "", "+": "p", "-": "m" }[editKind(path()[i], w)])));
   $("share-text").textContent = shareText(puzzle, path(), 0);
   const s = finalStats, b = $("badge");
@@ -298,6 +321,7 @@ function morphInto(row, li) {
 }
 
 function celebrate(row, moves) {
+  const st = state;   // the player may flip modes before the scorecard opens
   const over = moves - puzzle.par, tier = over <= 0 ? "par" : over === 1 ? "bogey" : "rest";
   const ts = [...row.querySelectorAll(".t:not(.ghost)")];
   setTimeout(() => row.classList.add("won"), 200);                      // tiles fade to pine after they've locked in
@@ -314,7 +338,7 @@ function celebrate(row, moves) {
     setTimeout(() => confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, .8), 420);   // a small, muted pop
     haptic([12, 40, 24]);
   } else haptic(14);
-  setTimeout(() => { if (state.done) openModal($("result")); }, tier === "par" ? 1300 : 1000);
+  setTimeout(() => { if (state === st && st.done) openModal($("result")); }, tier === "par" ? 1300 : 1000);
 }
 
 // the keyboard slides away and is replaced by a "show scorecard" bar (no empty gap)
@@ -327,11 +351,12 @@ function retireKeyboard() {
 
 function submit() {
   if (!ready || state.done) return;
-  const r = checkMove(current(), word(), DICT);
+  const r = BUNKER ? checkBunkerMove(current(), lockIdx(), word(), DICT) : checkMove(current(), word(), DICT);
   if (!r.ok) return rejectDraft(r.reason);
   const li = $("draft"), top0 = li.getBoundingClientRect().top, prev = current();
   state.path.push(r.word);
-  const row = rowEl(prev, r.word);
+  if (BUNKER) state.locks.push(r.locks);
+  const row = rowEl(prev, r.word, BUNKER ? r.locks : []);
   li.before(row);
   morphInto(row, li);
   updateHud(true);
@@ -437,33 +462,118 @@ $("share").addEventListener("click", async () => {
   setTimeout(() => b.textContent = "Copy", 1500);
 });
 
-// ---- boot: paint the shell first, then (rarely) compute ----
-function start(p) {
-  puzzle = p; state = { path: [p.start], done: false };
-  $("hud").classList.remove("loading"); fillGoal(p);
-  $("h-tee").textContent = p.start; $("h-pin").textContent = p.goal; $("h-par").textContent = p.par;
-  const ol = $("chain"), first = rowEl(null, p.start), d = el("li", "draft");
-  d.id = "draft"; d.append(el("span", "lab"), el("div", "tiles"));
-  ol.replaceChildren(first, d);
-  updateHud(false); renderSlot(); ready = true;
-  // intro: HUD words drop in, the tee tiles pop one by one, then the draft row fades up
+// ---- boot + mode switching: nothing here reloads the page ----
+const modeName = () => (BUNKER ? "bunker" : "classic");
+const sessions = {};            // each mode keeps its own game while you play the other
+const fresh = p => ({ path: [p.start], locks: [[p.lock]], done: false });
+const puzzleFor = mode => {
+  const hit = (mode === "bunker" ? BUNKERS : PUZZLES)[key];
+  return hit ? { key, number: puzzleNumber(key), start: hit[0], goal: hit[1], par: hit[2], lock: mode === "bunker" ? hit[3] : -1, bunker: mode === "bunker" } : null;
+};
+function computePuzzle(mode) {  // date outside the pre-built tables: ~1s graph search
+  const f = new WordGraph(FRIENDLY), full = new WordGraph(DICTIONARY);
+  return mode === "bunker" ? dailyBunker(key, f, COMMON, full) : { ...dailyPuzzle(key, f, COMMON, full), lock: -1, bunker: false };
+}
+
+/** Put a puzzle + game state on screen (HUD, every played row, the draft, and the keyboard or "show scorecard" bar). */
+function mount(p, st, ses) {
+  puzzle = p; state = st; finalStats = ses?.finalStats ?? null; counted = false;
+  $("hud").classList.remove("loading");
+  $("h-tee").replaceChildren(...[...p.start].map((c, i) => BUNKER && i === p.lock ? el("span", "lk", c) : document.createTextNode(c)));
+  const lockCh = BUNKER ? p.start[p.lock] : null;
+  $("h-pin").replaceChildren(...[...p.goal].map(c => c === lockCh ? el("span", "lk", c) : document.createTextNode(c)));   // the stuck letter, wherever it can land in the goal
+  $("h-par").textContent = p.par;
+  const rows = st.path.map((w, i) => rowEl(i ? st.path[i - 1] : null, w, BUNKER ? st.locks[i] : []));
+  dEls = []; draft = []; stop = 0; wasOk = false; lastPrompt = ""; prompt("");
+  const d = el("li", "draft"); d.id = "draft"; d.append(el("span", "lab"), el("div", "tiles"));
+  $("chain").replaceChildren(...rows, ...(st.done ? [] : [d]));
+  $("pips").replaceChildren(); $("h-strokes").textContent = "";
+  updateHud(false);
+  const dock = $("dock");
+  dock.classList.toggle("done", st.done); $("resbar").hidden = !st.done;
+  if (st.done) { rows.at(-1).classList.add("won"); fillResult(); } else renderSlot();
+  buildSlides(); fillGoal(p);
+  ready = true;
+  return { rows, draft: d };
+}
+
+/** First load: HUD words drop in, the tee tiles pop one by one, then the draft row fades up. */
+function intro({ rows, draft: d }) {
   for (const id of ["h-tee", "h-pin"]) anim($(id), [{ transform: "translateY(-8px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, delay: id === "h-pin" ? 90 : 0 });
+  const first = rows[0];
   pop(first.firstElementChild, { duration: 260 });
   [...first.querySelectorAll(".t")].forEach((t, i) => pop(t, { duration: 300, delay: 90 + i * 45 }));
   anim(d, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 300 });
 }
 
-$("hole").textContent = puzzleNumber(key);
-$("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const hit = PUZZLES[key];
-if (hit) start({ key, number: puzzleNumber(key), start: hit[0], goal: hit[1], par: hit[2] });
-else {
-  // Date outside the pre-built table: show a pulsing skeleton now, do the ~1s graph search after the first paint.
-  $("hud").classList.add("loading"); $("h-tee").textContent = "·····"; $("h-pin").textContent = "····";
+function showSkeleton() {
+  ready = false; $("hud").classList.add("loading"); $("h-tee").textContent = "·····"; $("h-pin").textContent = "····";
   const sk = el("li", ""), tl = el("div", "tiles");
   sk.append(el("span", "lab wait", "•••"), tl); for (let i = 0; i < 5; i++) { const t = tile("", "sk"); t.style.gridColumn = i + 1; tl.append(t); }
-  $("chain").append(sk);
-  requestAnimationFrame(() => setTimeout(() => {
-    start(dailyPuzzle(key, new WordGraph(FRIENDLY), COMMON, new WordGraph(DICTIONARY)));
-  }, 0));
+  $("chain").replaceChildren(sk);
 }
+
+/** Load today's puzzle for `mode`: pre-built (instant) or computed after a paint, behind a skeleton. */
+function loadMode(mode, then) {
+  const ses = sessions[mode];
+  if (ses) return then(ses.puzzle, ses.state, ses);
+  const p = puzzleFor(mode);
+  if (p) return then(p, fresh(p), null);
+  showSkeleton();
+  requestAnimationFrame(() => setTimeout(() => { const q = computePuzzle(mode); then(q, fresh(q), null); }, 0));
+}
+
+// the pill's gold highlight slides (FLIP: jump to the new spot, animate from the old one)
+function placeThumb(animate) {
+  const th = $("m-thumb"), a = $(BUNKER ? "m-bunker" : "m-classic");
+  if (!a.offsetWidth) return;
+  const old = { left: th.offsetLeft, width: th.offsetWidth };
+  th.style.left = a.offsetLeft + "px"; th.style.width = a.offsetWidth + "px";
+  if (animate && old.width) anim(th, [{ transform: `translateX(${old.left - a.offsetLeft}px) scaleX(${old.width / a.offsetWidth})` }, { transform: "none" }], { duration: 320, easing: EASE.out });   // no overshoot
+  for (const [id, mode] of [["m-classic", "classic"], ["m-bunker", "bunker"]]) {
+    const on = (mode === "bunker") === BUNKER; $(id).classList.toggle("on", on);
+    on ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
+  }
+}
+
+let switching = false;
+function switchMode(mode) {
+  if (switching || mode === modeName()) return;
+  switching = true; ready = false;
+  sessions[modeName()] = { puzzle, state, finalStats };
+  closeModal($("result")); closeModal($("help"));
+  const dir = mode === "bunker" ? 1 : -1, parts = [$("hud"), $("chain")];
+  BUNKER = mode === "bunker";
+  document.body.classList.toggle("bunker", BUNKER);                    // header edge colour eases over
+  try { localStorage.setItem("oea:mode", mode); } catch {}
+  try { history.replaceState(null, "", "#" + mode); } catch { try { location.hash = mode; } catch {} }
+  placeThumb(true);
+  // out: the board slides away from the new mode's side …
+  const outs = parts.map(n => anim(n, [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 28}px)`, opacity: 0 }], { duration: 170, easing: "ease-in", fill: "forwards" }));
+  const dockOut = anim($("dock"), [{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: "forwards" });
+  const swap = () => {
+    outs.forEach(a => a?.cancel()); dockOut?.cancel();
+    loadMode(mode, (p, st, ses) => {
+      const m = mount(p, st, ses);
+      // … in: the other mode's board arrives from the other side
+      parts.forEach(n => anim(n, [{ transform: `translateX(${dir * 28}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, easing: EASE.out }));
+      anim($("dock"), [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+      if (!ses) { pop(m.rows[0].firstElementChild, { duration: 260 }); [...m.rows[0].querySelectorAll(".t")].forEach((t, i) => pop(t, { duration: 260, delay: 140 + i * 40 })); }
+      switching = false;
+      if (BUNKER) introBunker();
+    });
+  };
+  outs[0] ? outs[0].finished.then(swap, swap) : swap();
+}
+
+$("hole").textContent = puzzleNumber(key);
+$("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+for (const [id, mode] of [["m-classic", "classic"], ["m-bunker", "bunker"]]) {
+  const a = $(id); a.href = "#" + mode;
+  a.addEventListener("click", e => { e.preventDefault(); switchMode(mode); });
+}
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h === "bunker" || h === "classic") switchMode(h); });   // back button / edited URL
+addEventListener("resize", () => placeThumb(false));
+document.fonts?.ready.then(() => placeThumb(false));
+placeThumb(false);
+loadMode(modeName(), (p, st, ses) => { const m = mount(p, st, ses); intro(m); if (BUNKER) introBunker(); });
