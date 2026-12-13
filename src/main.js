@@ -344,7 +344,7 @@ function fillGoal(p) {
   $("goal-tee").replaceChildren(...[...p.start].map(c => tile(c)));
   $("goal-pin").replaceChildren(...[...p.goal].map(c => tile(c, "pin")));
   const mv = (k, t) => `<li><span class="lab ${KIND[k][0]}">${kindHtml(KIND[k])}</span><span>${t}</span></li>`;
-  $("goal-text").innerHTML = `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> by typing a new word each stroke. Each one is <b>one edit</b> from the last.<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can.${p.bunker ? ` One letter, <b>${p.start[p.lock].toUpperCase()}</b>, is stuck.` : ""}`;
+  $("goal-text").innerHTML = `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> <b>one edit</b> at a time. Type a new word one edit away from the previous each play.<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can.${p.bunker ? ` One letter, <b>${p.start[p.lock].toUpperCase()}</b>, is stuck.` : ""}`;
 }
 function goSlide(d, instant) {
   const last = SLIDES.length - 1, was = slideN;
