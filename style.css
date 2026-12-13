@@ -71,6 +71,7 @@ button:disabled { opacity:.4; cursor:default; }
 .kb button.go.ready { opacity:1; } .kb button.go.ready::before { background:var(--add); }
 @media (max-width:700px), (pointer:coarse) { .kb { display:flex; } }
 @media (min-width:701px) and (pointer:fine) { :root { --t:56px; --labw:6.4rem; } .lab .w { display:inline; } }
+@media (min-width:701px) and (pointer:fine) { .play li.draft { margin-bottom:30px; } }   /* room for the error pill under the draft row */
 @media (min-width:431px) and (max-width:700px) { :root { --labw:5.6rem; } }   /* the words show here but the phone-width pill was too narrow for "~ SWAP" */
 
 /* ===== rows: one shared left-aligned 7-column grid, so unchanged letters line up ===== */
@@ -102,7 +103,9 @@ main > .pin { margin-left:0; margin-right:0; position:sticky; top:0; z-index:5; 
 .play li.draft { min-height:calc(var(--t) * 1.08 + 4px); scroll-margin-bottom:260px; scroll-margin-top:130px; }
 .play li.draft .tiles { min-height:calc(var(--t) * 1.08); }
 .play li.draft .t { border-style:dashed; cursor:pointer; }
-.play li.draft .t.sel { outline:3px solid var(--red); outline-offset:2px; }
+.play li.draft .t.sel { outline:3px solid var(--pine); outline-offset:2px; }   /* selection is pine: red means "rejected" */
+.t.lockbad { animation:lockbad .9s ease-out; }
+@keyframes lockbad { 0%,60% { box-shadow:0 0 0 4px var(--red); } 100% { box-shadow:none; } }
 .play li.draft .lab.wait { color:var(--muted); border-color:var(--muted); box-shadow:none; background:transparent; }
 
 /* ===== HUD: solid paper colour (same as the graph paper, minus the grid) ===== */
@@ -156,6 +159,7 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .rstats b { display:block; font:700 1.3rem var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; } .rstats small { font:600 .55rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 .line { margin:12px 0; padding:8px 0; border-top:2px dashed var(--div); border-bottom:2px dashed var(--div); font-size:.82rem; }
 .line b { font-variant-numeric:tabular-nums; }
+#othermode { width:100%; margin-top:8px; padding:10px 6px; }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .two .gold { padding:10px 6px; } .gold:disabled { opacity:.7; }
 #cardview img { display:block; width:auto; height:auto; max-width:min(100%, 340px); max-height:calc(100dvh - 230px); box-sizing:border-box; min-height:120px; border-radius:10px; margin:0 auto 10px; -webkit-touch-callout:default; user-select:auto; -webkit-user-select:auto; } #cardview .hint { margin:0 0 10px; text-align:center; font:600 .8rem var(--mono); color:var(--muted); }
 #countdown { margin-top:10px; font:600 .7rem var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-variant-numeric:tabular-nums; }

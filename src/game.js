@@ -149,7 +149,10 @@ export function checkBunkerMove(cur, Ls, next, graph) {
   const r = checkMove(cur, next, graph);
   if (!r.ok) return r;
   const locks = [...new Set(Ls.flatMap(L => lockStep(cur, L, r.word)))];
-  if (!locks.length) return { ok: false, lock: true, reason: `The sand tile (${cur[Ls[0]].toUpperCase()}) can't be swapped or removed.` };
+  if (!locks.length) {
+    const ord = n => ["1st", "2nd", "3rd", "4th", "5th", "6th"][n] ?? `${n + 1}th`, ch = cur[Ls[0]].toUpperCase();
+    return { ok: false, lock: true, lockAt: Ls, reason: Ls.length > 1 ? `Keep the sand ${ch}: it can't be swapped or removed.` : `Keep the sand ${ch} (${ord(Ls[0])} letter): it can't be swapped or removed.` };
+  }
   return { ...r, locks };
 }
 
@@ -241,6 +244,7 @@ export function hintPath(from, goal, friendly, full) {
 /** Validate a move (revisiting a word is allowed — it just costs another stroke); returns {ok:true, word} or {ok:false, reason}. */
 export function checkMove(current, next, graph) {
   next = next.trim().toLowerCase();
+  if (!next) return { ok: false, reason: "Type a word first." };
   if (!/^[a-z]+$/.test(next)) return { ok: false, reason: "Letters only." };
   if (next === current) return { ok: false, reason: "That's the same word." };
   if (!isOneEdit(current, next)) return { ok: false, reason: "Change exactly one letter: swap, add, or remove." };

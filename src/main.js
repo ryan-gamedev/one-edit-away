@@ -127,7 +127,19 @@ function prompt(html, cls = "") {            // one persistent pill; it fades/sl
   const p = $("prompt"), was = p.classList.contains("show");
   if (html) { p.innerHTML = `<span>${html}</span>`; if (was) anim(p.firstChild, [{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 160 }); }
   p.className = (html ? "show " : "") + cls;
+  placePrompt();
 }
+// Phones: the pill floats above the keyboard. Desktop has no keyboard dock, so that spot is the bottom of the window, far from the
+// tiles: there it sits just under the draft row instead.
+const wide = matchMedia("(min-width:701px) and (pointer:fine)");
+function placePrompt() {
+  const p = $("prompt"), d = $("draft");
+  if (!wide.matches || !d) { p.style.top = p.style.bottom = ""; return; }
+  const dock = $("dock").getBoundingClientRect(), r = d.getBoundingClientRect();
+  p.style.bottom = "auto"; p.style.top = `${Math.round(r.bottom - dock.top + 6)}px`;
+}
+addEventListener("scroll", () => { if (wide.matches) placePrompt(); }, { passive: true });
+addEventListener("resize", () => placePrompt());
 
 function renderSlot(errMsg) {
   const li = $("draft"); if (!li || state.done) return;
@@ -145,7 +157,7 @@ function renderSlot(errMsg) {
   });
   li.setAttribute("aria-label", `Your next word: ${word() || "empty"}`);
   const idle = BUNKER && path().length === 1 && !draft.length ? `Type the next word · keep the sand <b>${cur[lockIdx()[0]].toUpperCase()}</b>` : "";   // shown only until the first guess
-  prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()} ✓ press GO` : idle), errMsg ? "err" : st.ok ? "ok" : idle ? "hint" : "");
+  prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()} ✓ press Enter` : idle), errMsg ? "err" : st.ok ? "ok" : idle ? "hint" : "");
   const go = document.querySelector("#kb .go");
   go?.classList.toggle("ready", !!st.ok);
   if (st.ok && !wasOk) { bump(go, 1.12); dEls.forEach((t, i) => bump(t, 1.07, { delay: i * 24 })); }   // "this move is good" cue
@@ -155,12 +167,16 @@ function renderSlot(errMsg) {
 function jolt(t) {   // a sharper, smaller shake for a single tile
   anim(t, [{ transform: "translateX(0)" }, { transform: "translateX(-5px) rotate(-4deg)" }, { transform: "translateX(5px) rotate(4deg)" }, { transform: "translateX(-3px)" }, { transform: "translateX(0)" }], { duration: 300, easing: "ease-out", fill: "none" });
 }
-function rejectDraft(msg) {
+function rejectDraft(msg, lockAt) {
   const st = status(), culprit = st.at >= 0 && st.at < dEls.length ? dEls[st.at] : null;
   renderSlot(msg);
   dEls.forEach(t => t.classList.remove("bad")); culprit?.classList.add("bad");   // stays marked until the next keystroke
   dEls.forEach(t => anim(t, [{ backgroundColor: t === culprit ? "var(--flash1)" : "var(--flash2)" }, { backgroundColor: "var(--tile)" }], { duration: 420, fill: "none" }));
   if (culprit) { jolt(culprit); wobble($("draft").firstElementChild); } else wobble($("draft"));   // unknown culprit (not one edit away) → whole row
+  if (BUNKER && lockAt) {   // the stuck tile is in the row above: point at it
+    const rows = [...$("chain").querySelectorAll("li:not(.draft):not(.goal)")], at = rows.at(-1)?.querySelectorAll(".t");
+    for (const i of lockAt) { const t = at?.[i]; if (t) { t.classList.remove("lockbad"); void t.offsetWidth; t.classList.add("lockbad"); jolt(t); setTimeout(() => t.classList.remove("lockbad"), 950); } }
+  }
   haptic([18, 30, 18]);
 }
 
@@ -235,6 +251,7 @@ const dropFocus = () => { if (pointerNav) document.activeElement?.closest?.("but
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", dropFocus);
 document.querySelector(".top").addEventListener("click", () => setTimeout(dropFocus, 0));
 $("reopen").addEventListener("click", () => openModal($("result")));
+$("othermode").addEventListener("click", () => { const m = $("othermode").dataset.mode; closeModal($("result")); switchMode(m); });
 // ---- help: one rule per slide (swipe, or Back/Next) ----
 const BASE_SLIDES = [
   ["k-goal", "1 · The goal", "", "", "", "goal"],      // filled with today's real tee/pin words once the puzzle is known
@@ -406,6 +423,10 @@ function fillResult() {
   if (!b.hidden) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
   fillBest();
   tickCountdown();
+  const other = BUNKER ? "classic" : "bunker", g = load(gameKey(other), null), nm = other === "bunker" ? "Bunker" : "Classic";
+  const otherDone = sessions[other]?.state.done || (g && g.d === key && g.path?.at?.(-1) === g.goal);
+  $("othermode").textContent = otherDone ? `See today's ${nm} result` : other === "bunker" ? "Now try Bunker: one tile is stuck" : "Now try Classic";
+  $("othermode").dataset.mode = other;
 }
 function playStats() {        // numbers roll up the first time the scorecard opens; afterwards they just sit there
   const s = finalStats; if (!s || counted) return; counted = true;
@@ -502,7 +523,7 @@ function retireKeyboard() {
 function submit() {
   if (!ready || state.done) return;
   const r = BUNKER ? checkBunkerMove(current(), lockIdx(), word(), DICT) : checkMove(current(), word(), DICT);
-  if (!r.ok) return rejectDraft(r.reason);
+  if (!r.ok) return rejectDraft(r.reason, r.lockAt);
   const li = $("draft"), goal = $("chain").querySelector(".goal"), top0 = li.getBoundingClientRect().top, goal0 = goal?.getBoundingClientRect().top, prev = current();
   state.path.push(r.word);
   if (BUNKER) state.locks.push(r.locks);
@@ -543,7 +564,7 @@ function press(k) {
   else if (k === "end") stop = draft.length * 2;
   else if (stop & 1) { setTile(stop >> 1, k); stop++; }                  // replace the selected tile
   else if (draft.length < MAXLEN) { insertTile(stop >> 1, k); stop += 2; }
-  else return wobble($("draft"));
+  else { wobble($("draft")); return renderSlot(`${MAXLEN} letters max.`); }
   renderSlot();
   glide(dEls, first);                                                    // neighbours slide into their new columns
 }
@@ -609,6 +630,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") return press("clear");
   const nav = { ArrowLeft: "left", ArrowRight: "right", Delete: "del", Home: "home", End: "end" }[e.key];
   if (nav) { e.preventDefault(); return press(nav); }
+  if (e.key.length === 1 && !/[a-zA-Z]/.test(e.key) && e.key !== " " && ready && !state.done) { wobble($("draft")); return renderSlot("Letters only."); }
   if (/^[a-zA-Z]$/.test(e.key)) { e.target.closest?.("button, summary")?.blur(); const k = e.key.toLowerCase(); flash(k); press(k); }   // typing always plays, even if a button still has focus
 });
 
