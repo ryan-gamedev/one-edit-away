@@ -184,7 +184,7 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .moves .lab { width:100%; justify-self:stretch; }
 /* tutorial: the full example game */
 .slide.slide-demo { display:flex; flex-direction:column; }   /* the slide is as tall as the tallest one, so the board takes the spare height */
-.slide-demo .demo { flex:1; justify-content:space-evenly; }
+.slide-demo .demo { flex:1; display:grid; grid-template-rows:repeat(5, 1fr); gap:0; }   /* five fixed slots filling the box, so rows drop in from the top without anything shifting */
 .demo-ends { margin:8px 0 10px; font-size:.86rem; color:var(--muted); } .demo-ends b { font-size:1rem; color:var(--pine); text-transform:uppercase; letter-spacing:.04em; }
 .demo { --t:30px; --cols:4; --labw:4.6rem; list-style:none; margin:0; padding:12px 8px; display:flex; flex-direction:column; gap:7px; min-height:calc(5 * (var(--t) * 1.08 + 7px) + 17px);
   border:2px solid var(--pine); border-radius:10px; background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px, linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px, var(--card); }
