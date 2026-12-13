@@ -735,8 +735,12 @@ $("share").addEventListener("click", async () => {
 // ---- takebacks: Undo / Restart tray. The score is never touched; a hole with none earns a "clean card", otherwise the card shows a ✎ count. ----
 const snapshot = () => ({ mode: modeName(), path: [...state.path], locks: state.locks.map(l => l), tb: state.tb });
 function remount() {
+  const d0 = $("draft")?.getBoundingClientRect().top, g0 = $("chain").querySelector(".goal")?.getBoundingClientRect().top;   // where the rows below the strokes were
   const m = mount(puzzle, state, null); persist();
-  anim(m.draft, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 220 });
+  // the draft and flag rows glide to their new spots (as they do when a stroke lands), instead of jumping; the strokes above don't move
+  if (d0 != null) anim(m.draft, [{ transform: `translateY(${d0 - m.draft.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, easing: EASE.out });
+  const goal = $("chain").querySelector(".goal");
+  if (goal && g0 != null) anim(goal, [{ transform: `translateY(${g0 - goal.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, delay: 40, easing: EASE.out });
   keepVisible(m.draft);
 }
 function restoreSnap(sn) {
@@ -760,7 +764,7 @@ function toast(html, label, fn) {
   t.replaceChildren(el("span", "")); t.firstChild.innerHTML = html;
   const b = el("button", "", label); b.type = "button"; b.addEventListener("click", fn); t.append(b);
   t.classList.add("show");
-  anim(t, [{ opacity: 0, transform: "translate(-50%,10px)" }, { opacity: 1, transform: "translate(-50%,0)" }], { duration: 200, easing: EASE.out });
+  anim(t, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 });   // fades in place: nothing slides
   clearTimeout(toastT); toastT = setTimeout(hideToast, 6000);
 }
 function syncTray() {
