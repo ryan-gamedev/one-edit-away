@@ -255,8 +255,8 @@ $("othermode").addEventListener("click", () => { const m = $("othermode").datase
 const BASE_SLIDES = [
   ["k-goal", "1 · The goal", "", "", "", "goal"],      // filled with today's real tee/pin words once the puzzle is known
   ["k-sub", "2 · Swap a letter", "golf", "gulf", "Change one letter. <b>golf → gulf</b>", "sub"],
-  ["k-add", "3 · Add a letter", "word", "words", "Slip one in anywhere. <b>word → words</b>", "add"],
-  ["k-del", "4 · Remove a letter", "words", "word", "Drop one. Every word must be real — fewest strokes wins.", "del"],
+  ["k-add", "3 · Add a letter", "word", "world", "Slip one in anywhere. <b>word → world</b>", "add"],
+  ["k-del", "4 · Remove a letter", "world", "word", "Drop one. Every word must be real — fewest strokes wins.", "del"],
 ];
 const BUNKER_SLIDE = ["k-bunker", "", "golf", "gulf", "One <b>sand tile</b> is stuck in the bunker. It can't be swapped or removed, but you can add letters either side, so it slides along. It ends up in the goal too.", "bunker"];
 let SLIDES = [], slideN = 0;
