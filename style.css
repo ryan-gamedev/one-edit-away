@@ -191,8 +191,6 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .demo li.draft .t { border-style:dashed; } .demo .lab.wait { color:var(--muted); border-color:var(--muted); box-shadow:none; background:transparent; font-size:.8rem; letter-spacing:.22em; text-indent:.22em; }
 .demo li.won .t { background:var(--bar); color:var(--on-bar); border-color:var(--bar); box-shadow:3px 3px 0 var(--gold); }
 .demo li.won .t.chg { background:var(--bar); }
-#demo-say { min-height:5.6em; }
-.demo-hint b { color:var(--pine); } .demo-hint { line-height:1.9; margin-top:2px; font:600 .75rem var(--mono); color:var(--muted); } .demo-hint kbd { padding:1px 6px; border:2px solid var(--pine); border-radius:5px; background:var(--card); box-shadow:1px 1px 0 var(--sand); font:inherit; color:var(--pine); }
 
 /* bar that replaces the keyboard after a hole is finished */
 .resbar { padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:2px solid var(--pine); background:var(--tray); }
