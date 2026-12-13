@@ -137,7 +137,12 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .rpips { display:flex; gap:5px; justify-content:center; flex-wrap:wrap; margin:8px 0 10px; }
 .rpips i { width:13px; height:13px; border-radius:50%; background:var(--pine); border:2px solid var(--pine); } .rpips i.over { background:var(--red); border-color:var(--red); }
 .verdict { display:inline-block; margin:6px 0 0; padding:4px 20px; border:2px solid var(--pine); border-radius:999px; background:var(--gold); box-shadow:3px 3px 0 var(--sand); color:var(--on-gold); font:700 1.7rem/1.15 var(--serif); letter-spacing:.02em; }
-.sq { display:flex; gap:3px; justify-content:center; margin-bottom:2px; } .sq i { display:grid; place-items:center; width:20px; height:20px; border-radius:4px; border:2px solid var(--pine); background:var(--gold); color:var(--on-gold); font:700 .8rem/1 var(--mono); } .sq i.p, .sq i.m { color:#fff; } .sq i.p { background:var(--add); } .sq i.m { background:var(--red); }
+.sq { display:flex; gap:3px; justify-content:center; margin-bottom:2px; } .sq i { position:relative; width:20px; height:20px; border-radius:4px; border:2px solid var(--pine); background:var(--gold); color:var(--on-gold); } .sq i.p, .sq i.m { color:#fff; }
+.sq i::before { content:""; position:absolute; inset:0; margin:auto; width:10px; height:10px; background:currentColor; }   /* centered glyph, drawn as a mask so font metrics can't push it off-centre */
+.sq i.s::before { height:6px; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M.8 3.6C2 1 3.4 1 5 3s3 2 4.2-.6' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M.8 3.6C2 1 3.4 1 5 3s3 2 4.2-.6' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat; }
+.sq i.p::before { -webkit-mask:linear-gradient(#000 0 0) center/100% 2px no-repeat, linear-gradient(#000 0 0) center/2px 100% no-repeat; mask:linear-gradient(#000 0 0) center/100% 2px no-repeat, linear-gradient(#000 0 0) center/2px 100% no-repeat; }
+.sq i.m::before { height:2px; }
+.sq i.p { background:var(--add); } .sq i.m { background:var(--red); }
 .best { margin:12px 0 0; }
 #best-path { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:6px 0 0; padding:0; list-style:none; }
 #best-path li { padding:2px 8px; border:2px solid var(--pine); border-radius:7px; background:var(--tile); box-shadow:2px 2px 0 var(--sand); font:700 .85rem var(--mono); letter-spacing:.04em; }

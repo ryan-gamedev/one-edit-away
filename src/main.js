@@ -342,7 +342,7 @@ function fillResult() {
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i >= puzzle.par ? "over" : "")));
   const nm = scoreName(moves, puzzle.par).toUpperCase(), sc = over < 0 ? `−${-over}` : over === 0 ? "±0" : `+${over}`;
   $("result-title").textContent = `${nm} ${sc} ${over < 0 ? "🐦" : over === 0 ? "🎯" : "⛳"}`;
-  $("r-sq").replaceChildren(...path().slice(1).map((w, i) => { const k = editKind(path()[i], w), q = el("i", { "~": "s", "+": "p", "-": "m" }[k], { "~": "~", "+": "+", "-": "−" }[k]); return q; }));   // a glyph in each square: not hue alone
+  $("r-sq").replaceChildren(...path().slice(1).map((w, i) => el("i", { "~": "s", "+": "p", "-": "m" }[editKind(path()[i], w)])));   // the glyph is drawn in CSS (centered shapes, not font metrics)
   $("share-text").textContent = shareText(puzzle, path(), 0);
   const s = finalStats, b = $("badge");
   document.querySelectorAll("#stats [data-s]").forEach(n => { n.textContent = s ? (s.was?.[n.dataset.s] ?? s[n.dataset.s]) : 0; });   // show the old totals first, never a 0 that then jumps
