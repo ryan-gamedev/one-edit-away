@@ -20,6 +20,14 @@ add letters on either side, so it slides along the word and ends up in the goal 
 - The draft is empty like Classic: type the whole next word. On submit the move is checked against every position the tile could be in (an equal letter added beside it leaves two candidates), and the tile stays highlighted in the committed rows.
 - `data/bunkers.js` – pre-computed (`npm run build:bunkers`, 400 days; ~4 min). Later dates compute at runtime.
 
+## Share card
+
+The result dialog's **Share** button draws a 1080×1350 PNG scorecard (`src/card.js`, canvas, no dependencies): the verdict (gold-foil
+birdie, silver par, bronze bogey, slate beyond) over the route as a golf-shot trace, one arc per edit (low bump-and-run = remove, medium = swap,
+high lob = add), a ball per word, the flag at the goal, only the tee and pin words as tiles (Bunker mode marks the stuck tile in sand), stroke pips and the streak.
+**It never draws the words in between**: that would leak the solution, so it shows no more than the emoji recap does.
+It goes through the share sheet where files are supported, otherwise to the clipboard as an image, otherwise it downloads.
+
 ## Scorecard: best path
 
 The win card shows a best route (one, even when several tie). `bestPath` in `src/game.js` searches over the full dictionary, so it is always a

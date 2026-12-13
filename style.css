@@ -156,7 +156,7 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .rstats b { display:block; font:700 1.3rem var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; } .rstats small { font:600 .55rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 .line { margin:12px 0; padding:8px 0; border-top:2px dashed var(--div); border-bottom:2px dashed var(--div); font-size:.82rem; }
 .line b { font-variant-numeric:tabular-nums; }
-.two { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .two .gold { padding:10px 6px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .two .gold { padding:10px 6px; } .gold:disabled { opacity:.7; }
 #countdown { margin-top:10px; font:600 .7rem var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-variant-numeric:tabular-nums; }
 
 /* how-to-play carousel */

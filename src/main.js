@@ -1,6 +1,7 @@
 import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
 import { PUZZLES } from "../data/puzzles.js";
 import { BUNKERS } from "../data/bunkers.js";
+import { renderCard, cardBlob } from "./card.js";
 import { WordGraph, bestPath, isOneEdit, dateKey, dailyPuzzle, dailyBunker, puzzleNumber, checkMove, checkBunkerMove, editKind, shareText, scoreName } from "./game.js";
 import { calm, EASE, anim, pop, bump, wobble, tick, snap, glide, haptic, confetti, countUp } from "./fx.js";
 
@@ -583,10 +584,28 @@ document.addEventListener("keydown", e => {
   if (/^[a-zA-Z]$/.test(e.key)) { e.target.closest?.("button, summary")?.blur(); const k = e.key.toLowerCase(); flash(k); press(k); }   // typing always plays, even if a button still has focus
 });
 
+const flashLabel = (b, msg, was, bad) => { b.textContent = msg; bad ? wobble(b) : bump(b, 1.08); setTimeout(() => b.textContent = was, 1600); };
+// The scorecard image: share sheet where files are supported (phones), else copy the PNG, else download it.
+let cardCache = null;
+async function cardFile() {
+  const id = `${modeName()}:${key}:${path().join(",")}`;
+  if (cardCache?.id !== id) {
+    const host = /^(localhost|127\.|\[)/.test(location.hostname) ? "" : location.host;
+    const cv = await renderCard(puzzle, path(), { date: $("date").textContent, streak: finalStats?.streak ?? 0, scoreName, host });
+    cardCache = { id, file: new File([await cardBlob(cv)], `word-golf-${modeName()}-${puzzle.number}.png`, { type: "image/png" }) };
+  }
+  return cardCache.file;
+}
 $("share").addEventListener("click", async () => {
-  const b = $("share"), t = $("share-text").textContent;
-  try { await navigator.clipboard.writeText(t); b.textContent = "Copied!"; bump(b, 1.08); } catch { b.textContent = "Copy failed"; wobble(b); }
-  setTimeout(() => b.textContent = "Copy", 1500);
+  const b = $("share"), was = "Share";
+  b.disabled = true; b.textContent = "Drawing…";
+  try {
+    const file = await cardFile(), text = $("share-text").textContent;
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); b.textContent = was; }
+    else if (navigator.clipboard?.write && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); flashLabel(b, "Image copied!", was); }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); flashLabel(b, "Saved!", was); }
+  } catch (e) { if (e?.name === "AbortError") b.textContent = was; else flashLabel(b, "Couldn't share", was, true); }   // AbortError: the user closed the share sheet
+  b.disabled = false;
 });
 
 // ---- boot + mode switching: nothing here reloads the page ----

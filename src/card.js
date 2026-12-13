@@ -1,0 +1,218 @@
+// Shareable scorecard image: the route's SHAPE as a golf-shot trace (one arc per edit), drawn on a canvas.
+// Spoiler rule: it shows the tee and pin words and the kind of each edit, exactly what the emoji recap shows, never the words in between.
+// Pure drawing, no DOM except the canvas. Fixed palette so every card looks the same in light or dark mode.
+// Imports are none on purpose: scripts/bundle.mjs concatenates the modules, so it only uses names defined elsewhere.
+
+const CW = 1080, CH = 1350;
+const CREAM = "#f4efe0", INK = "#1f2a1f", SAND = "#d9c27a";
+const KIND = {
+  "~": { color: "#f2cf5b", glyph: "~", lift: 1.0 },     // swap: a medium shot
+  "+": { color: "#6fdc8c", glyph: "+", lift: 1.7 },     // add: a high lob
+  "-": { color: "#ff8f7f", glyph: "−", lift: 0.55 },    // remove: a low bump-and-run
+};
+// Frame / verdict finish by result: gold foil birdie, silver par, bronze bogey, slate otherwise.
+const TIERS = {
+  birdie: { name: "BIRDIE", stops: ["#fff3b0", "#e6bf3c", "#a07d12", "#f3d96a"], foil: true },
+  par:    { name: "PAR",    stops: ["#f7fafb", "#b9c3ca", "#7d8a93", "#e3e9ed"], foil: true },
+  bogey:  { name: "BOGEY",  stops: ["#f0b98a", "#c9854c", "#7e4a22", "#e2a572"], foil: false },
+  worse:  { name: "",       stops: ["#b9c9bd", "#8fa093", "#566b5c", "#a5b6a9"], foil: false },
+};
+const kindOf = (a, b) => (a.length === b.length ? "~" : a.length < b.length ? "+" : "-");
+const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+
+function tierFor(strokes, par) {
+  const d = strokes - par;
+  const t = d < 0 ? TIERS.birdie : d === 0 ? TIERS.par : d === 1 ? TIERS.bogey : { ...TIERS.worse };
+  if (d > 1) t.name = d === 2 ? "DOUBLE BOGEY" : d === 3 ? "TRIPLE BOGEY" : "IN THE ROUGH";
+  return t;
+}
+function foil(c, stops, x0, y0, x1, y1) {
+  const g = c.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
+  return g;
+}
+/** Centered (or left/right) text with manual tracking, since ctx.letterSpacing is not everywhere. */
+function spaced(c, text, x, y, sp, align = "center") {
+  const ws = [...text].map(ch => c.measureText(ch).width);
+  const total = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
+  let cx = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
+  const prev = c.textAlign; c.textAlign = "left";
+  [...text].forEach((ch, i) => { c.fillText(ch, cx, y); cx += ws[i] + sp; });
+  c.textAlign = prev;
+  return total;
+}
+
+function drawBackground(c) {
+  const g = c.createLinearGradient(0, 0, 0, CH);
+  g.addColorStop(0, "#0a1f12"); g.addColorStop(0.55, "#12301d"); g.addColorStop(1, "#1c4a2b");
+  c.fillStyle = g; c.fillRect(0, 0, CW, CH);
+  const v = c.createRadialGradient(CW / 2, CH * 0.45, 260, CW / 2, CH * 0.45, 900);   // vignette
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.45)");
+  c.fillStyle = v; c.fillRect(0, 0, CW, CH);
+}
+
+function drawFrame(c, tier) {
+  c.save();
+  rr(c, 30, 30, CW - 60, CH - 60, 54);
+  c.lineWidth = 12; c.strokeStyle = foil(c, tier.stops, 0, 0, CW, CH); c.stroke();
+  if (tier.foil) {                                             // a diagonal sheen across the frame
+    rr(c, 30, 30, CW - 60, CH - 60, 54); c.lineWidth = 12; c.save(); c.clip();
+    const s = c.createLinearGradient(0, 0, CW, CH);
+    s.addColorStop(0.28, "rgba(255,255,255,0)"); s.addColorStop(0.42, "rgba(255,255,255,.55)"); s.addColorStop(0.56, "rgba(255,255,255,0)");
+    c.strokeStyle = s; c.stroke(); c.restore();
+  }
+  c.restore();
+}
+
+function drawFlag(c, x, y, s = 1) {                            // flagstick planted at (x, y)
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = "rgba(0,0,0,.55)"; c.beginPath(); c.ellipse(0, 0, 26, 8, 0, 0, 7); c.fill();   // cup
+  c.strokeStyle = "#f4efe0"; c.lineWidth = 5; c.lineCap = "round";
+  c.beginPath(); c.moveTo(0, -2); c.lineTo(0, -130); c.stroke();
+  c.fillStyle = "#e5483a"; c.beginPath(); c.moveTo(2, -130); c.lineTo(66, -108); c.lineTo(2, -86); c.closePath(); c.fill();
+  c.restore();
+}
+function drawBall(c, x, y, r, glow) {
+  c.save();
+  c.fillStyle = "rgba(0,0,0,.4)"; c.beginPath(); c.ellipse(x + 3, y + r * 0.8, r * 1.05, r * 0.45, 0, 0, 7); c.fill();
+  if (glow) { c.shadowColor = glow; c.shadowBlur = 22; }
+  const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
+  g.addColorStop(0, "#fff"); g.addColorStop(1, "#d6d2c0");
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.restore();
+}
+
+/** Word as a row of letter tiles, centered on cx, top at y. `lock` marks the stuck bunker tile. */
+function wordTiles(c, word, cx, y, cell, lock, strong) {
+  const gap = Math.max(3, cell * 0.08), w = word.length * cell + (word.length - 1) * gap;
+  c.save();
+  c.font = `700 ${Math.round(cell * 0.72)}px Fredoka, ui-rounded, system-ui, sans-serif`;
+  c.textAlign = "center"; c.textBaseline = "middle";
+  [...word].forEach((ch, k) => {
+    const x = cx - w / 2 + k * (cell + gap), stuck = k === lock;
+    c.fillStyle = "rgba(0,0,0,.35)"; rr(c, x, y + 5, cell, cell, cell * 0.2); c.fill();
+    c.fillStyle = stuck ? SAND : strong ? "#fff7d6" : "#fffdf3"; rr(c, x, y, cell, cell, cell * 0.2); c.fill();
+    c.lineWidth = 3; c.strokeStyle = stuck ? "#8a6d00" : "#1f4a2c"; c.stroke();
+    c.fillStyle = INK; c.fillText(ch, x + cell / 2, y + cell / 2 + cell * 0.04);
+  });
+  c.restore();
+}
+
+function drawRoute(c, path, lock, area) {
+  const n = path.length, kinds = path.slice(1).map((w, i) => kindOf(path[i], w));
+  const padX = 120, step = (CW - 2 * padX) / (n - 1);
+  const X = i => padX + i * step;
+  const base = area.ground;
+  const Y = i => base + Math.sin(i * 1.15 + 0.6) * 20 - (i / (n - 1)) * 36;      // rolling ground, rising a touch to the green
+  const pts = path.map((_, i) => [X(i), Y(i)]);
+
+  // the hill under the route
+  c.save();
+  c.beginPath(); c.moveTo(0, CH); c.lineTo(0, Y(0) + 6);
+  c.lineTo(pts[0][0] - 30, pts[0][1] + 6);
+  for (let i = 0; i < n - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; c.quadraticCurveTo(pts[i][0], pts[i][1] + 6, mx, my + 6); }
+  c.lineTo(pts[n - 1][0] + 40, pts[n - 1][1] + 6); c.lineTo(CW, Y(n - 1) + 6); c.lineTo(CW, CH); c.closePath();
+  const hg = c.createLinearGradient(0, base - 40, 0, area.bottom);
+  hg.addColorStop(0, "#3f9157"); hg.addColorStop(1, "#1a4a2c");
+  c.fillStyle = hg; c.fill();
+  c.lineWidth = 6; c.strokeStyle = "rgba(190,240,170,.55)"; c.stroke();
+  c.restore();
+
+  // arcs, drawn back to front so the later shots sit on top
+  const spacingK = Math.min(1.25, Math.max(0.6, step / 190));
+  const apex = [];
+  const lifts = kinds.map(kd => 290 * KIND[kd].lift * spacingK);
+  const fit = Math.min(1, (base - 62 - area.top) / Math.max(...lifts));               // the highest lob must stay under the header
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], k = KIND[kinds[i]];
+    const top = Math.min(y0, y1) - lifts[i] * fit, cx = (x0 + x1) / 2, cy = 2 * top - (y0 + y1) / 2;  // quad control so the apex is at `top`
+    c.save();
+    c.lineCap = "round"; c.lineWidth = 9; c.strokeStyle = k.color; 
+    c.setLineDash([2, 17]);
+    c.beginPath(); c.moveTo(x0, y0 - 6); c.quadraticCurveTo(cx, cy, x1, y1 - 6); c.stroke();
+    c.restore();
+    apex.push([cx, top, k]);
+  }
+  apex.forEach(([ax, ay, k]) => {                                              // edit-type badge at each apex
+    c.save();
+    c.fillStyle = k.color; c.beginPath(); c.arc(ax, ay, 25, 0, 7); c.fill();
+    c.lineWidth = 4; c.strokeStyle = "#0a1f12"; c.stroke();
+    c.fillStyle = INK; c.font = "700 36px Fredoka, system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(k.glyph, ax, ay + 2); c.restore();
+  });
+
+  // tee peg, balls, flag
+  c.save(); c.fillStyle = "#e9e1c4"; c.beginPath(); c.moveTo(pts[0][0] - 9, pts[0][1] - 4); c.lineTo(pts[0][0] + 9, pts[0][1] - 4); c.lineTo(pts[0][0], pts[0][1] + 22); c.fill(); c.restore();
+  for (let i = 0; i < n - 1; i++) drawBall(c, pts[i][0], pts[i][1] - 12, 13, i === 0 ? "#ffffff" : null);
+  drawFlag(c, pts[n - 1][0], pts[n - 1][1] + 2, 1);
+  drawBall(c, pts[n - 1][0] - 4, pts[n - 1][1] - 10, 13, "#fff3b0");
+
+  // Only the tee and pin words (public, same as the text recap). The words in between are never drawn: that would hand out the route.
+  const ty = Math.max(...pts.map(p => p[1])) + 58, cell = 46;
+  const half = w => (w.length * cell + (w.length - 1) * Math.max(3, cell * 0.08)) / 2;
+  const at = (w, px) => Math.min(CW - 84 - half(w), Math.max(84 + half(w), px));
+  wordTiles(c, path[0], at(path[0], pts[0][0]), ty, cell, lock, false);
+  wordTiles(c, path[n - 1], at(path[n - 1], pts[n - 1][0]), ty, cell, -1, true);
+  return ty + cell;
+}
+
+/**
+ * Draw the scorecard and return the canvas.
+ * puzzle: {number, par, bunker, lock}; path: the words played (only the first and last are ever drawn: the card must not leak the route);
+ * opts: {date, streak, scoreName(strokes, par), host}
+ */
+export async function renderCard(puzzle, path, opts = {}) {
+  try { await document.fonts.load("700 40px Fredoka"); await document.fonts.load("500 40px Fredoka"); } catch {}
+  const cv = document.createElement("canvas"); cv.width = CW; cv.height = CH;
+  const c = cv.getContext("2d");
+  const strokes = path.length - 1, par = puzzle.par;
+  const tier = tierFor(strokes, par);
+  const diff = strokes - par;
+
+  c.save(); rr(c, 34, 34, CW - 68, CH - 68, 50); c.clip();      // nothing may spill past the rounded frame
+  drawBackground(c);
+
+  // header
+  c.textBaseline = "alphabetic";
+  c.fillStyle = CREAM; c.font = "700 50px Fredoka, system-ui, sans-serif";
+  spaced(c, "WORD GOLF", 100, 140, 10, "left");
+  c.font = "500 34px Fredoka, system-ui, sans-serif"; c.fillStyle = "rgba(244,239,224,.75)";
+  spaced(c, `${puzzle.bunker ? "BUNKER" : "HOLE"} #${puzzle.number}${opts.date ? "  ·  " + opts.date.toUpperCase() : ""}`, CW - 100, 138, 3, "right");
+
+  // verdict
+  const label = tier.name;
+  let fs = 190; c.font = `700 ${fs}px Fredoka, system-ui, sans-serif`;
+  while (c.measureText(label).width + label.length * 6 > CW - 220 && fs > 80) { fs -= 6; c.font = `700 ${fs}px Fredoka, system-ui, sans-serif`; }
+  c.save();
+  c.shadowColor = "rgba(0,0,0,.5)"; c.shadowOffsetY = 8; c.shadowBlur = 0;
+  c.fillStyle = foil(c, tier.stops, 200, 230, 880, 230 + fs);
+  spaced(c, label, CW / 2, 215 + fs * 0.78, 6);
+  c.restore();
+  const vy = 215 + fs * 0.78;
+  c.font = "600 46px Fredoka, system-ui, sans-serif"; c.fillStyle = CREAM;
+  const sc = diff < 0 ? `−${-diff}` : diff === 0 ? "±0" : `+${diff}`;
+  spaced(c, `${sc}   ·   ${strokes} STROKES   ·   PAR ${par}`, CW / 2, vy + 78, 3);
+  // route
+  const top = vy + 90;
+  const groundY = top + 430;
+  const endY = drawRoute(c, path, puzzle.bunker ? puzzle.lock : -1, { ground: groundY, top: top + 30, bottom: CH });
+
+  // pips + footer
+  const total = Math.max(par, strokes), pr = 17, pg = 14, pw = total * (pr * 2) + (total - 1) * pg;
+  const py = Math.min(CH - 190, Math.max(endY + 70, 1150));
+  for (let i = 0; i < total; i++) {
+    const x = CW / 2 - pw / 2 + pr + i * (pr * 2 + pg);
+    c.beginPath(); c.arc(x, py, pr, 0, 7);
+    if (i < strokes) { c.fillStyle = i >= par ? "#e5483a" : "#e6bf3c"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#0a1f12"; c.stroke(); }
+    else { c.lineWidth = 3; c.strokeStyle = "rgba(244,239,224,.45)"; c.setLineDash([4, 6]); c.stroke(); c.setLineDash([]); }
+  }
+  c.fillStyle = "rgba(244,239,224,.9)"; c.font = "500 34px Fredoka, system-ui, sans-serif";
+  spaced(c, opts.streak >= 2 ? `${opts.streak}-DAY STREAK` : "CAN YOU BEAT IT?", CW / 2, CH - 118, 4);
+  c.fillStyle = "rgba(244,239,224,.55)"; c.font = "500 28px Fredoka, system-ui, sans-serif";
+  if (opts.host) spaced(c, opts.host.toUpperCase(), CW / 2, CH - 78, 3);
+  c.restore();
+  drawFrame(c, tier);                                           // frame on top of everything
+  return cv;
+}
+
+export const cardBlob = cv => new Promise(res => cv.toBlob(res, "image/png"));
