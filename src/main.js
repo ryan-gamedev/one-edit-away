@@ -294,6 +294,7 @@ function demoShow(n, instant) {                  // put the demo board at n word
   if (done) { ol.lastElementChild.classList.add("won"); if (!instant && !calm.matches) bump(ol.lastElementChild, 1.06); }
   demoN = n;
   navLabels();
+  if (done && !calm.matches) demoTimers.push(setTimeout(() => demoStart(500), 5000));   // finished: wait 5s, then play it again
 }
 function navLabels() {
   const last = slideN === SLIDES.length - 1;
@@ -343,7 +344,7 @@ function fillGoal(p) {
   $("goal-tee").replaceChildren(...[...p.start].map(c => tile(c)));
   $("goal-pin").replaceChildren(...[...p.goal].map(c => tile(c, "pin")));
   const mv = (k, t) => `<li><span class="lab ${KIND[k][0]}">${kindHtml(KIND[k])}</span><span>${t}</span></li>`;
-  $("goal-text").innerHTML = `Turn <b>${p.start}</b> into <b>${p.goal}</b> by typing a new word each stroke. Each one is <b>one edit</b> from the last. Every word must be real.<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Fewest strokes wins.${p.bunker ? ` One letter, <b>${p.start[p.lock]}</b>, is stuck.` : ""}`;
+  $("goal-text").innerHTML = `Turn <b>${p.start}</b> into <b>${p.goal}</b> by typing a new word each stroke. Each one is <b>one edit</b> from the last.<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Fewest strokes wins.${p.bunker ? ` One letter, <b>${p.start[p.lock]}</b>, is stuck.` : ""}`;
 }
 function goSlide(d, instant) {
   const last = SLIDES.length - 1, was = slideN;
