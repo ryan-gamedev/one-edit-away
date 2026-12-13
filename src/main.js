@@ -305,6 +305,7 @@ function helpNext() {
   slideN === SLIDES.length - 1 ? closeModal($("help")) : goSlide(1);
 }
 function helpPrev() { goSlide(-1); }
+const BUNKER_SLIDE = ["k-bunker", "", "golf", "gulf", "One <b>sand tile</b> is stuck in the bunker. It can't be swapped or removed, but you can add letters either side, so it slides along. It ends up in the goal too.", "bunker"];
 let SLIDES = [], slideN = 0;
 function buildSlides() {         // rebuilt whenever the mode changes: Bunker gets an extra slide
   SLIDES = [...BASE_SLIDES]; if (BUNKER) SLIDES.splice(1, 0, BUNKER_SLIDE);
@@ -318,6 +319,7 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
       sl.append(h, a, arrow, b, p); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
     if (kind === "demo") {
+      sl.classList.add("slide-demo");
       const ends = el("div", "demo-ends"); ends.innerHTML = `<b>${DEMO[0]}</b> → <b>${DEMO.at(-1)}</b> · par ${DEMO_PAR}`;
       const ol = el("ol", "demo"); ol.id = "demo-rows";
       sl.append(h, ends, ol); $("slides").append(sl); $("dots").append(el("i", "")); continue;
