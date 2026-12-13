@@ -184,13 +184,3 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 @media (max-width:370px) { .modes a { padding:6px 8px; letter-spacing:.04em; } .top { gap:8px; padding-left:12px; padding-right:12px; } h1 { font-size:1.4rem; } }
 body.bunker .top { border-bottom-color:var(--bunker); }
 #prompt.hint { color:var(--ink); border-color:var(--bunker-edge); }
-
-/* ===== end word pinned above the keyboard (test toggle: 📌 in the header) ===== */
-.endbar { display:grid; grid-template-columns:5.4rem 1fr; align-items:center; padding:8px 16px; background:var(--card); border-top:2px solid var(--pine); text-align:left; }
-@media (min-width:701px) and (pointer:fine) { .endbar { grid-template-columns:6.4rem 1fr; } }
-.endbar[hidden], .dock.done .endbar { display:none; }
-.endbar .lab { background:var(--bar); color:var(--on-bar); border-color:var(--bar); box-shadow:2px 2px 0 var(--gold); }
-.pinbtn { flex:none; background:transparent; font-size:1rem; opacity:.55; width:34px; height:34px; border-color:#ffffff55; }
-.pinbtn[aria-pressed="true"] { background:var(--gold); opacity:1; }
-.top { gap:8px; } @media (max-width:370px) { .pinbtn { width:30px; height:30px; } }
-h1 { white-space:nowrap; } @media (max-width:430px) { h1 { font-size:1.35rem; } .modes a { padding:6px 8px; letter-spacing:.05em; } .top { padding-left:12px; padding-right:12px; } }
