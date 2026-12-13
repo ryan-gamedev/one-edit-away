@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
+import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../data/words.js";
 import { PAR_SLACK, bestPath, scoreName, lockStep, lockedSearch, dailyBunker, checkBunkerMove, isOneEdit, WordGraph, dailyPuzzle, puzzleNumber, checkMove } from "../src/game.js";
 
 const graph = new WordGraph(DICTIONARY);
-const friendly = new WordGraph(FRIENDLY);
+const friendly = new WordGraph(FRIENDLY), known = new WordGraph(KNOWN);
 
 test("isOneEdit", () => {
   assert.ok(isOneEdit("cat", "bat"));
@@ -112,7 +112,7 @@ test("daily bunker puzzles are deterministic, solvable with the stuck tile, par 
 
 test("prebuilt bunker table matches the generator", async () => {
   const { BUNKERS } = await import("../data/bunkers.js");
-  const hit = BUNKERS["2026-12-12"], p = dailyBunker("2026-12-12", friendly, COMMON, graph);
+  const hit = BUNKERS["2026-12-12"], p = dailyBunker("2026-12-12", friendly, COMMON, graph, new Set(), known);
   assert.deepEqual(hit, [p.start, p.goal, p.par, p.lock]);
   assert.equal(Object.keys(BUNKERS).length, 400);
 });

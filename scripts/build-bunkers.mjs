@@ -1,16 +1,19 @@
 // Precomputes daily Bunker puzzles → data/bunkers.js (date -> [start, goal, par, lockIndex]).
 // Usage: node scripts/build-bunkers.mjs [days=400]
 import { writeFileSync } from "node:fs";
-import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
+import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../data/words.js";
+import { BUNKERS } from "../data/bunkers.js";
 import { WordGraph, dailyBunker, EPOCH } from "../src/game.js";
 
-const days = +process.argv[2] || 400;
-const full = new WordGraph(DICTIONARY), friendly = new WordGraph(FRIENDLY);
+// Usage: node scripts/build-bunkers.mjs [days=400] [--keep-through=YYYY-MM-DD]  (dates up to that day keep their current puzzle)
+const days = +process.argv[2] || 400, keep = (process.argv.find(a => a.startsWith("--keep-through=")) || "").slice(15);
+const full = new WordGraph(DICTIONARY), friendly = new WordGraph(FRIENDLY), known = new WordGraph(KNOWN);
 const out = {}, taken = new Set();
 const d = new Date(EPOCH + "T00:00:00Z");
 for (let i = 0; i < days; i++, d.setUTCDate(d.getUTCDate() + 1)) {
   const key = d.toISOString().slice(0, 10);
-  const p = dailyBunker(key, friendly, COMMON, full, taken);
+  if (key <= keep && BUNKERS[key]) { out[key] = BUNKERS[key]; taken.add(out[key][0] + out[key][1]); continue; }
+  const p = dailyBunker(key, friendly, COMMON, full, taken, known);
   taken.add(p.start + p.goal);
   out[key] = [p.start, p.goal, p.par, p.lock];
   if (i % 25 === 0) console.error(i, key, out[key].join(","));

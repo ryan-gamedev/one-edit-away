@@ -76,3 +76,16 @@ export function isPuzzleWord(w) {
   if (NAMES.has(w) && !NAME_OK.has(w)) return false;
   return true;
 }
+
+// Interjections, slang fragments, foreign words and names that the subtitle-frequency list lets into KNOWN (the "recognisable words" tier).
+// They are still accepted as moves; they just never appear on a puzzle's best path or decide a puzzle.
+export const KNOWN_JUNK = new Set(words(`
+  huh ain hmm ooh aah yep shh ugh nah heh gee erm yup woo yay jin han wha tae aha raj bam lex hoo doo cha hah yah umm jai mam duh goa guv
+  tis tai oof ops cuz pow tsk loo bah ere yin goo tao cee hup moo hae sai gon wai ren qin taj moi tux tak cor mak bey rin tat tor gob hun
+  coz sha yeh ich lux hye hap hes suk dah rai moz dae rah oop auf ach zee luv ono nim hos kam tig sos mun hao roo pol hoi yon ish sac bok
+  sou yuk lor lum mor ria vee oye meh nos wiz roc mir oda hep lis pus ake rei mes arf oxy doh ama ans sae faa reb fer jus dei haw fie nae
+  oft pax nom owt yow noo lac ged uns mis als pom gul som sei och lar nas oot nee ani zig gio nie mee evo aga ell tau pap bub cid eta ifs
+  git lam col ide hon fil les oles pol alt
+  whoa mama papa nope gosh heck ouch jeez maya hiya argh whew psst mwah phew pfft hath doth heil kang khan ming shan ling baba jedi raja
+  tung bach babu sora huck ames prem perp cain bhai turk ting frau bein bien mein hast geez coco luna vega
+`));

@@ -92,13 +92,23 @@ export function puzzleNumber(key) {
   return Math.round((t(key) - t(EPOCH)) / 864e5) + 1;
 }
 
+/** True if some shortest start→goal route in `g` (length `d`) contains an add or remove, not only letter swaps. */
+export function hasLengthChange(g, start, goal, d) {
+  const a = g.bfs(start), b = g.bfs(goal);
+  for (const [w, x] of a) {
+    const y = b.get(w); if (!y || x.d + y.d !== d) continue;
+    for (const n of g.neighbors(w)) if (n.length !== w.length && a.get(n)?.d === x.d + 1 && b.get(n)?.d === y.d - 1) return true;
+  }
+  return false;
+}
+
 /**
  * Deterministic daily puzzle: same date => same puzzle for everyone.
  * Start/goal are common words. The reference solution is routed through
  * everyday words (`friendly` graph); `par` is the true minimum over the full
  * dictionary (4-6 edits); `par` is that minimum + PAR_SLACK, so the optimal route scores a birdie.
  */
-export function dailyPuzzle(key, friendly, common, full) {
+export function dailyPuzzle(key, friendly, common, full, known = null) {
   const rng = mulberry32(hashString("one-edit-away:" + key));
   for (let attempt = 0; attempt < 500; attempt++) {
     const start = common[Math.floor(rng() * common.length)];
@@ -108,6 +118,8 @@ export function dailyPuzzle(key, friendly, common, full) {
     const goal = cands[Math.floor(rng() * cands.length)];
     const best = full.bfs(start).get(goal)?.d;
     if (!best || best < 4) continue;
+    if (known && known.bfs(start).get(goal)?.d !== best) continue;   // the shortest route must be walkable with words players recognise
+    if (known && (/s$/.test(start) && /s$/.test(goal) || !hasLengthChange(known, start, goal, best))) continue;   // variety: not two plurals, and a route that adds or removes a letter somewhere
     return { key, number: puzzleNumber(key), start, goal, par: best + PAR_SLACK, solution: friendly.shortestPath(start, goal) };
   }
   throw new Error("no puzzle found for " + key);
@@ -165,11 +177,12 @@ export function lockedSearch(graph, start, L, { goal = null, maxD = 99 } = {}) {
  * The locked route is 3-5 edits over everyday words and verified over the full dictionary; `par` is that + PAR_SLACK.
  * Early attempts insist the bunker actually changes the route (locked distance > unlocked distance).
  */
-export function dailyBunker(key, friendly, common, full, taken = new Set()) {
+export function dailyBunker(key, friendly, common, full, taken = new Set(), known = null) {
   const rng = mulberry32(hashString("one-edit-away:bunker:" + key));
   for (let attempt = 0; attempt < 400; attempt++) {
     const start = common[Math.floor(rng() * common.length)];
     const lock = Math.floor(rng() * start.length);
+    if (known && (lock === 0 || lock === start.length - 1)) continue;   // the stuck tile starts inside the word, so it has room to slide both ways
     const near = lockedSearch(friendly, start, lock, { maxD: 5 }), free = friendly.bfs(start), pick = attempt < 60;
     const cands = common.filter(w => {
       const d = near.get(w);
@@ -179,6 +192,12 @@ export function dailyBunker(key, friendly, common, full, taken = new Set()) {
     const goal = cands[Math.floor(rng() * cands.length)];
     const best = lockedSearch(full, start, lock, { goal })?.d;
     if (!best || best < 3 || best > 5) continue;
+    if (known && lockedSearch(known, start, lock, { goal })?.d !== best) continue;   // as in Classic: a known-words route of minimum length must exist
+    if (known) {                                                                      // variety, as in Classic, plus: the tile ends inside the goal too
+      const kb = bestPath(known, start, goal, new Map([...known.words].map(w => [w, 0])), lock);
+      const edge = kb.locks.at(-1) === 0 || kb.locks.at(-1) === goal.length - 1;
+      if (edge || /s$/.test(start) && /s$/.test(goal) || !kb.path.some((w, i) => i && w.length !== kb.path[i - 1].length)) continue;
+    }
     if (pick && full.bfs(start).get(goal).d >= best) continue;     // confirm over the full dictionary
     return { key, number: puzzleNumber(key), start, goal, lock, par: best + PAR_SLACK, bunker: true };
   }
@@ -194,7 +213,7 @@ export function dailyBunker(key, friendly, common, full, taken = new Set()) {
  */
 export function bestPath(graph, start, goal, rank, lock = -1) {
   const bunker = lock >= 0, sk = (w, l) => w + "|" + l;
-  const cost = w => (rank.has(w) ? 1 + rank.get(w) / 1e5 : 1000);
+  const cost = w => (rank.has(w) ? 1 + rank.get(w) / 1e5 : 1000), SWAP = 0.15;   // a small cost per letter swap: among equal routes, show the one that adds/removes letters
   const root = { w: start, l: lock, d: 0, c: 0, prev: null };
   const seen = new Map([[sk(start, lock), root]]), q = [root];
   let best = null, limit = Infinity;
@@ -202,7 +221,7 @@ export function bestPath(graph, start, goal, rank, lock = -1) {
     const s = q[h];
     if (s.d >= limit) break;
     for (const n of graph.neighbors(s.w)) for (const l of bunker ? lockStep(s.w, s.l, n) : [-1]) {
-      const k = sk(n, l), c = s.c + (n === goal ? 0 : cost(n));
+      const k = sk(n, l), c = s.c + (n === goal ? 0 : cost(n)) + (n.length === s.w.length ? SWAP : 0);
       const old = seen.get(k);
       if (!old) { const o = { w: n, l, d: s.d + 1, c, prev: s }; seen.set(k, o); q.push(o); if (n === goal) { limit = o.d; if (!best || c < best.c) best = o; } }
       else if (old.d === s.d + 1 && c < old.c) { old.c = c; old.prev = s; if (n === goal && (!best || c < best.c)) best = old; }

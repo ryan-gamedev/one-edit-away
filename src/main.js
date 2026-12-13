@@ -1,4 +1,4 @@
-import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
+import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../data/words.js";
 import { PUZZLES } from "../data/puzzles.js";
 import { BUNKERS } from "../data/bunkers.js";
 import { renderCard, cardBlob } from "./card.js";
@@ -343,7 +343,7 @@ function recordStats() {
 }
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
 // so it is built on first win, after the celebration has started, and each puzzle's answer is cached.
-const RANK = new Map(FRIENDLY.map((w, i) => [w, i]));
+const RANK = new Map(KNOWN.map((w, i) => [w, i]));
 let fullGraph = null; const bests = new WeakMap();
 function fillBest() {
   const p = puzzle, ol = $("best-path");
@@ -622,8 +622,8 @@ const puzzleFor = mode => {
   return hit ? { key, number: puzzleNumber(key), start: hit[0], goal: hit[1], par: hit[2], lock: mode === "bunker" ? hit[3] : -1, bunker: mode === "bunker" } : null;
 };
 function computePuzzle(mode) {  // date outside the pre-built tables: ~1s graph search
-  const f = new WordGraph(FRIENDLY), full = new WordGraph(DICTIONARY);
-  return mode === "bunker" ? dailyBunker(key, f, COMMON, full) : { ...dailyPuzzle(key, f, COMMON, full), lock: -1, bunker: false };
+  const f = new WordGraph(FRIENDLY), full = new WordGraph(DICTIONARY), known = new WordGraph(KNOWN);
+  return mode === "bunker" ? dailyBunker(key, f, COMMON, full, new Set(), known) : { ...dailyPuzzle(key, f, COMMON, full, known), lock: -1, bunker: false };
 }
 
 /** The pin: the goal word, planted at the bottom of the chain so the player always sees where the hole is. */

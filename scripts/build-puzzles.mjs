@@ -2,17 +2,20 @@
 // Usage: node scripts/build-puzzles.mjs [days=400]   → data/puzzles.js
 // Output is exactly what dailyPuzzle() returns at runtime (minus `solution`), keyed by date.
 import { writeFileSync } from "node:fs";
-import { DICTIONARY, FRIENDLY, COMMON } from "../data/words.js";
+import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../data/words.js";
+import { PUZZLES } from "../data/puzzles.js";
 import { WordGraph, dailyPuzzle, EPOCH } from "../src/game.js";
 
-const days = +process.argv[2] || 400;
-const full = new WordGraph(DICTIONARY), friendly = new WordGraph(FRIENDLY);
+// Usage: node scripts/build-puzzles.mjs [days=400] [--keep-through=YYYY-MM-DD]  (dates up to that day keep their current puzzle: already played)
+const days = +process.argv[2] || 400, keep = (process.argv.find(a => a.startsWith("--keep-through=")) || "").slice(15);
+const full = new WordGraph(DICTIONARY), friendly = new WordGraph(FRIENDLY), known = new WordGraph(KNOWN);
 const out = {}, seen = new Set(); // no repeated start/goal pair (either direction)
 const d = new Date(EPOCH + "T00:00:00Z");
 for (let i = 0; i < days; i++, d.setUTCDate(d.getUTCDate() + 1)) {
   const key = d.toISOString().slice(0, 10);
-  let p = dailyPuzzle(key, friendly, COMMON, full);
-  for (let n = 1; seen.has(p.start + p.goal) || seen.has(p.goal + p.start); n++) p = dailyPuzzle(key + "#" + n, friendly, COMMON, full);
+  if (key <= keep && PUZZLES[key]) { out[key] = PUZZLES[key]; seen.add(out[key][0] + out[key][1]); continue; }
+  let p = dailyPuzzle(key, friendly, COMMON, full, known);
+  for (let n = 1; seen.has(p.start + p.goal) || seen.has(p.goal + p.start); n++) p = dailyPuzzle(key + "#" + n, friendly, COMMON, full, known);
   seen.add(p.start + p.goal);
   out[key] = [p.start, p.goal, p.par];
 }
