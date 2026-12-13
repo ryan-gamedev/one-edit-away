@@ -254,40 +254,43 @@ $("othermode").addEventListener("click", () => { const m = $("othermode").datase
 // ---- help: one rule per slide (swipe, or Back/Next) ----
 const BASE_SLIDES = [
   ["k-goal", "1 · The goal", "", "", "", "goal"],      // filled with today's real tee/pin words once the puzzle is known
-  ["k-sub", "2 · Swap a letter", "golf", "gulf", "Change one letter. <b>golf → gulf</b>", "sub"],
-  ["k-add", "3 · Add a letter", "word", "world", "Slip one in anywhere. <b>word → world</b>", "add"],
-  ["k-del", "4 · Remove a letter", "world", "word", "Drop one. Every word must be real — fewest strokes wins.", "del"],
-  ["k-demo", "5 · Watch a whole game", "", "", "", "demo"],
+  ["k-demo", "2 · Play a whole game", "", "", "", "demo"],
 ];
-// A complete example game for the last slide: 4 edits (swap, swap, remove, add). The shortest route is 4, so par is 5 and this finishes a stroke under it.
+// One complete example game, played a stroke at a time (Enter / Next move): swap, swap, remove, add. The shortest route is 4, so par is 5 and this beats it by one.
 const DEMO = ["life", "wife", "wine", "win", "twin"], DEMO_PAR = 5;
 const DEMO_SAY = [
-  `You start on <b>life</b>. The goal is <b>twin</b>. Par is <b>${DEMO_PAR}</b> strokes.`,
-  `<b>Swap</b> l for w: <b>wife</b>. Each stroke is one edit, and a real word.`,
-  `<b>Swap</b> f for n: <b>wine</b>.`,
-  `<b>Remove</b> the e: <b>win</b>. Dropping a letter counts as one edit too.`,
-  `<b>Add</b> a t at the front: <b>twin</b>. That's the goal!`,
-  `<b>4 strokes</b> against a par of ${DEMO_PAR}: a <b>birdie</b> 🐦. The fewer strokes, the better.`,
+  `Start on <b>life</b>. Reach <b>twin</b> one edit at a time. Par is <b>${DEMO_PAR}</b> strokes.`,
+  `<b>Swap</b> a letter: l becomes w, so <b>wife</b>. Every word must be a real word.`,
+  `<b>Swap</b> again: f becomes n, so <b>wine</b>.`,
+  `<b>Remove</b> a letter: drop the e, so <b>win</b>.`,
+  `<b>Add</b> a letter: t at the front, so <b>twin</b>. That's the goal! <b>4 strokes</b> against a par of ${DEMO_PAR} is a <b>birdie</b> 🐦. Fewer strokes is better.`,
 ];
-let demoTimers = [];
-const demoStop = () => { demoTimers.forEach(clearTimeout); demoTimers = []; };
-function demoPlay(instant) {      // plays the example game row by row; instant (reduced motion) shows it finished
-  demoStop();
-  const ol = $("demo-rows"), say = $("demo-say"), again = $("demo-again");
-  ol.replaceChildren(); again.hidden = true;
-  const show = n => {            // n = how many words are on the board (1 = just the start)
-    const li = rowEl(n === 1 ? null : DEMO[n - 2], DEMO[n - 1]);
-    ol.append(li); if (!instant) pop(li, { duration: 260, easing: EASE.out });
-    say.innerHTML = DEMO_SAY[n - 1];
-  };
-  const finish = () => { ol.lastElementChild.classList.add("won"); say.innerHTML = DEMO_SAY[5]; again.hidden = false; if (!instant) bump(ol.lastElementChild, 1.06); };
-  if (instant || calm.matches) { for (let n = 1; n <= DEMO.length; n++) show(n); finish(); return; }
-  show(1);
-  for (let n = 2; n <= DEMO.length; n++) demoTimers.push(setTimeout(() => show(n), 1700 * (n - 1)));
-  demoTimers.push(setTimeout(finish, 1700 * DEMO.length));
+let demoN = 1;                                   // words on the demo board (1 = just the start); DEMO.length = finished
+const onDemo = () => SLIDES[slideN]?.[5] === "demo";
+function demoShow(n, instant) {                  // put the demo board at n words
+  const ol = $("demo-rows"), say = $("demo-say");
+  while (ol.children.length > n) ol.lastElementChild.remove();
+  for (let i = ol.children.length + 1; i <= n; i++) {
+    const li = rowEl(i === 1 ? null : DEMO[i - 2], DEMO[i - 1]); ol.append(li);
+    if (!instant && !calm.matches) pop(li, { duration: 260, easing: EASE.out });
+  }
+  for (const li of ol.children) li.classList.remove("won");
+  const done = n === DEMO.length;
+  if (done) { ol.lastElementChild.classList.add("won"); if (!instant && !calm.matches) bump(ol.lastElementChild, 1.06); }
+  demoN = n; say.innerHTML = DEMO_SAY[n - 1];
+  $("demo-hint").style.visibility = done ? "hidden" : "visible";
+  navLabels();
 }
-$("help").addEventListener("close", demoStop);
-const BUNKER_SLIDE = ["k-bunker", "", "golf", "gulf", "One <b>sand tile</b> is stuck in the bunker. It can't be swapped or removed, but you can add letters either side, so it slides along. It ends up in the goal too.", "bunker"];
+function navLabels() {
+  const last = slideN === SLIDES.length - 1;
+  $("h-next").textContent = last && demoN === DEMO.length ? "Let's play" : onDemo() ? "Next move" : "Next";
+  $("h-prev").style.visibility = slideN || (onDemo() && demoN > 1) ? "visible" : "hidden";
+}
+function helpNext() {
+  if (onDemo() && demoN < DEMO.length) return demoShow(demoN + 1);
+  slideN === SLIDES.length - 1 ? closeModal($("help")) : goSlide(1);
+}
+function helpPrev() { onDemo() && demoN > 1 ? demoShow(demoN - 1) : goSlide(-1); }
 let SLIDES = [], slideN = 0;
 function buildSlides() {         // rebuilt whenever the mode changes: Bunker gets an extra slide
   SLIDES = [...BASE_SLIDES]; if (BUNKER) SLIDES.splice(1, 0, BUNKER_SLIDE);
@@ -304,9 +307,8 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
       const ends = el("div", "demo-ends"); ends.innerHTML = `<b>${DEMO[0]}</b> → <b>${DEMO.at(-1)}</b> · par ${DEMO_PAR}`;
       const ol = el("ol", "demo"); ol.id = "demo-rows";
       const p = el("p", ""); p.id = "demo-say"; p.setAttribute("aria-live", "polite");
-      const again = el("button", "demo-again", "↻ Watch again"); again.id = "demo-again"; again.type = "button"; again.hidden = true;
-      again.addEventListener("click", () => demoPlay());
-      sl.append(h, ends, ol, p, again); $("slides").append(sl); $("dots").append(el("i", "")); continue;
+      const hint = el("div", "demo-hint"); hint.id = "demo-hint"; hint.innerHTML = "Press <kbd>Enter</kbd> for the next move";
+      sl.append(h, ends, ol, p, hint); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
     if (kind === "bunker") {
       [...from].forEach((c, i) => a.append(tile(c, i === 2 ? "lock" : "")));
@@ -333,18 +335,22 @@ function goSlide(d, instant) {
   slideN = Math.max(0, Math.min(last, slideN + d));
   $("slides").style.transform = `translateX(${-100 * slideN}%)`;
   [...$("dots").children].forEach((x, i) => x.classList.toggle("on", i === slideN));
-  $("h-next").textContent = slideN === last ? "Let's play" : "Next";
-  $("h-prev").style.visibility = slideN ? "visible" : "hidden";
-  demoStop();
-  if (SLIDES[slideN][5] === "demo") demoTimers.push(setTimeout(() => demoPlay(), instant ? 450 : 350));   // the example game plays once the slide has slid in
+  navLabels();
+  if (onDemo() && (slideN !== was || instant)) demoShow(1, true);   // the demo always starts from the beginning
   if (slideN !== was || instant) {                     // the changed tile pops as its slide arrives
     $("slides").children[slideN].querySelectorAll(".pin").forEach((t, i) => pop(t, { duration: 300, delay: (instant ? 350 : 220) + i * 70 }));   // goal slide: pin letters pop in
     const t = $("slides").children[slideN].querySelector(".chg, .ghost");
     if (t) anim(t, [{ transform: "scale(.4) rotate(-10deg)", opacity: 0 }, { transform: "scale(1.2)", offset: .6 }, { transform: "none", opacity: 1 }], { duration: 420, delay: instant ? 350 : 220, easing: EASE.out });
   }
 }
-$("h-next").addEventListener("click", () => slideN === SLIDES.length - 1 ? closeModal($("help")) : goSlide(1));
-$("h-prev").addEventListener("click", () => goSlide(-1));
+$("h-next").addEventListener("click", helpNext);
+$("h-prev").addEventListener("click", helpPrev);
+$("help").addEventListener("keydown", e => {   // Enter / → play the next step, ← goes back (Enter on Back keeps its native meaning)
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Enter" && e.target !== $("h-prev")) { e.preventDefault(); helpNext(); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); helpNext(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); helpPrev(); }
+});
 { // swipe
   let x0 = null; const vp = document.querySelector("#help .vp");
   vp.addEventListener("pointerdown", e => { x0 = e.clientX; });
