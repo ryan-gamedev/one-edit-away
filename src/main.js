@@ -267,7 +267,22 @@ const DEMO_SAY = [
 ];
 let demoN = 1;                                   // words on the demo board (1 = just the start); DEMO.length = finished
 const onDemo = () => SLIDES[slideN]?.[5] === "demo";
+let demoTimers = [], demoBusy = false;
+function demoCancel() {                          // stop a typing animation and drop its draft row
+  demoTimers.forEach(clearTimeout); demoTimers = []; demoBusy = false;
+  $("demo-rows")?.querySelector("li.draft")?.remove();
+}
+function demoType() {                            // type the next word one letter at a time into a draft row, then commit it as a stroke
+  const n = demoN, w = DEMO[n], ol = $("demo-rows");
+  if (calm.matches) return demoShow(n + 1);
+  demoBusy = true;
+  const li = document.createElement("li"), tiles = el("div", "tiles");
+  li.className = "draft"; li.append(el("span", "lab wait", "•••"), tiles); ol.append(li);
+  [...w].forEach((c, i) => demoTimers.push(setTimeout(() => { const t = tile(c); t.style.gridColumn = i + 1; tiles.append(t); pop(t, { duration: 160 }); }, 350 + i * 260)));
+  demoTimers.push(setTimeout(() => { demoCancel(); demoShow(n + 1); }, 350 + w.length * 260 + 450));   // a beat on the finished word, then it locks in
+}
 function demoShow(n, instant) {                  // put the demo board at n words
+  demoCancel();
   const ol = $("demo-rows"), say = $("demo-say");
   while (ol.children.length > n) ol.lastElementChild.remove();
   for (let i = ol.children.length + 1; i <= n; i++) {
@@ -291,10 +306,10 @@ function navLabels() {
   $("h-prev").style.visibility = slideN || (onDemo() && demoN > 1) ? "visible" : "hidden";
 }
 function helpNext() {
-  if (onDemo() && demoN < DEMO.length) return demoShow(demoN + 1);
+  if (onDemo() && demoN < DEMO.length) return demoBusy ? undefined : demoType();
   slideN === SLIDES.length - 1 ? closeModal($("help")) : goSlide(1);
 }
-function helpPrev() { onDemo() && demoN > 1 ? demoShow(demoN - 1) : goSlide(-1); }
+function helpPrev() { if (onDemo() && demoBusy) return demoCancel(); onDemo() && demoN > 1 ? demoShow(demoN - 1) : goSlide(-1); }
 let SLIDES = [], slideN = 0;
 function buildSlides() {         // rebuilt whenever the mode changes: Bunker gets an extra slide
   SLIDES = [...BASE_SLIDES]; if (BUNKER) SLIDES.splice(1, 0, BUNKER_SLIDE);
@@ -341,6 +356,7 @@ function goSlide(d, instant) {
   $("slides").style.transform = `translateX(${-100 * slideN}%)`;
   [...$("dots").children].forEach((x, i) => x.classList.toggle("on", i === slideN));
   navLabels();
+  if (slideN !== was) demoCancel();
   if (onDemo() && (slideN !== was || instant)) demoShow(1, true);   // the demo always starts from the beginning
   if (slideN !== was || instant) {                     // the changed tile pops as its slide arrives
     $("slides").children[slideN].querySelectorAll(".pin").forEach((t, i) => pop(t, { duration: 300, delay: (instant ? 350 : 220) + i * 70 }));   // goal slide: pin letters pop in
@@ -350,6 +366,7 @@ function goSlide(d, instant) {
 }
 $("h-next").addEventListener("click", helpNext);
 $("h-prev").addEventListener("click", helpPrev);
+$("help").addEventListener("close", demoCancel);
 $("help").addEventListener("keydown", e => {   // Enter / → play the next step, ← goes back (Enter on Back keeps its native meaning)
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === "Enter" && e.target !== $("h-prev")) { e.preventDefault(); helpNext(); }
