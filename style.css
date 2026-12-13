@@ -1,10 +1,10 @@
 @font-face { font-family:"Fredoka"; src:url(fonts/fredoka.woff2) format("woff2"); font-weight:300 700; font-display:swap; }
 /* Word Golf — riso scorecard: cream grid paper, pine green, sand gold, flagstick red. */
 :root {
-  --paper:#f4efe0; --card:#fbf7e8; --ink:#1f2a1f; --muted:#5f5f4c; --pine:#1f4a2c; --pine2:#2c6a3f;
-  --gold:#c9a227; --sand:#d9c27a; --bunker:#d9c27a; --bunker-edge:#8a6d00; --red:#c0392b; --sub:#c9a227; --add:#1f7a40; --del:#c0392b;
-  --bar:#1f4a2c; --bar2:#2c6a3f; --on-bar:#f4efe0; --on-gold:#1f2a1f;   /* solid fills (header, keys, won tiles) vs --pine = lines & text */
-  --tile:#fffdf3; --tray:#ebe4cc; --grid:#1f4a2c14; --edge:#1f4a2c; --ksub:#8a6d00; --flash1:#ee9a8f; --flash2:#f6d3cd; --div:#b59a3a; --ok:#1f7a40; --delfill:#c0392b;
+  --paper:#f4efe0; --card:#fbf7e8; --ink:#1f2a1f; --muted:#5f5f4c; --pine:#1f4a2c;
+  --gold:#c9a227; --swap:#b98e00; --sand:#d9c27a; --bunker:#d9c27a; --bunker-edge:#8a6d00; --red:#c0392b; --add:#1f7a40;
+  --bar:#1f4a2c; --on-bar:#f4efe0; --on-gold:#1f2a1f;   /* solid fills (header, keys, won tiles) vs --pine = lines & text */
+  --tile:#fffdf3; --tray:#ebe4cc; --grid:#1f4a2c14; --edge:#1f4a2c; --flash1:#ee9a8f; --flash2:#f6d3cd; --div:#b59a3a; --ok:#1f7a40; --delfill:#c0392b;
   --serif:"Fredoka",ui-rounded,"Nunito","Varela Round",system-ui,sans-serif; --mono:"Fredoka",ui-rounded,"Nunito",system-ui,sans-serif;
   --cols:6; --labw:3.6rem; --padx:16px;   /* dictionary words are 3–6 letters */
   --t:clamp(30px, calc((100vw - 2 * var(--padx) - 2 * 16px - var(--labw) - (var(--cols) - 1) * 4px) / var(--cols)), 56px);   /* tile size: fills the row width instead of a fixed 7 columns */
@@ -30,13 +30,13 @@ button:disabled { opacity:.4; cursor:default; }
 .lab { display:inline-flex; align-items:center; justify-content:center; width:calc(var(--labw) - .7rem); height:2rem; justify-self:start; padding:4px 9px; border:2px solid var(--pine); border-radius:7px; background:var(--card); box-shadow:2px 2px 0 var(--sand);
   user-select:none; transition:background-color .15s, color .15s, border-color .15s;
   font:700 .68rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--pine); white-space:nowrap; }
-.lab.sub { background:#8f7214; color:#fff; }   /* deeper amber so the white glyph/word reads (4.6:1); same family as the gold tile it labels */ .lab.add { background:var(--add); color:#fff; border-color:#14562c; } .lab.del { background:var(--delfill); color:#fff; border-color:#8e2a20; }
+.lab.sub { background:var(--swap); color:#fff; border-color:#7a5a00; }   /* swap/add/del: one family — solid fill, white glyph, darker edge; chip = tile. --swap is the lightest yellow that still gives white 3:1 (WCAG large-text minimum) */ .lab.add { background:var(--add); color:#fff; border-color:#14562c; } .lab.del { background:var(--delfill); color:#fff; border-color:#8e2a20; }
 .t { width:var(--t); height:calc(var(--t) * 1.08); display:grid; place-items:center; position:relative;
   border:2px solid var(--pine); border-radius:calc(var(--t) * .18); background:var(--tile); box-shadow:3px 3px 0 var(--sand);
   font:700 calc(var(--t) * .56) var(--serif); color:var(--pine); text-transform:uppercase;
   user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
   transition:background-color .16s, color .16s, border-color .16s, box-shadow .25s; }
-.t.chg.sub { background:var(--gold); color:var(--on-gold); border-color:var(--bunker-edge); } .t.chg.add { background:var(--add); color:#fff; border-color:#14562c; }
+.t.chg.sub { background:var(--swap); color:#fff; border-color:#7a5a00; } .t.chg.add { background:var(--add); color:#fff; border-color:#14562c; }
 .t.ghost { background:#c0392b33; border:2px dashed var(--red); color:var(--red); box-shadow:none; text-decoration:line-through; text-decoration-thickness:2px; }
 .play li.won .t:not(.ghost) { transition-duration:.35s; background:var(--bar); color:var(--on-bar); border-color:var(--bar); box-shadow:3px 3px 0 var(--gold); }
 .play li.won .t.chg { background:var(--bar); }
@@ -63,7 +63,7 @@ button:disabled { opacity:.4; cursor:default; }
 .kb button { position:relative; isolation:isolate; flex:0 0 10%; height:var(--kh); padding:0; border:0; background:none; color:var(--on-bar);
   font:700 1.35rem/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; text-transform:uppercase; }
 .kb button::before { content:""; position:absolute; inset:4px 3px 6px; z-index:-1; border-radius:6px; background:var(--bar); box-shadow:0 3px 0 var(--gold); transition:transform .09s cubic-bezier(.34,1.56,.64,1), box-shadow .09s, background .09s; }
-.kb button.down::before, .kb button:active::before { background:var(--bar2); transform:translateY(2px); box-shadow:0 1px 0 var(--gold); }
+.kb button.down::before, .kb button:active::before { background:var(--add); transform:translateY(2px); box-shadow:0 1px 0 var(--gold); }
 .kb button.wide, .kb button.go { flex:0 0 15%; font-size:.78rem; letter-spacing:.06em; }
 .kb button.wide { font-size:1.3rem; }
 .kb button.go::before { background:#4f6f58; }   /* disabled: a desaturated pine, not opacity .5 (label stays 4.9:1) */
@@ -131,7 +131,7 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .gold { padding:10px 18px; border:2px solid var(--pine); border-radius:12px; background:var(--gold); color:var(--on-gold); box-shadow:3px 3px 0 var(--sand); font:700 .9rem var(--mono); transition:transform .1s, box-shadow .1s; }
 .gold.alt { background:var(--card); color:var(--ink); }
 .gold:active { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--sand); }
-.k-sub { color:var(--ksub); } .k-add { color:var(--add); } .k-del { color:var(--del); }
+.k-sub { color:var(--bunker-edge); } .k-add { color:var(--add); } .k-del { color:var(--red); }
 
 /* scorecard */
 .lbl { font:600 .62rem var(--mono); letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
@@ -149,7 +149,7 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .best { margin:12px 0 0; }
 #best-path { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:6px 0 0; padding:0; list-style:none; }
 #best-path li { padding:2px 8px; border:2px solid var(--pine); border-radius:7px; background:var(--tile); box-shadow:2px 2px 0 var(--sand); font:700 .85rem var(--mono); letter-spacing:.04em; }
-#best-path li.sub { border-color:var(--gold); } #best-path li.add { border-color:var(--add); } #best-path li.del { border-color:var(--red); }
+#best-path li.sub { border-color:var(--swap); } #best-path li.add { border-color:var(--add); } #best-path li.del { border-color:var(--red); }
 #best-path li:first-child, #best-path li:last-child:not(:only-child) { background:var(--bar); color:var(--on-bar); border-color:var(--bar); }
 #best-path li.wait { border-style:dashed; box-shadow:none; color:var(--muted); }
 #best-path .lk { background:var(--bunker); color:var(--ink); border-radius:3px; padding:0 2px; box-shadow:inset 0 0 0 1px var(--bunker-edge); }
@@ -255,26 +255,23 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 /* ===== dark mode ===== */
 /* theme: <html data-theme> is set before first paint (inline script in index.html) from the saved choice, else the OS setting */
 :root[data-theme="light"] { color-scheme:light; } :root[data-theme="dark"] { color-scheme:dark; }
-  :root[data-theme="dark"] { --paper:#0d1710; --card:#14221a; --tile:#1d3125; --tray:#0a120c; --ink:#ece6d2; --muted:#a9a995; --pine:#a8d8b0; --pine2:#2c6a3f;
-    --sand:#5c5226; --bunker:#b8a35a; --bunker-edge:#e0c76a; --bar:#143a22; --bar2:#1f5535; --on-bar:#f4efe0; --grid:#ffffff0b; --edge:#000;
-    --flash1:#8a4038; --flash2:#4a2a27; --ksub:#e0c05a; --red:#f07062; --del:#f07062; --add:#1f7a40; --ok:#4fbf7a; --div:#8a7a3a; --delfill:#c8402f; }
+  :root[data-theme="dark"] { --paper:#0e1812; --card:#15231a; --tile:#1c3024; --tray:#0a110c; --ink:#eef0e2; --muted:#9fb0a0; --pine:#cfe3b8;
+    --sand:#050b07; --bunker-edge:#e0c76a; --bar:#1f5535; --gold:#b8932a; --grid:#ffffff0a; --edge:#000;
+    --flash1:#8a4038; --flash2:#4a2a27; --red:#f07062; --ok:#4fbf7a; --div:#8a7a3a; --delfill:#c8402f; }   /* dark = light's tokens, minus the muddy olive: gold/add/del are shared with the light theme, shadows are near-black */
   :root[data-theme="dark"] .t.lock, :root[data-theme="dark"] .play li.won .t.lock { background:repeating-linear-gradient(135deg,#e6d6a0 0 5px,#c8ae5c 5px 10px); color:#1f2a1f; border-color:#8a6d00; }
   :root[data-theme="dark"] .t.chg.add, :root[data-theme="dark"] .lab.add { color:#fff; }
   :root[data-theme="dark"] .t.ghost { background:#e0584a33; }
-  :root[data-theme="dark"] .play li.won .t:not(.ghost) { background:#2c6a3f; border-color:#a8d8b0; color:#f4efe0; }
-  :root[data-theme="dark"] .play li.won .t.chg { background:#2c6a3f; }
-  :root[data-theme="dark"] .t.pin { background:#2c6a3f; color:#f4efe0; border-color:#a8d8b0; }
-  :root[data-theme="dark"] .kb button::before { background:#2a7a4a; }
-  :root[data-theme="dark"] .kb button.down::before, :root[data-theme="dark"] .kb button:active::before { background:#3a9a5e; }
+  :root[data-theme="dark"] .play li.won .t:not(.ghost) { background:var(--bar); border-color:var(--pine); color:#f4efe0; }
+  :root[data-theme="dark"] .t.pin { background:var(--bar); color:#f4efe0; border-color:var(--pine); }
   :root[data-theme="dark"] #hud .lk { color:#1f2a1f; }
-  :root[data-theme="dark"] .kb button.go::before { background:#35503d; }
-  :root[data-theme="dark"] .gold { color:#1f2a1f; border-color:#a8d8b0; }
+  :root[data-theme="dark"] .kb button.go::before { background:#2c4636; }
+  :root[data-theme="dark"] .gold { color:#1f2a1f; border-color:var(--pine); }
   :root[data-theme="dark"] .gold.alt { color:var(--ink); background:var(--card); }
-  :root[data-theme="dark"] dialog { box-shadow:7px 7px 0 #000; border-color:#a8d8b0; }
-  :root[data-theme="dark"] .rpips i { background:#a8d8b0; border-color:#a8d8b0; }
+  :root[data-theme="dark"] dialog { box-shadow:7px 7px 0 #000; border-color:var(--pine); }
+  :root[data-theme="dark"] .rpips i { background:var(--pine); border-color:var(--pine); }
   :root[data-theme="dark"] .rpips i.over { background:var(--red); border-color:var(--red); }
-  :root[data-theme="dark"] .pip.on { background:#a8d8b0; }
-  :root[data-theme="dark"] #best-path li:first-child, :root[data-theme="dark"] #best-path li:last-child:not(:only-child) { background:#2c6a3f; border-color:#a8d8b0; }
+  :root[data-theme="dark"] .pip.on { background:var(--pine); }
+  :root[data-theme="dark"] #best-path li:first-child, :root[data-theme="dark"] #best-path li:last-child:not(:only-child) { background:var(--bar); border-color:var(--pine); }
   :root[data-theme="dark"] .modes .thumb, :root[data-theme="dark"] .help { color:#1f2a1f; }
 
 #theme-btn svg { display:block; } #theme-btn .moon { display:none; } :root[data-theme="dark"] #theme-btn .sun { display:none; } :root[data-theme="dark"] #theme-btn .moon { display:block; }
