@@ -257,7 +257,36 @@ const BASE_SLIDES = [
   ["k-sub", "2 · Swap a letter", "golf", "gulf", "Change one letter. <b>golf → gulf</b>", "sub"],
   ["k-add", "3 · Add a letter", "word", "world", "Slip one in anywhere. <b>word → world</b>", "add"],
   ["k-del", "4 · Remove a letter", "world", "word", "Drop one. Every word must be real — fewest strokes wins.", "del"],
+  ["k-demo", "5 · Watch a whole game", "", "", "", "demo"],
 ];
+// A complete example game for the last slide: 4 edits (swap, swap, remove, add). The shortest route is 4, so par is 5 and this finishes a stroke under it.
+const DEMO = ["life", "wife", "wine", "win", "twin"], DEMO_PAR = 5;
+const DEMO_SAY = [
+  `You start on <b>life</b>. The goal is <b>twin</b>. Par is <b>${DEMO_PAR}</b> strokes.`,
+  `<b>Swap</b> l for w: <b>wife</b>. Each stroke is one edit, and a real word.`,
+  `<b>Swap</b> f for n: <b>wine</b>.`,
+  `<b>Remove</b> the e: <b>win</b>. Dropping a letter counts as one edit too.`,
+  `<b>Add</b> a t at the front: <b>twin</b>. That's the goal!`,
+  `<b>4 strokes</b> against a par of ${DEMO_PAR}: a <b>birdie</b> 🐦. The fewer strokes, the better.`,
+];
+let demoTimers = [];
+const demoStop = () => { demoTimers.forEach(clearTimeout); demoTimers = []; };
+function demoPlay(instant) {      // plays the example game row by row; instant (reduced motion) shows it finished
+  demoStop();
+  const ol = $("demo-rows"), say = $("demo-say"), again = $("demo-again");
+  ol.replaceChildren(); again.hidden = true;
+  const show = n => {            // n = how many words are on the board (1 = just the start)
+    const li = rowEl(n === 1 ? null : DEMO[n - 2], DEMO[n - 1]);
+    ol.append(li); if (!instant) pop(li, { duration: 260, easing: EASE.out });
+    say.innerHTML = DEMO_SAY[n - 1];
+  };
+  const finish = () => { ol.lastElementChild.classList.add("won"); say.innerHTML = DEMO_SAY[5]; again.hidden = false; if (!instant) bump(ol.lastElementChild, 1.06); };
+  if (instant || calm.matches) { for (let n = 1; n <= DEMO.length; n++) show(n); finish(); return; }
+  show(1);
+  for (let n = 2; n <= DEMO.length; n++) demoTimers.push(setTimeout(() => show(n), 1700 * (n - 1)));
+  demoTimers.push(setTimeout(finish, 1700 * DEMO.length));
+}
+$("help").addEventListener("close", demoStop);
 const BUNKER_SLIDE = ["k-bunker", "", "golf", "gulf", "One <b>sand tile</b> is stuck in the bunker. It can't be swapped or removed, but you can add letters either side, so it slides along. It ends up in the goal too.", "bunker"];
 let SLIDES = [], slideN = 0;
 function buildSlides() {         // rebuilt whenever the mode changes: Bunker gets an extra slide
@@ -270,6 +299,14 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
       const arrow = el("div", "arrow", "↓"), p = el("p", ""); p.id = "goal-text";
       a.id = "goal-tee"; b.id = "goal-pin";
       sl.append(h, a, arrow, b, p); $("slides").append(sl); $("dots").append(el("i", "")); continue;
+    }
+    if (kind === "demo") {
+      const ends = el("div", "demo-ends"); ends.innerHTML = `<b>${DEMO[0]}</b> → <b>${DEMO.at(-1)}</b> · par ${DEMO_PAR}`;
+      const ol = el("ol", "demo"); ol.id = "demo-rows";
+      const p = el("p", ""); p.id = "demo-say"; p.setAttribute("aria-live", "polite");
+      const again = el("button", "demo-again", "↻ Watch again"); again.id = "demo-again"; again.type = "button"; again.hidden = true;
+      again.addEventListener("click", () => demoPlay());
+      sl.append(h, ends, ol, p, again); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
     if (kind === "bunker") {
       [...from].forEach((c, i) => a.append(tile(c, i === 2 ? "lock" : "")));
@@ -298,6 +335,8 @@ function goSlide(d, instant) {
   [...$("dots").children].forEach((x, i) => x.classList.toggle("on", i === slideN));
   $("h-next").textContent = slideN === last ? "Let's play" : "Next";
   $("h-prev").style.visibility = slideN ? "visible" : "hidden";
+  demoStop();
+  if (SLIDES[slideN][5] === "demo") demoTimers.push(setTimeout(() => demoPlay(), instant ? 450 : 350));   // the example game plays once the slide has slid in
   if (slideN !== was || instant) {                     // the changed tile pops as its slide arrives
     $("slides").children[slideN].querySelectorAll(".pin").forEach((t, i) => pop(t, { duration: 300, delay: (instant ? 350 : 220) + i * 70 }));   // goal slide: pin letters pop in
     const t = $("slides").children[slideN].querySelector(".chg, .ghost");
