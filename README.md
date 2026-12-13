@@ -20,6 +20,16 @@ add letters on either side, so it slides along the word and ends up in the goal 
 - The draft is empty like Classic: type the whole next word. On submit the move is checked against every position the tile could be in (an equal letter added beside it leaves two candidates), and the tile stays highlighted in the committed rows.
 - `data/bunkers.js` – pre-computed (`npm run build:bunkers`, 400 days; ~4 min). Later dates compute at runtime.
 
+## Takebacks: Undo / Restart
+
+A tray above the keyboard holds **Undo** (last stroke) and **Restart** (back to the tee word), plus a live chip: **✓ Clean** until the first takeback, then **✎ N takebacks**.
+Cmd/Ctrl+Z also undoes. Neither costs anything: the **score stands**, so streaks, stats and par are untouched. What changes is the record: the scorecard says
+`✓ Clean card` or `✎ N takebacks`, the share text carries the same line, and history marks takeback holes with ✎.
+
+- Every takeback shows a toast with its own reversal (**Redo** / **Undo restart**, 6 s), so there is no confirm dialog. Reversing one restores the earlier count.
+- `state.tb` is the takeback count; it is saved with the game (`oea:game:*`, field `tb`) so a reload cannot launder a clean card. Bunker works because the lock list is popped with the path.
+- `takeBack` / `remount` / `restoreSnap` / `syncTray` in `src/main.js`.
+
 ## Share card
 
 The result dialog's **Share** button draws a 1080×1350 PNG scorecard (`src/card.js`, canvas, no dependencies): the verdict (gold-foil
