@@ -738,7 +738,7 @@ function placeThumb(animate) {
   if (!a.offsetWidth) return;
   const old = { left: th.offsetLeft, width: th.offsetWidth };
   th.style.left = a.offsetLeft + "px"; th.style.width = a.offsetWidth + "px";
-  if (animate && old.width) anim(th, [{ transform: `translateX(${old.left - a.offsetLeft}px) scaleX(${old.width / a.offsetWidth})` }, { transform: "none" }], { duration: 320, easing: EASE.out });   // no overshoot
+  if (animate && old.width) anim(th, [{ transform: `translateX(${old.left - a.offsetLeft}px) scaleX(${old.width / a.offsetWidth})` }, { transform: "none" }], { duration: 260, easing: EASE.out });   // no overshoot
   for (const [id, mode] of [["m-classic", "classic"], ["m-bunker", "bunker"]]) {
     const on = (mode === "bunker") === BUNKER; $(id).classList.toggle("on", on);
     on ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
@@ -759,15 +759,13 @@ function switchMode(mode) {
   try { history.replaceState(null, "", "#" + mode); } catch { try { location.hash = mode; } catch {} }
   placeThumb(true);
   // out: the board slides away from the new mode's side …
-  const outs = parts.map(n => anim(n, [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 28}px)`, opacity: 0 }], { duration: 120, easing: "ease-in", fill: "forwards" }));
-  const dockOut = anim($("dock"), [{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" });
+  const outs = parts.map(n => anim(n, [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 16}px)`, opacity: 0 }], { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));   // a gentle nudge; the keyboard stays put
   const swap = () => {
-    outs.forEach(a => a?.cancel()); dockOut?.cancel();
+    outs.forEach(a => a?.cancel());
     loadMode(mode, (p, st, ses) => {
       const m = mount(p, st, ses);
       // … in: the other mode's board arrives from the other side
-      parts.forEach(n => anim(n, [{ transform: `translateX(${dir * 28}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: EASE.out }));
-      anim($("dock"), [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+      parts.forEach(n => anim(n, [{ transform: `translateX(${dir * 16}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: EASE.out }));
       if (!ses) { pop(m.rows[0].firstElementChild, { duration: 260 }); [...m.rows[0].querySelectorAll(".t")].forEach((t, i) => pop(t, { duration: 260, delay: 140 + i * 40 })); }
       switching = false;
       if (BUNKER) introBunker();
