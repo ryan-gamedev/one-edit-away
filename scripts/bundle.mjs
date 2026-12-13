@@ -4,6 +4,11 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const r = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const strip = s => s.replace(/^import .*?;\s*$/gms, "").replace(/^export (const|function|class|async function) /gm, "$1 ");
 const js = [r("data/words.js"), r("data/puzzles.js"), r("data/bunkers.js"), r("src/game.js"), r("src/fx.js"), r("src/card.js"), r("src/main.js")].map(strip).join("\n");
+// The modules are concatenated into one scope: a top-level name declared twice is a SyntaxError that blanks the page.
+const seen = new Map();
+for (const m of js.matchAll(/^(?:async\s+)?(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm)) seen.set(m[1], (seen.get(m[1]) ?? 0) + 1);
+const dupes = [...seen].filter(([, n]) => n > 1).map(([k]) => k);
+if (dupes.length) { console.error("bundle: top-level names declared more than once:", dupes.join(", ")); process.exit(1); }
 const font = readFileSync(new URL("../fonts/fredoka.woff2", import.meta.url)).toString("base64");
 const css = r("style.css").replace("url(fonts/fredoka.woff2)", () => `url(data:font/woff2;base64,${font})`);
 let html = r("index.html")

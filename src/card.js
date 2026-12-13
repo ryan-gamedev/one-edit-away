@@ -5,7 +5,7 @@
 
 const CW = 1080, CH = 1350;
 const CREAM = "#f4efe0", INK = "#1f2a1f", SAND = "#d9c27a";
-const KIND = {
+const EDIT_STYLE = {
   "~": { color: "#f2cf5b", glyph: "~", lift: 1.0 },     // swap: a medium shot
   "+": { color: "#6fdc8c", glyph: "+", lift: 1.7 },     // add: a high lob
   "-": { color: "#ff8f7f", glyph: "−", lift: 0.55 },    // remove: a low bump-and-run
@@ -121,10 +121,10 @@ function drawRoute(c, path, lock, area) {
   // arcs, drawn back to front so the later shots sit on top
   const spacingK = Math.min(1.25, Math.max(0.6, step / 190));
   const apex = [];
-  const lifts = kinds.map(kd => 290 * KIND[kd].lift * spacingK);
+  const lifts = kinds.map(kd => 290 * EDIT_STYLE[kd].lift * spacingK);
   const fit = Math.min(1, (base - 62 - area.top) / Math.max(...lifts));               // the highest lob must stay under the header
   for (let i = 0; i < n - 1; i++) {
-    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], k = KIND[kinds[i]];
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], k = EDIT_STYLE[kinds[i]];
     const top = Math.min(y0, y1) - lifts[i] * fit, cx = (x0 + x1) / 2, cy = 2 * top - (y0 + y1) / 2;  // quad control so the apex is at `top`
     c.save();
     c.lineCap = "round"; c.lineWidth = 9; c.strokeStyle = k.color; 

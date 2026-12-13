@@ -371,8 +371,7 @@ function fillResult() {
   $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}`;
   $("r-num").textContent = moves; $("r-par").textContent = `strokes · par ${puzzle.par}`;
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i >= puzzle.par ? "over" : "")));
-  const nm = scoreName(moves, puzzle.par).toUpperCase(), sc = over < 0 ? `−${-over}` : over === 0 ? "±0" : `+${over}`;
-  $("result-title").textContent = `${nm} ${sc} ${over < 0 ? "🐦" : over === 0 ? "🎯" : "⛳"}`;
+  $("result-title").textContent = (over > 3 ? "In the rough" : scoreName(moves, puzzle.par)).toUpperCase();   // same names as the share card
   $("r-sq").replaceChildren(...path().slice(1).map((w, i) => el("i", { "~": "s", "+": "p", "-": "m" }[editKind(path()[i], w)])));   // the glyph is drawn in CSS (centered shapes, not font metrics)
   $("share-text").textContent = shareText(puzzle, path(), 0);
   const s = finalStats, b = $("badge");
@@ -586,7 +585,8 @@ document.addEventListener("keydown", e => {
 
 const flashLabel = (b, msg, was, bad) => { b.textContent = msg; bad ? wobble(b) : bump(b, 1.08); setTimeout(() => b.textContent = was, 1600); };
 // The scorecard image: share sheet where files are supported (phones), else copy the PNG, else download it.
-let cardCache = null;
+let cardCache = null, cardUrl = null;
+function showCard(file, copied) { $("card-note").textContent = copied ? "✓ Copied to your clipboard. Paste it anywhere." : "Press and hold the card (or right-click it) to save or copy it."; if (cardUrl) URL.revokeObjectURL(cardUrl); cardUrl = URL.createObjectURL(file); $("card-img").src = cardUrl; openModal($("cardview")); }
 async function cardFile() {
   const id = `${modeName()}:${key}:${path().join(",")}`;
   if (cardCache?.id !== id) {
@@ -602,9 +602,13 @@ $("share").addEventListener("click", async () => {
   try {
     const file = await cardFile(), text = $("share-text").textContent;
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); b.textContent = was; }
-    else if (navigator.clipboard?.write && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); flashLabel(b, "Image copied!", was); }
-    else { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); flashLabel(b, "Saved!", was); }
-  } catch (e) { if (e?.name === "AbortError") b.textContent = was; else flashLabel(b, "Couldn't share", was, true); }   // AbortError: the user closed the share sheet
+    else if (navigator.clipboard?.write && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); b.textContent = was; showCard(file, true); }
+    else showCard(file);
+  } catch (e) {
+    if (e?.name === "AbortError") b.textContent = was;                // the user closed the share sheet
+    else if (e?.name === "NotAllowedError" || e?.name === "SecurityError") { b.textContent = was; showCard(await cardFile()); }   // embedded/sandboxed: no share or clipboard, so show the image to save by hand
+    else flashLabel(b, "Couldn't share", was, true);
+  }
   b.disabled = false;
 });
 
