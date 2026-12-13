@@ -274,12 +274,19 @@ function demoCancel() {                          // stop a typing animation and 
 }
 function demoType() {                            // type the next word one letter at a time into a draft row, then commit it as a stroke
   const n = demoN, w = DEMO[n], ol = $("demo-rows");
-  if (calm.matches) return demoShow(n + 1);
   demoBusy = true;
   const li = document.createElement("li"), tiles = el("div", "tiles");
   li.className = "draft"; li.append(el("span", "lab wait", "•••"), tiles); ol.append(li);
   [...w].forEach((c, i) => demoTimers.push(setTimeout(() => { const t = tile(c); t.style.gridColumn = i + 1; tiles.append(t); pop(t, { duration: 160 }); }, 350 + i * 260)));
-  demoTimers.push(setTimeout(() => { demoCancel(); demoShow(n + 1); }, 350 + w.length * 260 + 450));   // a beat on the finished word, then it locks in
+  demoTimers.push(setTimeout(() => {              // a beat on the finished word, then it locks in; the next stroke follows by itself
+    demoShow(n + 1);
+    if (n + 1 < DEMO.length) demoTimers.push(setTimeout(demoType, 1100));
+  }, 350 + w.length * 260 + 450));
+}
+function demoStart(delay) {                      // the demo plays itself from the first word (reduced motion: shown finished)
+  demoShow(1, true);
+  if (calm.matches) return demoShow(DEMO.length, true);
+  demoTimers.push(setTimeout(demoType, delay));
 }
 function demoShow(n, instant) {                  // put the demo board at n words
   demoCancel();
@@ -296,20 +303,20 @@ function demoShow(n, instant) {                  // put the demo board at n word
   $("demo-hint").style.visibility = done ? "hidden" : "visible";
   if (!done) {                                   // preview of the stroke Enter will play
     const a = DEMO[n - 1], w = DEMO[n], at = firstDiff(a, w), k = editKind(a, w);
-    $("demo-hint").innerHTML = `<kbd>Enter</kbd> we type <b>${w}</b> to ` + (k === "~" ? `change <b>${a[at]}</b> into <b>${w[at]}</b>` : k === "+" ? `add <b>${w[at]}</b>` : `remove <b>${a[at]}</b>`);
+    $("demo-hint").innerHTML = `We type <b>${w}</b> to ` + (k === "~" ? `change <b>${a[at]}</b> into <b>${w[at]}</b>` : k === "+" ? `add <b>${w[at]}</b>` : `remove <b>${a[at]}</b>`);
   }
   navLabels();
 }
 function navLabels() {
   const last = slideN === SLIDES.length - 1;
-  $("h-next").textContent = last && demoN === DEMO.length ? "Let's play" : onDemo() ? "Enter" : "Next";
-  $("h-prev").style.visibility = slideN || (onDemo() && demoN > 1) ? "visible" : "hidden";
+  $("h-next").textContent = last && demoN === DEMO.length ? "Let's play" : onDemo() ? "Skip" : "Next";
+  $("h-prev").style.visibility = slideN ? "visible" : "hidden";
 }
 function helpNext() {
-  if (onDemo() && demoN < DEMO.length) return demoBusy ? undefined : demoType();
+  if (onDemo() && demoN < DEMO.length) return demoShow(DEMO.length);   // Next/Enter while it plays: skip to the finished game
   slideN === SLIDES.length - 1 ? closeModal($("help")) : goSlide(1);
 }
-function helpPrev() { if (onDemo() && demoBusy) return demoCancel(); onDemo() && demoN > 1 ? demoShow(demoN - 1) : goSlide(-1); }
+function helpPrev() { goSlide(-1); }
 let SLIDES = [], slideN = 0;
 function buildSlides() {         // rebuilt whenever the mode changes: Bunker gets an extra slide
   SLIDES = [...BASE_SLIDES]; if (BUNKER) SLIDES.splice(1, 0, BUNKER_SLIDE);
@@ -357,7 +364,7 @@ function goSlide(d, instant) {
   [...$("dots").children].forEach((x, i) => x.classList.toggle("on", i === slideN));
   navLabels();
   if (slideN !== was) demoCancel();
-  if (onDemo() && (slideN !== was || instant)) demoShow(1, true);   // the demo always starts from the beginning
+  if (onDemo() && (slideN !== was || instant)) demoStart(instant ? 900 : 700);   // plays once the slide has slid in   // the demo always starts from the beginning
   if (slideN !== was || instant) {                     // the changed tile pops as its slide arrives
     $("slides").children[slideN].querySelectorAll(".pin").forEach((t, i) => pop(t, { duration: 300, delay: (instant ? 350 : 220) + i * 70 }));   // goal slide: pin letters pop in
     const t = $("slides").children[slideN].querySelector(".chg, .ghost");
