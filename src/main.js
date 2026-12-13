@@ -279,7 +279,7 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
     [...from].forEach(c => a.append(tile(c)));
     const at = firstDiff(from, to);
     [...to].forEach((c, i) => b.append(tile(c, i === at && kind !== "del" ? "chg " + kind : "")));
-    if (kind === "del") b.append(tile(from[at], "ghost"));
+    if (kind === "del") b.insertBefore(tile(from[at], "ghost"), b.children[at] ?? null);   // the removed letter fades where it stood
     const p = el("p", ""); p.innerHTML = text;
     sl.append(h, a, el("div", "arrow", "↓"), b, p);
     $("slides").append(sl);
