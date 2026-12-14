@@ -7,7 +7,7 @@
 //
 //   haptics.register(HAPTIC.REJECT, [30, 40, 30]);   // a navigator.vibrate pattern: ms on, ms off, ms on …
 //
-// Works wherever navigator.vibrate does (Android browsers); everywhere else it quietly does nothing.
+// Works through navigator.vibrate (Android browsers) and, best-effort, through the hidden-switch trick on iOS Safari 17.4+; everywhere else it quietly does nothing.
 
 export const HAPTIC = Object.freeze({
   TICK: "tick",                       // a letter key
@@ -19,7 +19,25 @@ export const HAPTIC = Object.freeze({
 });
 
 export const haptics = (() => {
-  let on = true;
+  let on = true, ios = null;
+  // iPhone and iPad Safari have no navigator.vibrate. Since iOS 17.4 a toggled <input type="checkbox" switch> ticks the Taptic Engine,
+  // so on touch devices without vibrate we click a hidden one: one tick per "on" segment of the pattern. Best-effort: it only fires
+  // inside the tap that caused it, and each tick is the system's own, so the pattern's lengths are ignored.
+  const tickIOS = () => {
+    if (!ios) {
+      ios = document.createElement("label"); ios.setAttribute("aria-hidden", "true");
+      ios.style.cssText = "position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+      const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1;
+      ios.append(i); document.body.append(ios);
+    }
+    ios.click();
+  };
+  const buzz = p => {
+    if (typeof navigator === "undefined") return;
+    if (navigator.vibrate) return navigator.vibrate(p);
+    if (typeof document === "undefined" || !(navigator.maxTouchPoints > 0)) return;
+    let t = 0; [].concat(p).forEach((ms, i) => { if (i % 2 === 0) { t ? setTimeout(tickIOS, t) : tickIOS(); } t += ms; });
+  };
   const patterns = new Map([
     [HAPTIC.TICK, 5],
     [HAPTIC.LIGHT, 8],
@@ -32,7 +50,7 @@ export const haptics = (() => {
     play(name) {
       const p = patterns.get(name);
       if (!on || p == null) return;
-      try { (typeof p === "function" ? p() : navigator.vibrate?.(p)); } catch {}
+      try { typeof p === "function" ? p() : buzz(p); } catch {}
     },
     /** Replace (or add) a haptic: a vibrate pattern (number or array), or a function that does its own thing. */
     register(name, pattern) { patterns.set(name, pattern); },
