@@ -138,7 +138,7 @@ table.t{border-collapse:separate;border-spacing:0;border:2px solid var(--pine);b
 const T=(w,c="")=>`<div class="tl ${c}">${[...w].map(x=>`<i>${x}</i>`).join("")}</div>`;
 const R=(lab,w,c="")=>`<div class="rw"><span class="lab">${lab}</span>${T(w,c)}</div>`;
 const KB=()=>`<div class="kb"><div>${"<u></u>".repeat(10)}</div><div>${"<u></u>".repeat(9)}</div><div>${"<u></u>".repeat(8)}</div></div>`;
-const HEAD=(o={})=>`<div class="hd ${o.cal?"cal":""}"><div class="tt"><b>Word Golf</b><i>#${o.n||3} · DEC ${o.d||14}</i></div><div class="pill"><span class="on">CLASSIC</span><span>🏖 BUNKER</span></div><span class="rb">?</span>${o.cal?`<span class="rb hl">▦</span>`:""}<span class="rb ${o.hist?"hl":""}">▮</span><span class="rb">⚙</span></div>`;
+const HEAD=(o={})=>`<div class="hd ${o.cal?"cal":""}"><div class="tt"><b>Word Golf</b><i>#${o.n||3} · DEC ${o.d||14}</i></div><div class="pill"><span class="on">CLASSIC</span><span>🏖 BUNKER</span></div><span class="rb">?</span>${o.cal?`<span class="rb hl">▦</span>`:""}<span class="rb ${o.hist?"hl":""}">${o.swap?"▦":"▮"}</span><span class="rb">⚙</span></div>`;
 const HUD=(o={})=>`<div class="hud"><span class="ends">${o.tee||"FORUM"} → ${o.pin||"TIRED"}</span><span class="st"><span class="pips">${"<i></i>".repeat(5)}</span>${o.beat?`<span class="beat">beat ${o.beat}</span>`:""}<span><b>${o.s??0}</b><small>strokes</small></span><span><small>par</small><b>${o.par||6}</b></span></span></div>`;
 const BOARD=(rows)=>`<div class="board">${rows}</div>`;
 const TRAY=(chip)=>`<div class="tray"><span style="border:0;background:none">${chip}</span><span>↶ UNDO</span><span>↺ RESTART</span></div>`;
@@ -186,10 +186,11 @@ finish in 6
 {g:"Finding & leaving the archive",id:"P4",sev:"major",eff:"small",rec:1,title:"The archive is hard to find",
  prob:"It's only a small button at the bottom of the history dialog, behind an unlabeled bar-chart icon.",
  fix:"Pick how to surface it.",
- opts:[["A","Rename + lead with it","Dialog becomes “History &amp; archive”; the Archive card moves to the top with a count of days. No new header icon."],["B","Add a calendar icon to the header","A fourth round button opens the archive directly. Header is already tight at 320 px (buttons shrink to 28 px)."],["C","Both","Calendar icon in the header and the card at the top of history."]],
+ opts:[["A","Rename + lead with it","Dialog becomes “History &amp; archive”; the Archive card moves to the top with a count of days. No new header icon."],["B","Add a calendar icon to the header","A fourth round button opens the archive directly. Header is already tight at 320 px (buttons shrink to 28 px)."],["C","Both","Calendar icon in the header and the card at the top of history."],["D","Swap the history icon for a calendar","No fourth button: the bar-chart becomes a calendar, which also says “past days”. It opens one dialog, “Past results &amp; archive”, with your stats and recent results plus the archive list right there."]],
  rows:[{b:{t:"Before",html:live({h:{hist:1},over:OVER(histDlg({bottom:`<span class="gold" style="margin:8px 0 2px">Archive · play past puzzles</span>`})),dock:KB()})},
   a:[{t:"After A",html:live({h:{hist:1},over:OVER(histDlg({title:"History &amp; archive",top:`<span class="gold tall" style="margin:6px 0">▦ Archive · play 2 past puzzles</span>`})),dock:KB()})},
-     {t:"After B",html:live({h:{cal:1},dock:KB(),rows:R("START","SLOT")+R("","")})}]}]},
+     {t:"After B",html:live({h:{cal:1},dock:KB(),rows:R("START","SLOT")+R("","")})},
+     {t:"After D",html:live({h:{hist:1,swap:1},over:OVER(histDlg({title:"Past results &amp; archive",top:`<span class="gold tall" style="margin:6px 0">Play a past puzzle ›</span>`})),dock:KB()})}]}]},
 {g:"Finding & leaving the archive",id:"P5",sev:"major",eff:"small",rec:1,title:"Archive banner: clearer, bigger tap target, doesn't wrap at 320 px",
  prob:"“Back to today” is a 74×14 px link at 10.9 px type. At 320 px the banner wraps to two lines and pushes the board down. It also never says that leaving the round restarts it.",
  fix:"<b>Fix:</b> two-line banner by design: <i>Archive round / Not saved · leaving restarts it</i>, with a 44 px-tall “Today ›” button. The link's <code>href</code> follows the current mode (Classic/Bunker).",
