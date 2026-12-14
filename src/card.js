@@ -82,21 +82,21 @@ function drawBall(c, x, y, r, glow) {
   c.restore();
 }
 
-/** A pip: a little golf ball (shaded white, dimpled) ringed in the edit's colour, so the kind still reads without a glyph. */
+/** A pip: a little golf ball in the edit's colour (shaded, dimpled), so the kind still reads without a glyph. */
+const shade = (hex, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
 function drawPip(c, x, y, r, color) {
   c.save();
   const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
-  g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#d9d5c3");
+  g.addColorStop(0, "#ffffff"); g.addColorStop(.35, color); g.addColorStop(1, shade(color, .78));   // a soft highlight, then the colour, darkening to the edge
   c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = g; c.fill();
   c.clip();   // dimples stay inside the ball
-  c.fillStyle = "rgba(60,70,55,.22)";
+  c.fillStyle = "rgba(20,30,20,.2)";
   const d = r * 0.1, step = r * 0.42;
   for (let row = -2; row <= 2; row++) for (let col = -2; col <= 2; col++) {
     const px = x + col * step + (row & 1 ? step / 2 : 0), py = y + row * step * 0.87;
     if (Math.hypot(px - x, py - y) < r * 0.78) { c.beginPath(); c.arc(px, py, d, 0, 7); c.fill(); }
   }
   c.restore();
-  c.beginPath(); c.arc(x, y, r - 2.5, 0, 7); c.lineWidth = 5; c.strokeStyle = color; c.stroke();   // the kind: gold swap, green add, red remove
   c.beginPath(); c.arc(x, y, r, 0, 7); c.lineWidth = 3; c.strokeStyle = "#0a1f12"; c.stroke();
 }
 
@@ -218,7 +218,7 @@ export async function renderCard(puzzle, path, opts = {}) {
   // route
   const top = vy + 90;
   const groundY = top + 430;
-  const endY = drawRoute(c, path, puzzle.bunker ? puzzle.lock : -1, { ground: groundY, top: top + 30, bottom: CH });
+  const endY = drawRoute(c, path, puzzle.bunker ? puzzle.lock : -1, { ground: groundY, top: top + 30 + (opts.mulligan ? 50 : 0), bottom: CH });
 
   // pips: one per stroke in that edit's colour (the same three as the arcs and the emoji recap); a dashed hollow pip is a stroke left under par. Only the kinds are shown, never the words.
   const total = Math.max(par, strokes), pg = 16, pr = Math.min(31, Math.floor((CW - 240 - (total - 1) * pg) / (2 * total))), pw = total * (pr * 2) + (total - 1) * pg;
