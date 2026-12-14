@@ -212,7 +212,7 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 #badge[hidden] { display:none; }
 
 /* ===== BUNKER mode: the stuck tile is sand-coloured, and a small Classic | Bunker switch ===== */
-.t.lock { --sw:calc(var(--t) * .184); }   /* stripe width scales with the tile: 4 dark stripes across it at any size */
+.t.lock { --sw:calc(var(--t) * .147); }   /* stripe width scales with the tile: 5 dark stripes across it at any size */
 .t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:var(--ink); border:2px solid var(--bunker-edge); border-bottom-width:4px; box-shadow:3px 3px 0 #8a6d0066; }   /* hatched sand: told apart from gold by texture, not hue */
 .play li.won .t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:var(--ink); border-color:var(--bunker-edge); box-shadow:3px 3px 0 var(--gold); }
 .slide .big .t.lock { box-shadow:2px 2px 0 #8a6d0066; }
