@@ -380,7 +380,8 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   :root[data-theme="dark"] .gold.alt:hover:not(:active) { background:var(--tile); }
   .tray button:hover:not(:disabled):not(:active) { background:#fff; transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--sand); }
   :root[data-theme="dark"] .tray button:hover:not(:disabled):not(:active) { background:var(--tile); }
-  .tray button.arm:hover { background:#d0463a; }
+  .tray button.arm:hover:not(:disabled):not(:active) { background:#d0463a; color:#fff; }
+  :root[data-theme="dark"] .tray button.arm:hover:not(:disabled):not(:active) { background:#f4897d; color:#1f2a1f; }
   .play li.draft .t:hover { border-color:var(--gold); background:#fffbe6; }
   :root[data-theme="dark"] .play li.draft .t:hover { background:#24402f; }
   .switch:hover { box-shadow:2px 2px 0 var(--sand), 0 0 0 4px #c9a22740; }
