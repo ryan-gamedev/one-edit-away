@@ -70,10 +70,10 @@ button:disabled { opacity:.4; cursor:default; }
 .kb button.go::before { background:#4f6f58; }   /* disabled: a desaturated pine, not opacity .5 (label stays 4.9:1) */
 .kb button.go { transition:opacity .15s; }
 .kb button.go.ready { opacity:1; } .kb button.go.ready::before { background:var(--add); }
-@media (max-width:700px), (pointer:coarse) { .kb { display:flex; } }
+@media not all and (min-width:701px) and (pointer:fine) { .kb { display:flex; } }   /* exact complement of the desktop query: (max-width:700px) left a gap at fractional widths (zoom) = phone layout, no keyboard */
 @media (min-width:701px) and (pointer:fine) { :root { --t:56px; --labw:6.4rem; } .lab .w { display:inline; } }
 @media (min-width:701px) and (pointer:fine) { .play li.draft { margin-bottom:38px; } }   /* room for the error pill under the draft row, clear of the goal divider */
-@media (min-width:431px) and (max-width:700px) { :root { --labw:5.6rem; } }   /* the words show here but the phone-width pill was too narrow for "~ SWAP" */
+@media (min-width:431px) and (max-width:700.98px) { :root { --labw:5.6rem; } }   /* the words show here but the phone-width pill was too narrow for "~ SWAP" */
 
 /* ===== rows: one shared left-aligned 7-column grid, so unchanged letters line up ===== */
 .tiles { position:relative; display:grid; grid-template-columns:repeat(var(--cols), var(--t)); gap:4px; justify-content:center; }
