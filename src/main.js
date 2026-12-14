@@ -734,7 +734,7 @@ document.addEventListener("keydown", e => {
 const flashLabel = (b, msg, was, bad) => { b.textContent = msg; bad ? wobble(b) : bump(b, 1.08); setTimeout(() => b.textContent = was, 1600); };
 // The scorecard image: share sheet where files are supported (phones), else copy the PNG, else download it.
 let cardCache = null, cardUrl = null;
-function showCard(file, copied) { $("card-note").textContent = copied ? "✓ Copied to your clipboard. Paste it anywhere." : "Press and hold the card (or right-click it) to save or copy it."; if (cardUrl) URL.revokeObjectURL(cardUrl); cardUrl = URL.createObjectURL(file); $("card-img").src = cardUrl; openModal($("cardview")); }
+function showCard(file, copied) { $("card-note").textContent = copied ? "✓ Copied to your clipboard. Paste it anywhere." : (matchMedia("(hover:hover) and (pointer:fine)").matches ? "Right-click the card to save or copy it." : "Press and hold the card (or right-click it) to save or copy it."); if (cardUrl) URL.revokeObjectURL(cardUrl); cardUrl = URL.createObjectURL(file); $("card-img").src = cardUrl; openModal($("cardview")); }
 async function cardFile() {
   const id = `${modeName()}:${key}:${path().join(",")}`;
   if (cardCache?.id !== id) {
