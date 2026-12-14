@@ -148,7 +148,9 @@ function drawRoute(c, path, lock, area) {
   drawBall(c, pts[n - 1][0] - 4, pts[n - 1][1] - 10, 13, "#fff3b0");
 
   // Only the tee and pin words (public, same as the text recap). The words in between are never drawn: that would hand out the route.
-  const ty = Math.max(...pts.map(p => p[1])) + 58, cell = 46;
+  // They are the hero of the card: as big as fits (up to 76px) so they read in a chat thumbnail; both words share one size.
+  const ty = Math.max(...pts.map(p => p[1])) + 50;
+  const longest = Math.max(path[0].length, path[n - 1].length), cell = Math.min(76, Math.floor(((CW - 168 - 40) / 2) / (longest + (longest - 1) * 0.08)));
   const half = w => (w.length * cell + (w.length - 1) * Math.max(3, cell * 0.08)) / 2;
   const at = (w, px) => Math.min(CW - 84 - half(w), Math.max(84 + half(w), px));
   wordTiles(c, path[0], at(path[0], pts[0][0]), ty, cell, lock, false, lock >= 0);
@@ -169,6 +171,7 @@ export async function renderCard(puzzle, path, opts = {}) {
   const tier = tierFor(strokes, par);
   const diff = strokes - par;
 
+  c.fillStyle = "#0a1f12"; c.fillRect(0, 0, CW, CH);            // opaque ground: chat apps paint nothing in the corners
   c.save(); rr(c, 34, 34, CW - 68, CH - 68, 50); c.clip();      // nothing may spill past the rounded frame
   drawBackground(c);
 
@@ -176,8 +179,14 @@ export async function renderCard(puzzle, path, opts = {}) {
   c.textBaseline = "alphabetic";
   c.fillStyle = CREAM; c.font = "700 50px Fredoka, system-ui, sans-serif";
   spaced(c, "WORD GOLF", 100, 140, 10, "left");
-  c.font = "500 34px Fredoka, system-ui, sans-serif"; c.fillStyle = "rgba(244,239,224,.75)";
-  spaced(c, `${puzzle.bunker ? "BUNKER" : "HOLE"} #${puzzle.number}${opts.date ? "  ·  " + opts.date.toUpperCase() : ""}`, CW - 100, 138, 3, "right");
+  // mode chip (green HOLE / sand BUNKER) + the date at full contrast
+  c.font = "700 32px Fredoka, system-ui, sans-serif";
+  const chipText = `${puzzle.bunker ? "BUNKER" : "HOLE"} #${puzzle.number}`;
+  let dw = 0;
+  if (opts.date) { c.fillStyle = CREAM; dw = spaced(c, opts.date.toUpperCase(), CW - 100, 138, 3, "right"); }
+  const cw = [...chipText].reduce((a, ch) => a + c.measureText(ch).width, 0) + 3 * (chipText.length - 1) + 44, cx0 = CW - 100 - (dw ? dw + 22 : 0) - cw;
+  rr(c, cx0, 94, cw, 56, 28); c.fillStyle = puzzle.bunker ? "#d9c27a" : "#1f7a40"; c.fill(); c.lineWidth = 3; c.strokeStyle = puzzle.bunker ? "#8a6d00" : "#0a1f12"; c.stroke();
+  c.fillStyle = puzzle.bunker ? "#2b2411" : "#fff"; spaced(c, chipText, cx0 + 22, 135, 3, "left");
 
   // verdict
   const label = tier.name;
@@ -198,28 +207,28 @@ export async function renderCard(puzzle, path, opts = {}) {
   const endY = drawRoute(c, path, puzzle.bunker ? puzzle.lock : -1, { ground: groundY, top: top + 30, bottom: CH });
 
   // pips: one per stroke in that edit's colour (the same three as the arcs and the emoji recap); a dashed hollow pip is a stroke left under par. Only the kinds are shown, never the words.
-  const total = Math.max(par, strokes), pr = 21, pg = 16, pw = total * (pr * 2) + (total - 1) * pg;
-  const py = Math.min(1085, Math.max(endY + 60, 1065));
+  const total = Math.max(par, strokes), pg = 16, pr = Math.min(31, Math.floor((CW - 240 - (total - 1) * pg) / (2 * total))), pw = total * (pr * 2) + (total - 1) * pg;
+  const py = endY + 26 + pr;
   c.textAlign = "center"; c.textBaseline = "middle";
   for (let i = 0; i < total; i++) {
     const x = CW / 2 - pw / 2 + pr + i * (pr * 2 + pg);
     if (i < strokes) {
       const k = EDIT_STYLE[kindOf(path[i], path[i + 1])];
       c.beginPath(); c.arc(x, py, pr, 0, 7); c.fillStyle = k.color; c.fill(); c.lineWidth = 4; c.strokeStyle = "#0a1f12"; c.stroke();
-      c.fillStyle = INK; c.font = "700 30px Fredoka, system-ui, sans-serif"; c.fillText(k.glyph, x, py + 2);
+      c.fillStyle = INK; c.font = `700 ${Math.round(pr * 1.4)}px Fredoka, system-ui, sans-serif`; c.fillText(k.glyph, x, py + 2);
     } else {
-      c.beginPath(); c.arc(x, py, pr, 0, 7); c.lineWidth = 3; c.strokeStyle = "rgba(244,239,224,.45)"; c.setLineDash([4, 6]); c.stroke(); c.setLineDash([]);
+      c.beginPath(); c.arc(x, py, pr, 0, 7); c.lineWidth = 3; c.strokeStyle = puzzle.bunker ? "rgba(43,36,17,.55)" : "rgba(244,239,224,.45)"; c.setLineDash([4, 6]); c.stroke(); c.setLineDash([]);
     }
   }
   c.textBaseline = "alphabetic";
   c.fillStyle = puzzle.bunker ? "#2b2411" : "rgba(244,239,224,.9)"; c.font = "500 34px Fredoka, system-ui, sans-serif";   // dark on sand
-  if (opts.streak >= 2) spaced(c, `${opts.streak}-DAY STREAK`, CW / 2, py + 76, 4);
-  if (opts.url) {                                               // the link, in a pill so it reads as the call to action
-    let fs2 = 38; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`;
+  if (opts.streak >= 2) spaced(c, `${opts.streak}-DAY STREAK`, CW / 2, py + pr + 40, 4);
+  if (opts.url) {                                               // the link: a solid pill (deep green, or dark bark on sand) so it reads as the call to action
+    let fs2 = 42; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`;
     while (c.measureText(opts.url).width > CW - 260 && fs2 > 22) { fs2 -= 2; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`; }
-    const tw = c.measureText(opts.url).width, w = tw + 90, h = 70, x = CW / 2 - w / 2, y = CH - 180;
-    rr(c, x, y, w, h, h / 2); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); c.lineWidth = 4; c.strokeStyle = tier.stops[1]; c.stroke();
-    c.fillStyle = CREAM; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(opts.url, CW / 2, y + h / 2 + 2);
+    const tw = c.measureText(opts.url).width, w = tw + 90, h = 76, x = CW / 2 - w / 2, y = CH - 160;
+    rr(c, x, y, w, h, h / 2); c.fillStyle = puzzle.bunker ? "#4a3a12" : "#0d2a18"; c.fill(); c.lineWidth = 5; c.strokeStyle = tier.stops[1]; c.stroke();
+    c.fillStyle = "#fffaf0"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(opts.url, CW / 2, y + h / 2 + 2);
     c.textBaseline = "alphabetic";
   }
   c.restore();

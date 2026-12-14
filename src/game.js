@@ -261,13 +261,18 @@ export function editKind(a, b) {
 /** Golf-style label for strokes vs par. The true minimum is par - PAR_SLACK (birdie). */
 export function scoreName(strokes, par) {
   const d = strokes - par;
-  return d < 0 ? "Birdie" : d === 0 ? "Par" : d === 1 ? "Bogey" : d === 2 ? "Double bogey" : d === 3 ? "Triple bogey" : `+${d}`;
+  return d < 0 ? "Birdie" : d === 0 ? "Par" : d === 1 ? "Bogey" : d === 2 ? "Double bogey" : d === 3 ? "Triple bogey" : "In the rough";
 }
 
-export function shareText(p, path, hints, url = "") {
-  const strokes = path.length - 1;
+/** The share text: verdict first, the same names as the card; opts {hints, url, streak, tb (restarts)}. */
+export function shareText(p, path, opts = {}) {
+  const { hints = 0, url = "", streak = 0, tb = 0 } = opts;
+  const strokes = path.length - 1, d = strokes - p.par;
   const icon = { "~": "🟡", "+": "🟢", "-": "🔴" };   // the game's own edit colours: swap gold, add green, remove red
   const icons = path.slice(1).map((w, i) => icon[editKind(path[i], w)]).join("");
-  const head = p.bunker ? `🏖️ Word Golf Bunker #${p.number}` : `⛳ Word Golf #${p.number}`;
-  return `${head}\n${p.start} → ${p.goal}${p.bunker ? ` · stuck ${p.start[p.lock].toUpperCase()}` : ""}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}${url ? `\n${url}` : ""}`;
+  const verdict = scoreName(strokes, p.par) + (d && d < 4 ? ` ${d < 0 ? "−" : "+"}${Math.abs(d)}` : "");
+  const head = `${p.bunker ? "🏖️ Word Golf Bunker" : "⛳ Word Golf"} #${p.number} · ${verdict}`;
+  const stats = `${strokes} strokes · par ${p.par}${streak >= 2 ? ` · 🔥 ${streak}-day streak` : ""}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
+  return [head, `${p.start.toUpperCase()} → ${p.goal.toUpperCase()}${p.bunker ? ` · stuck ${p.start[p.lock].toUpperCase()}` : ""}`, icons, stats,
+    tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""}` : "✓ clean card", ...(url ? [url] : [])].join("\n");
 }

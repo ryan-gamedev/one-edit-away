@@ -479,11 +479,11 @@ function fillResult() {
   $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}${LIVE_DAY ? "" : " · Practice"}`;
   $("r-num").textContent = moves; $("r-par").textContent = `strokes · par ${puzzle.par}`;
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i < moves ? ({ "~": "s", "+": "p", "-": "m" }[editKind(path()[i], path()[i + 1])]) + (i >= puzzle.par ? " over" : "") : "left")));   // one pip per stroke in that edit's colour (gold swap, green add, red remove: the share card's pips and emoji match); a ring marks strokes past par; hollow = under par
-  $("result-title").textContent = (over > 3 ? "In the rough" : scoreName(moves, puzzle.par)).toUpperCase();   // same names as the share card
+  $("result-title").textContent = scoreName(moves, puzzle.par).toUpperCase();   // same names as the share card
   const tb = state.tb, note = $("tk-note");
   note.className = tb ? "pencil" : "seal";
   note.innerHTML = tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""} <small>· the score stands</small>` : "✓ Clean card <small>· no restarts</small>";
-  $("share-text").textContent = shareText(puzzle, path(), 0) + `\n${tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""}` : "✓ clean card"}\n${shareUrl()}`;
+  $("share-text").textContent = shareText(puzzle, path(), { url: shareUrl(), streak: finalStats?.streak ?? 0, tb });
   const s = finalStats, b = $("badge");
   document.querySelectorAll("#stats [data-s]").forEach(n => { n.textContent = s ? (s.was?.[n.dataset.s] ?? s[n.dataset.s]) : 0; });   // show the old totals first, never a 0 that then jumps
   b.hidden = !(s && s.streak >= 2);
