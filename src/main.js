@@ -266,7 +266,7 @@ const DEMO = ["life", "wife", "wine", "win", "twin"], DEMO_PAR = 5;
 let demoN = 1;                                   // words on the demo board (1 = just the start); DEMO.length = finished
 const onDemo = () => SLIDES[slideN]?.[5] === "demo";
 let demoTimers = [], demoBusy = false;
-let demoHeard = false;                           // the demo makes sound on its first run only; the 5 s replay loop stays quiet
+let demoHeard = false;                           // the demo makes sound on its first run only; the 10 s replay loop stays quiet
 const STROKE_CUE = { "~": CUE.STROKE_SWAP, "+": CUE.STROKE_ADD, "-": CUE.STROKE_REMOVE };
 const demoCue = (name, o) => { if (!demoHeard) cue(name, { v: .5, ...o }); };
 function demoCancel() {                          // stop a typing animation and drop its draft row
@@ -278,11 +278,11 @@ function demoType() {                            // type the next word one lette
   demoBusy = true;
   const li = document.createElement("li"), tiles = el("div", "tiles");
   li.className = "draft"; li.append(el("span", "lab wait", "•••"), tiles); ol.append(li);
-  [...w].forEach((c, i) => demoTimers.push(setTimeout(() => { const t = tile(c); t.style.gridColumn = i + 1; tiles.append(t); pop(t, { duration: 160 }); demoCue(CUE.TILE_PLACE, { letter: c }); }, 350 + i * 260)));
+  [...w].forEach((c, i) => demoTimers.push(setTimeout(() => { const t = tile(c); t.style.gridColumn = i + 1; tiles.append(t); pop(t, { duration: 300 }); demoCue(CUE.TILE_PLACE, { letter: c }); }, 600 + i * 450)));
   demoTimers.push(setTimeout(() => {              // a beat on the finished word, then it locks in; the next stroke follows by itself
     demoShow(n + 1);
-    if (n + 1 < DEMO.length) demoTimers.push(setTimeout(demoType, 1100));
-  }, 350 + w.length * 260 + 450));
+    if (n + 1 < DEMO.length) demoTimers.push(setTimeout(demoType, 1900));
+  }, 600 + w.length * 450 + 900));
 }
 function demoStart(delay) {                      // the demo plays itself from the first word (reduced motion: shown finished)
   demoShow(1, true);
@@ -295,18 +295,18 @@ function demoShow(n, instant) {                  // put the demo board at n word
   while (ol.children.length > n) ol.lastElementChild.remove();
   for (let i = ol.children.length + 1; i <= n; i++) {
     const li = rowEl(i === 1 ? null : DEMO[i - 2], DEMO[i - 1]); ol.append(li);
-    if (!instant && !calm.matches) pop(li, { duration: 260, easing: EASE.out });
+    if (!instant && !calm.matches) pop(li, { duration: 480, easing: EASE.out });
     if (!instant && i === n && i > 1) demoCue(STROKE_CUE[editKind(DEMO[i - 2], DEMO[i - 1])]);   // only the last row added: "Skip" must not stack every stroke
   }
   for (const li of ol.children) li.classList.remove("won");
   const done = n === DEMO.length;
   if (done) {
-    ol.lastElementChild.classList.add("won"); if (!instant && !calm.matches) bump(ol.lastElementChild, 1.06);
+    ol.lastElementChild.classList.add("won"); if (!instant && !calm.matches) bump(ol.lastElementChild, 1.06, { duration: 700 });
     if (!instant) { demoCue(CUE.HOLED_OUT, { delay: .09 }); [...DEMO.at(-1)].forEach((_, j, a) => demoCue(CUE.WIN_NOTE, { tier: "birdie", i: j, n: a.length, v: .4, delay: (280 + j * 70) / 1000 })); demoHeard = true; }
   }
   demoN = n;
   navLabels();
-  if (done && !calm.matches) demoTimers.push(setTimeout(() => demoStart(500), 5000));   // finished: wait 5s, then play it again
+  if (done && !calm.matches) demoTimers.push(setTimeout(() => demoStart(800), 10000));   // finished: wait 10s, then play it again
 }
 function navLabels() {
   const last = slideN === SLIDES.length - 1;
@@ -356,7 +356,7 @@ function fillGoal(p) {
   $("goal-tee").replaceChildren(...[...p.start].map(c => tile(c)));
   $("goal-pin").replaceChildren(...[...p.goal].map(c => tile(c, "pin")));
   const mv = (k, t) => `<li><span class="lab ${KIND[k][0]}">${kindHtml(KIND[k])}</span><span>${t}</span></li>`;
-  $("goal-text").innerHTML = `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> one word at a time. Type a new word <b>one edit</b> away from the previous each play. An edit can be:<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can. Stuck? <b>Undo</b> and <b>Restart</b> are always there; your score stands, but the card says <b>Mulligan Used</b> unless you play it clean.${p.bunker ? ` One letter, <b>${p.start[p.lock].toUpperCase()}</b>, is stuck.` : ""}`;
+  $("goal-text").innerHTML = `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> one word at a time. Type a new word <b>one edit</b> away from the previous each play. An edit can be:<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can.${p.bunker ? ` One letter, <b>${p.start[p.lock].toUpperCase()}</b>, is stuck.` : ""}`;
 }
 function goSlide(d, instant) {
   const last = SLIDES.length - 1, was = slideN;
