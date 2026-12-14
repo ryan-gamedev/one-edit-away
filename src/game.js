@@ -264,10 +264,10 @@ export function scoreName(strokes, par) {
   return d < 0 ? "Birdie" : d === 0 ? "Par" : d === 1 ? "Bogey" : d === 2 ? "Double bogey" : d === 3 ? "Triple bogey" : `+${d}`;
 }
 
-export function shareText(p, path, hints) {
+export function shareText(p, path, hints, url = "") {
   const strokes = path.length - 1;
-  const icon = { "~": "🟦", "+": "🟩", "-": "🟥" };
+  const icon = { "~": "🟡", "+": "🟢", "-": "🔴" };   // the game's own edit colours: swap gold, add green, remove red
   const icons = path.slice(1).map((w, i) => icon[editKind(path[i], w)]).join("");
   const head = p.bunker ? `🏖️ Word Golf Bunker #${p.number}` : `⛳ Word Golf #${p.number}`;
-  return `${head}\n${p.start} → ${p.goal}${p.bunker ? ` · stuck ${p.start[p.lock].toUpperCase()}` : ""}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
+  return `${head}\n${p.start} → ${p.goal}${p.bunker ? ` · stuck ${p.start[p.lock].toUpperCase()}` : ""}\n${icons}\n${strokes} strokes (par ${p.par}) · ${scoreName(strokes, p.par)}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}${url ? `\n${url}` : ""}`;
 }

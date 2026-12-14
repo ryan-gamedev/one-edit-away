@@ -138,15 +138,14 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .lbl { font:600 .62rem var(--mono); letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
 .num { margin:8px 0 0; font:700 4.2rem/.95 var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; }
 .num small { margin-left:6px; font:700 .95rem var(--serif); color:var(--muted); letter-spacing:.04em; }
-.rpips { display:flex; gap:5px; justify-content:center; flex-wrap:wrap; margin:8px 0 10px; }
-.rpips i { width:13px; height:13px; border-radius:50%; background:var(--pine); border:2px solid var(--pine); } .rpips i.over { background:var(--red); border-color:var(--red); }
+.rpips { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin:10px 0 8px; }   /* one circle per stroke, coloured by its edit (the share card and emoji use the same three colours) */
+.rpips i { width:22px; height:22px; border-radius:50%; border:2px solid var(--pine); background-origin:padding-box; background-repeat:no-repeat; background-position:center; background-size:18px 18px; }
+.rpips i.over { box-shadow:0 0 0 2px var(--card), 0 0 0 4px var(--red); }   /* past par: a red ring */ .rpips i.left { background:none; border-style:dashed; border-color:var(--muted); opacity:.7; }   /* strokes still in hand under par */
 .verdict { display:inline-block; margin:6px 0 0; padding:4px 20px; border:2px solid var(--pine); border-radius:999px; background:var(--gold); box-shadow:3px 3px 0 var(--sand); color:var(--on-gold); font:700 1.7rem/1.15 var(--serif); letter-spacing:.02em; }
-.sq { display:flex; gap:3px; justify-content:center; margin-bottom:2px; } .sq { gap:4px; }   /* 4 x 20px + gaps stays an even width, so the row lands on whole pixels */
-.sq i { width:20px; height:20px; border-radius:4px; border:2px solid var(--pine); background-origin:padding-box; background-repeat:no-repeat; background-position:center; background-size:16px 16px; }
 /* each glyph is one SVG painted inside the square's own 16x16 padding box: exact centre, no font metrics, no pseudo-element sub-pixel placement */
-.sq i.s { background-color:var(--gold); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 9C4.5 5.8 6.2 5.8 8 8S11.5 10.2 13 7' fill='none' stroke='%231f2a1f' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }   /* point-symmetric about (8,8) */
-.sq i.p { background-color:var(--add); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' shape-rendering='crispEdges' d='M3 7h10v2H3zM7 3h2v10H7z'/%3E%3C/svg%3E"); }
-.sq i.m { background-color:var(--delfill); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' shape-rendering='crispEdges' d='M3 7h10v2H3z'/%3E%3C/svg%3E"); }
+.rpips i.s { background-color:var(--gold); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 9C4.5 5.8 6.2 5.8 8 8S11.5 10.2 13 7' fill='none' stroke='%231f2a1f' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }   /* point-symmetric about (8,8) */
+.rpips i.p { background-color:var(--add); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' shape-rendering='crispEdges' d='M3 7h10v2H3zM7 3h2v10H7z'/%3E%3C/svg%3E"); }
+.rpips i.m { background-color:var(--delfill); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' shape-rendering='crispEdges' d='M3 7h10v2H3z'/%3E%3C/svg%3E"); }
 .best { margin:12px 0 0; }
 #best-path { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:6px 0 0; padding:0; list-style:none; }
 #best-path li { padding:2px 8px; border:2px solid var(--pine); border-radius:7px; background:var(--tile); box-shadow:2px 2px 0 var(--sand); font:700 .85rem var(--mono); letter-spacing:.04em; }
@@ -285,8 +284,6 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   :root[data-theme="dark"] .gold { color:#1f2a1f; border-color:var(--pine); }
   :root[data-theme="dark"] .gold.alt { color:var(--ink); background:var(--card); }
   :root[data-theme="dark"] dialog { box-shadow:7px 7px 0 #000; border-color:var(--pine); }
-  :root[data-theme="dark"] .rpips i { background:var(--pine); border-color:var(--pine); }
-  :root[data-theme="dark"] .rpips i.over { background:var(--red); border-color:var(--red); }
   :root[data-theme="dark"] .pip.on { background:var(--pine); }
   :root[data-theme="dark"] #best-path li:first-child, :root[data-theme="dark"] #best-path li:last-child:not(:only-child) { background:var(--bar); border-color:var(--pine); }
   :root[data-theme="dark"] .modes .thumb, :root[data-theme="dark"] .help { color:#1f2a1f; }

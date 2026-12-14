@@ -472,17 +472,18 @@ function fillBest() {
   }, 60);
 }
 let finalStats = null, counted = false;
+/** The link that goes out with a share: this page (plus #bunker in Bunker mode), no query, so a practice ?date= link never leaks. */
+const shareUrl = () => location.origin + location.pathname.replace(/index\.html$/, "") + (BUNKER ? "#bunker" : "");
 function fillResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
   $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}${LIVE_DAY ? "" : " · Practice"}`;
   $("r-num").textContent = moves; $("r-par").textContent = `strokes · par ${puzzle.par}`;
-  $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i >= puzzle.par ? "over" : "")));
+  $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i < moves ? ({ "~": "s", "+": "p", "-": "m" }[editKind(path()[i], path()[i + 1])]) + (i >= puzzle.par ? " over" : "") : "left")));   // one pip per stroke in that edit's colour (gold swap, green add, red remove: the share card's pips and emoji match); a ring marks strokes past par; hollow = under par
   $("result-title").textContent = (over > 3 ? "In the rough" : scoreName(moves, puzzle.par)).toUpperCase();   // same names as the share card
-  $("r-sq").replaceChildren(...path().slice(1).map((w, i) => el("i", { "~": "s", "+": "p", "-": "m" }[editKind(path()[i], w)])));   // the glyph is drawn in CSS (centered shapes, not font metrics)
   const tb = state.tb, note = $("tk-note");
   note.className = tb ? "pencil" : "seal";
   note.innerHTML = tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""} <small>· the score stands</small>` : "✓ Clean card <small>· no restarts</small>";
-  $("share-text").textContent = shareText(puzzle, path(), 0) + `\n${tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""}` : "✓ clean card"}`;
+  $("share-text").textContent = shareText(puzzle, path(), 0) + `\n${tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""}` : "✓ clean card"}\n${shareUrl()}`;
   const s = finalStats, b = $("badge");
   document.querySelectorAll("#stats [data-s]").forEach(n => { n.textContent = s ? (s.was?.[n.dataset.s] ?? s[n.dataset.s]) : 0; });   // show the old totals first, never a 0 that then jumps
   b.hidden = !(s && s.streak >= 2);
@@ -498,7 +499,6 @@ function playStats() {        // numbers roll up the first time the scorecard op
   const s = finalStats; if (!s || counted) return; counted = true;
   countUp($("r-num"), path().length - 1, 450, 60);
   [...$("r-pips").children].forEach((p, i) => pop(p, { duration: 220, delay: 100 + i * 45 }));
-  [...$("r-sq").children].forEach((q, i) => pop(q, { duration: 200, delay: 260 + i * 45 }));
   anim($("result-title"), [{ transform: "scale(.5) rotate(-6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, delay: 160, easing: EASE.spring });
   const vd = $("result-title"); vd.classList.remove("sheen"); void vd.offsetWidth; if (!calm.matches) setTimeout(() => vd.classList.add("sheen"), 480);   // foil glint after the stamp lands
   document.querySelectorAll("#stats [data-s]").forEach((n, i) => countUp(n, s[n.dataset.s], 500, 300 + i * 60, s.was?.[n.dataset.s] ?? s[n.dataset.s]));   // old total -> new total
@@ -709,8 +709,7 @@ function showCard(file, copied) { $("card-note").textContent = copied ? "✓ Cop
 async function cardFile() {
   const id = `${modeName()}:${key}:${path().join(",")}`;
   if (cardCache?.id !== id) {
-    const host = /^(localhost|127\.|\[)/.test(location.hostname) ? "" : location.host;
-    const cv = await renderCard(puzzle, path(), { date: $("date").textContent, streak: finalStats?.streak ?? 0, scoreName, host });
+    const cv = await renderCard(puzzle, path(), { date: $("date").textContent, streak: finalStats?.streak ?? 0, scoreName, url: shareUrl().replace(/^https?:\/\/(www\.)?/, "") });
     cardCache = { id, file: new File([await cardBlob(cv)], `word-golf-${modeName()}-${puzzle.number}.png`, { type: "image/png" }) };
   }
   return cardCache.file;

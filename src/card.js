@@ -159,7 +159,7 @@ function drawRoute(c, path, lock, area) {
 /**
  * Draw the scorecard and return the canvas.
  * puzzle: {number, par, bunker, lock}; path: the words played (only the first and last are ever drawn: the card must not leak the route);
- * opts: {date, streak, scoreName(strokes, par), host}
+ * opts: {date, streak, url} (url: the page's address without the scheme, drawn as the call to action)
  */
 export async function renderCard(puzzle, path, opts = {}) {
   try { await document.fonts.load("700 40px Fredoka"); await document.fonts.load("500 40px Fredoka"); } catch {}
@@ -197,19 +197,33 @@ export async function renderCard(puzzle, path, opts = {}) {
   const groundY = top + 430;
   const endY = drawRoute(c, path, puzzle.bunker ? puzzle.lock : -1, { ground: groundY, top: top + 30, bottom: CH });
 
-  // pips + footer
-  const total = Math.max(par, strokes), pr = 17, pg = 14, pw = total * (pr * 2) + (total - 1) * pg;
-  const py = Math.min(CH - 190, Math.max(endY + 70, 1150));
+  // pips: one per stroke in that edit's colour (the same three as the arcs and the emoji recap); a red ring marks strokes past par,
+  // a dashed hollow pip is a stroke left under par. Only the kinds are shown, never the words.
+  const total = Math.max(par, strokes), pr = 21, pg = 16, pw = total * (pr * 2) + (total - 1) * pg;
+  const py = Math.min(1085, Math.max(endY + 60, 1065));
+  c.textAlign = "center"; c.textBaseline = "middle";
   for (let i = 0; i < total; i++) {
     const x = CW / 2 - pw / 2 + pr + i * (pr * 2 + pg);
-    c.beginPath(); c.arc(x, py, pr, 0, 7);
-    if (i < strokes) { c.fillStyle = i >= par ? "#e5483a" : "#e6bf3c"; c.fill(); c.lineWidth = 3; c.strokeStyle = "#0a1f12"; c.stroke(); }
-    else { c.lineWidth = 3; c.strokeStyle = "rgba(244,239,224,.45)"; c.setLineDash([4, 6]); c.stroke(); c.setLineDash([]); }
+    if (i < strokes) {
+      const k = EDIT_STYLE[kindOf(path[i], path[i + 1])];
+      if (i >= par) { c.beginPath(); c.arc(x, py, pr + 8, 0, 7); c.lineWidth = 4; c.strokeStyle = "#e5483a"; c.stroke(); }
+      c.beginPath(); c.arc(x, py, pr, 0, 7); c.fillStyle = k.color; c.fill(); c.lineWidth = 4; c.strokeStyle = "#0a1f12"; c.stroke();
+      c.fillStyle = INK; c.font = "700 30px Fredoka, system-ui, sans-serif"; c.fillText(k.glyph, x, py + 2);
+    } else {
+      c.beginPath(); c.arc(x, py, pr, 0, 7); c.lineWidth = 3; c.strokeStyle = "rgba(244,239,224,.45)"; c.setLineDash([4, 6]); c.stroke(); c.setLineDash([]);
+    }
   }
+  c.textBaseline = "alphabetic";
   c.fillStyle = "rgba(244,239,224,.9)"; c.font = "500 34px Fredoka, system-ui, sans-serif";
-  spaced(c, opts.streak >= 2 ? `${opts.streak}-DAY STREAK` : "CAN YOU BEAT IT?", CW / 2, CH - 118, 4);
-  c.fillStyle = "rgba(244,239,224,.55)"; c.font = "500 28px Fredoka, system-ui, sans-serif";
-  if (opts.host) spaced(c, opts.host.toUpperCase(), CW / 2, CH - 78, 3);
+  spaced(c, opts.streak >= 2 ? `${opts.streak}-DAY STREAK` : "CAN YOU BEAT IT?", CW / 2, py + 76, 4);
+  if (opts.url) {                                               // the link, in a pill so it reads as the call to action
+    let fs2 = 38; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`;
+    while (c.measureText(opts.url).width > CW - 260 && fs2 > 22) { fs2 -= 2; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`; }
+    const tw = c.measureText(opts.url).width, w = tw + 90, h = 70, x = CW / 2 - w / 2, y = CH - 180;
+    rr(c, x, y, w, h, h / 2); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); c.lineWidth = 4; c.strokeStyle = tier.stops[1]; c.stroke();
+    c.fillStyle = CREAM; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(opts.url, CW / 2, y + h / 2 + 2);
+    c.textBaseline = "alphabetic";
+  }
   c.restore();
   drawFrame(c, tier);                                           // frame on top of everything
   return cv;
