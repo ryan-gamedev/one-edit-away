@@ -9,8 +9,7 @@
     "test": "node --test test/game.test.mjs test/feedback.test.mjs",
     "bundle": "node scripts/bundle.mjs",
     "build:words": "node scripts/build-words.mjs",
-    "build:puzzles": "node scripts/build-puzzles.mjs",
-    "build:bunkers": "node scripts/build-bunkers.mjs"
+    "build:daily": "node scripts/build-daily.mjs"
   },
   "devDependencies": { "word-list": "^4.1.0", "profane-words": "^2.1.0", "@stdlib/datasets-male-first-names-en": "^0.2.3", "@stdlib/datasets-female-first-names-en": "^0.2.3" }
 }

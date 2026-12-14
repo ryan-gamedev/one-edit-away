@@ -127,20 +127,68 @@ export function countRoutes(g, start, goal) {
   return n.get(goal) ?? 0;
 }
 
+// ---- Variety + no-repeat scheduling ----
+/** A start/goal word may not come back within REPEAT_GAP days (either mode; "seed"/"seeds" count as one word). */
+export const REPEAT_GAP = 30, VARIETY_PICKS = 4;
+export const stem = w => w.replace(/s$/, "");
+/** Count a route's edits: {s: swaps, a: adds, r: removes}. */
+export function kindsOf(path) {
+  const k = { s: 0, a: 0, r: 0 };
+  for (let i = 1; i < (path?.length ?? 0); i++) { const a = path[i - 1].length, b = path[i].length; k[a === b ? "s" : a < b ? "a" : "r"]++; }
+  return k;
+}
+/** What the scheduler remembers about a built puzzle (`day` = puzzle number). */
+export const profileOf = (day, mode, start, goal, par, path, lock = -1) => ({ day, mode, start, goal, par, lock, kinds: kindsOf(path) });
+/**
+ * Scheduling context for the puzzle on `day`, from the history built so far (profiles from profileOf, any order):
+ * `blocked` = stems of every start/goal used in the last REPEAT_GAP days (both modes), `recent` = profiles, newest first.
+ */
+export function contextFor(hist, day) {
+  const recent = hist.filter(h => h.day < day).sort((a, b) => b.day - a.day), blocked = new Set();
+  for (const h of recent) if (day - h.day <= REPEAT_GAP) { blocked.add(stem(h.start)); blocked.add(stem(h.goal)); }
+  return { blocked, recent };
+}
+const dominant = k => (k.s >= k.a && k.s >= k.r ? "s" : k.a >= k.r ? "a" : "r");
+/** How much variety candidate `c` adds against the recent days (higher = fresher). */
+export function varietyScore(c, recent) {
+  const same = recent.filter(r => r.mode === c.mode), last = same[0];
+  let s = 0;
+  if (last && last.par === c.par) s -= 3;                                                       // not the same length of route two days running
+  s -= same.slice(0, 7).filter(r => r.par === c.par).length;                                   // ...and spread the pars over the week
+  s -= same.slice(0, 5).filter(r => r.start.length === c.start.length && r.goal.length === c.goal.length).length;
+  const letters = recent.slice(0, 8).flatMap(r => [r.start[0], r.goal[0]]);                    // fresh first letters (last ~4 days, both modes)
+  for (const w of [c.start, c.goal]) s -= letters.filter(l => l === w[0]).length * 0.75;
+  const ends = recent.slice(0, 4).flatMap(r => [r.start.at(-1), r.goal.at(-1)]);
+  for (const w of [c.start, c.goal]) s -= ends.filter(l => l === w.at(-1)).length * 0.5;
+  s += ["s", "a", "r"].filter(t => c.kinds[t] > 0).length;                                       // a route with swaps AND adds AND removes is more interesting
+  if (last && dominant(last.kinds) !== dominant(c.kinds)) s += 1;                                 // change the flavour of the route from yesterday
+  if (c.start.length !== c.goal.length) s += 1;                                                  // the word grows or shrinks along the way
+  if (c.mode === "bunker" && last && last.lock === c.lock) s -= 1;                               // move the stuck tile around
+  return s;
+}
+/** Of the valid candidates (each carries `profile`), the freshest; ties and near-ties are broken by the seeded rng so it stays deterministic. */
+function pickVariety(found, ctx, rng) {
+  if (!ctx || found.length === 1) return found[0];
+  let best = null, top = -Infinity;
+  for (const f of found) { const v = varietyScore(f.profile, ctx.recent) + rng() * 0.9; if (v > top) { top = v; best = f; } }
+  return best;
+}
+
 /**
  * Deterministic daily puzzle: same date => same puzzle for everyone.
  * Start/goal are common words. The reference solution is routed through
  * everyday words (`friendly` graph); `par` is the true minimum over the full
  * dictionary (4-6 edits); `par` is that minimum + PAR_SLACK, so the optimal route scores a birdie.
  */
-export function dailyPuzzle(key, friendly, common, full, known = null, uses = null) {
-  const rng = mulberry32(hashString("one-edit-away:" + key));
-  for (let attempt = 0; attempt < 500; attempt++) {
+export function dailyPuzzle(key, friendly, common, full, known = null, uses = null, ctx = null) {
+  const rng = mulberry32(hashString("one-edit-away:" + key)), found = [], fresh = w => !ctx || !ctx.blocked.has(stem(w));
+  for (let attempt = 0; attempt < 500 && found.length < (ctx ? VARIETY_PICKS : 1); attempt++) {   // with a ctx, gather a few valid puzzles and keep the freshest
     const start = common[Math.floor(rng() * common.length)];
+    if (!fresh(start)) continue;                                       // no start/goal repeats within REPEAT_GAP days
     if (known && !goodEnd(known, start)) continue;                    // the first move needs a real choice
     if (uses && (uses.get(start) ?? 0) >= MAX_USES) continue;         // builders pass a use-count so no word dominates the calendar
     const info = friendly.bfs(start);
-    const cands = common.filter(w => { const e = info.get(w); return e && e.d >= 4 && e.d <= 6 && (!known || goodEnd(known, w)) && (!uses || (uses.get(w) ?? 0) < MAX_USES); });
+    const cands = common.filter(w => { const e = info.get(w); return e && e.d >= 4 && e.d <= 6 && fresh(w) && stem(w) !== stem(start) && (!known || goodEnd(known, w)) && (!uses || (uses.get(w) ?? 0) < MAX_USES); });
     if (!cands.length) continue;
     const goal = cands[Math.floor(rng() * cands.length)];
     const best = full.bfs(start).get(goal)?.d;
@@ -148,9 +196,12 @@ export function dailyPuzzle(key, friendly, common, full, known = null, uses = nu
     if (known && known.bfs(start).get(goal)?.d !== best) continue;   // the shortest route must be walkable with words players recognise
     if (known && (/s$/.test(start) && /s$/.test(goal) || !hasLengthChange(known, start, goal, best))) continue;   // variety: not two plurals, and a route that adds or removes a letter somewhere
     if (known && best >= 6 && countRoutes(known, start, goal) <= MAX_HARD_ROUTES) continue;   // no par-7 with a near-unique route
-    return { key, number: puzzleNumber(key), start, goal, par: best + PAR_SLACK, solution: friendly.shortestPath(start, goal) };
+    const p = { key, number: puzzleNumber(key), start, goal, par: best + PAR_SLACK, solution: friendly.shortestPath(start, goal) };
+    if (ctx) p.profile = profileOf(p.number, "classic", start, goal, p.par, (known && bestPath(full, start, goal, knownRank(known))?.path) || p.solution);
+    found.push(p);
   }
-  throw new Error("no puzzle found for " + key);
+  if (!found.length) throw new Error("no puzzle found for " + key);
+  return pickVariety(found, ctx, rng);
 }
 
 // ---- Bunker mode: one tile is stuck. It can't be swapped or removed, but letters can be added on either side, so it slides along the word. ----
@@ -207,10 +258,11 @@ export function lockedSearch(graph, start, L, { goal = null, maxD = 99 } = {}) {
  * The locked route is 3-5 edits over everyday words and verified over the full dictionary; `par` is that + PAR_SLACK.
  * Early attempts insist the bunker actually changes the route (locked distance > unlocked distance).
  */
-export function dailyBunker(key, friendly, common, full, taken = new Set(), known = null, uses = null) {
-  const rng = mulberry32(hashString("one-edit-away:bunker:" + key));
-  for (let attempt = 0; attempt < 400; attempt++) {
+export function dailyBunker(key, friendly, common, full, taken = new Set(), known = null, uses = null, ctx = null) {
+  const rng = mulberry32(hashString("one-edit-away:bunker:" + key)), found = [], fresh = w => !ctx || !ctx.blocked.has(stem(w));
+  for (let attempt = 0; attempt < 400 && found.length < (ctx ? VARIETY_PICKS : 1); attempt++) {
     const start = common[Math.floor(rng() * common.length)];
+    if (!fresh(start)) continue;
     const lock = Math.floor(rng() * start.length);
     if (known && (lock === 0 || lock === start.length - 1)) continue;   // the stuck tile starts inside the word, so it has room to slide both ways
     if (known && !goodEnd(known, start)) continue;                      // the first move needs a real choice
@@ -219,23 +271,28 @@ export function dailyBunker(key, friendly, common, full, taken = new Set(), know
     const cands = common.filter(w => {
       const d = near.get(w);
       return d >= 3 && d <= 5 && !taken.has(start + w) && !taken.has(w + start) && (!pick || free.get(w).d < d)
-        && (!known || goodEnd(known, w)) && (!uses || (uses.get(w) ?? 0) < MAX_USES);   // cheap on the everyday graph
+        && fresh(w) && stem(w) !== stem(start) && (!known || goodEnd(known, w)) && (!uses || (uses.get(w) ?? 0) < MAX_USES);   // cheap on the everyday graph
     });
     if (!cands.length) continue;
     const goal = cands[Math.floor(rng() * cands.length)];
     const best = lockedSearch(full, start, lock, { goal })?.d;
     if (!best || best < 3 || best > 5) continue;
     if (known && lockedSearch(known, start, lock, { goal })?.d !== best) continue;   // as in Classic: a known-words route of minimum length must exist
+    let route = null;
     if (known) {                                                                      // variety, as in Classic, plus: the tile ends inside the goal too
       const kb = bestPath(full, start, goal, knownRank(known), lock);   // the very route the scorecard will show (same graph, same ranking as main.js)
       const edge = kb.locks.at(-1) === 0 || kb.locks.at(-1) === goal.length - 1;
       const repeats = new Set(kb.path).size !== kb.path.length;                       // a route that revisits a word (meet>met>meet) reads like a glitch
+      route = kb.path;
       if (edge || repeats || /s$/.test(start) && /s$/.test(goal) || !kb.path.some((w, i) => i && w.length !== kb.path[i - 1].length)) continue;
     }
     if (pick && full.bfs(start).get(goal).d >= best) continue;     // confirm over the full dictionary
-    return { key, number: puzzleNumber(key), start, goal, lock, par: best + PAR_SLACK, bunker: true };
+    const p = { key, number: puzzleNumber(key), start, goal, lock, par: best + PAR_SLACK, bunker: true };
+    if (ctx) p.profile = profileOf(p.number, "bunker", start, goal, p.par, route, lock);
+    found.push(p);
   }
-  throw new Error("no bunker puzzle found for " + key);
+  if (!found.length) throw new Error("no bunker puzzle found for " + key);
+  return pickVariety(found, ctx, rng);
 }
 
 /**

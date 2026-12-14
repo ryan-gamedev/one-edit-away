@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../data/words.js";
-import { PAR_SLACK, knownDegree, countRoutes, MIN_ENDS, MAX_USES, MAX_HARD_ROUTES, bestPath, scoreName, lockStep, lockedSearch, dailyBunker, checkBunkerMove, isOneEdit, WordGraph, dailyPuzzle, puzzleNumber, checkMove } from "../src/game.js";
+import { PAR_SLACK, knownDegree, countRoutes, MIN_ENDS, MAX_USES, MAX_HARD_ROUTES, bestPath, scoreName, lockStep, lockedSearch, dailyBunker, checkBunkerMove, isOneEdit, WordGraph, dailyPuzzle, puzzleNumber, checkMove, REPEAT_GAP, stem, contextFor, profileOf, varietyScore } from "../src/game.js";
 
 const graph = new WordGraph(DICTIONARY);
 const friendly = new WordGraph(FRIENDLY), known = new WordGraph(KNOWN);
@@ -158,4 +158,33 @@ test("shareText marks archive and replay rounds so they never read as the daily 
   assert.ok(!/\(/.test(shareText(p, path).split("\n")[0]));
   assert.match(shareText(p, path, { tag: "archive" }).split("\n")[0], /#3 \(archive\) ·/);
   assert.match(shareText(p, path, { tag: "replay" }).split("\n")[0], /#3 \(replay\) ·/);
+});
+
+test("prebuilt tables: no start/goal word repeats within 30 days, across both modes", async () => {
+  const { PUZZLES } = await import("../data/puzzles.js"), { BUNKERS } = await import("../data/bunkers.js");
+  assert.ok(REPEAT_GAP >= 30);
+  const last = new Map();   // word stem -> puzzle number it was last the start/goal of
+  for (const date of Object.keys(PUZZLES).sort()) {
+    const day = puzzleNumber(date);
+    for (const w of [PUZZLES[date][0], PUZZLES[date][1], BUNKERS[date][0], BUNKERS[date][1]].map(stem)) {
+      if (last.has(w) && last.get(w) !== day) assert.ok(day - last.get(w) > 30, `${w} repeats after ${day - last.get(w)} days (${date})`);
+      last.set(w, day);
+    }
+    assert.notEqual(stem(PUZZLES[date][0]), stem(PUZZLES[date][1]));
+  }
+});
+
+test("scheduler: blocked words are never picked, and variety scoring prefers a fresh shape", () => {
+  const hist = [profileOf(10, "classic", "slot", "lung", 6, ["slot", "slut", "slug", "lug", "lung"])];
+  const ctx = contextFor(hist, 11);
+  assert.ok(ctx.blocked.has("slot") && ctx.blocked.has("lung"));
+  assert.ok(!contextFor(hist, 10 + REPEAT_GAP + 1).blocked.has("slot"));   // free again after the window
+  for (const key of ["2027-03-01", "2027-03-02"]) {
+    const p = dailyPuzzle(key, friendly, COMMON, graph, known, null, ctx), q = dailyPuzzle(key, friendly, COMMON, graph, known, null, ctx);
+    assert.deepEqual(p, q);   // still deterministic
+    for (const w of [p.start, p.goal]) assert.ok(!ctx.blocked.has(stem(w)), `${key}: ${w} is blocked`);
+  }
+  const same = { mode: "classic", start: "slap", goal: "bird", par: 6, lock: -1, kinds: { s: 4, a: 0, r: 0 } };
+  const fresh = { mode: "classic", start: "moon", goal: "cheese", par: 5, lock: -1, kinds: { s: 1, a: 2, r: 1 } };
+  assert.ok(varietyScore(fresh, hist) > varietyScore(same, hist));
 });

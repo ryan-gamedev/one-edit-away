@@ -18,7 +18,7 @@ add letters on either side, so it slides along the word and ends up in the goal 
 - `lockStep` / `checkBunkerMove` / `lockedSearch` / `dailyBunker` in `src/game.js`: the tile's index is tracked through every edit;
   par is the shortest *locked* route + 1, so it can't be beaten. Puzzles prefer starts where the bunker changes the route.
 - The draft is empty like Classic: type the whole next word. On submit the move is checked against every position the tile could be in (an equal letter added beside it leaves two candidates), and the tile stays highlighted in the committed rows.
-- `data/bunkers.js` – pre-computed (`npm run build:bunkers`, 400 days; ~4 min). Later dates compute at runtime.
+- `data/bunkers.js` – pre-computed with Classic by `npm run build:daily` (400 days). Later dates compute at runtime.
 
 ## Undo and Restart (mulligans)
 
@@ -60,7 +60,7 @@ Open `/?date=YYYY-MM-DD` to play any day's puzzle.
 - `src/main.js` – UI, streaks in `localStorage`. Updates the DOM surgically (persistent tile elements, no row rebuilds).
 - `src/cues.js` / `src/sounds.js` / `src/haptics.js` – feel layer (see **Sound and haptics** below).
 - `src/fx.js` – motion layer on the Web Animations API (transform/opacity only, FLIP glides, reduced-motion aware).
-- `data/puzzles.js` – pre-computed daily puzzles (`npm run build:puzzles`, 400 days from #1). Dates past the table fall back to
+- `data/puzzles.js` – pre-computed daily puzzles (`npm run build:daily`, 400 days from #1, built together with the Bunker table). Dates past the table fall back to
   computing at runtime after first paint. Re-run before it runs out.
 - `data/words.js` – generated word lists (`npm i && npm run build:words`).
   - `DICTIONARY`: ~41k words (3–6 letters) accepted as moves.
@@ -71,9 +71,10 @@ Open `/?date=YYYY-MM-DD` to play any day's puzzle.
 Puzzle quality rules (`dailyPuzzle` / `dailyBunker`, enforced by the prebuilt-table test):
 - Start and goal each need **2+ known-word neighbours** (`knownDegree`, `MIN_ENDS`), so the first and last moves always have a choice.
 - No Classic par-7 with 2 or fewer shortest routes (`countRoutes`, `MAX_HARD_ROUTES`); no Bunker route that revisits a word (`meet>met>meet`).
-- A word is the start or goal at most `MAX_USES` (3) times per mode; the builders pass a `uses` count in.
+- **No repeats for 30 days**: a start/goal word (a plural counts as the same word, `stem`) is never reused within `REPEAT_GAP` (30) days of its last use, across *both* modes. The builder keeps one history for Classic + Bunker (`contextFor`) and blocks those words; `test/game.test.mjs` checks the shipped tables. Beyond that, a word is the start or goal at most `MAX_USES` (3) times per mode.
+- **Variety**: each day gathers up to `VARIETY_PICKS` (4) valid candidates and keeps the freshest by `varietyScore`: a different par from recent days, different word lengths, fresh first/last letters (vs the last ~4 days, both modes), a route mixing swaps/adds/removes whose dominant kind differs from yesterday, a word that grows or shrinks, and (Bunker) a different stuck-tile position. The seeded rng breaks near-ties, so it stays deterministic.
 - Obscure words (`sen`, `wen`, `lire`…) live in `KNOWN_JUNK`: still accepted as moves, never on a best path.
-- Already-played days are frozen: rebuild with `--keep-through=YYYY-MM-DD` (currently 2026-12-14). Classic takes ~7 min, Bunker ~3 min.
+- Already-played days are frozen: rebuild with `npm run build:daily -- --keep-through=YYYY-MM-DD` (currently 2026-12-14). Builds both tables in one pass.
 
 Puzzle #1 is 2026-12-12. Known rough edge: the frequency list still lets a few names/abbreviations
 through; extend `JUNK` in `scripts/build-words.mjs` to prune them.
