@@ -349,7 +349,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 }
 
 /* Frame the column as a scorecard on a darker gutter */
-@media (min-width:1100px) and (pointer:fine) {
+@media (min-width:701px) and (pointer:fine) {
   body { background:var(--tray); }
   main { background:var(--paper); box-shadow:0 0 0 2px var(--pine), 14px 14px 0 var(--sand); margin-top:18px; margin-bottom:18px; min-height:calc(100dvh - 36px); }
 }
