@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../data/words.js";
-import { PAR_SLACK, bestPath, scoreName, lockStep, lockedSearch, dailyBunker, checkBunkerMove, isOneEdit, WordGraph, dailyPuzzle, puzzleNumber, checkMove } from "../src/game.js";
+import { PAR_SLACK, knownDegree, countRoutes, MIN_ENDS, MAX_USES, MAX_HARD_ROUTES, bestPath, scoreName, lockStep, lockedSearch, dailyBunker, checkBunkerMove, isOneEdit, WordGraph, dailyPuzzle, puzzleNumber, checkMove } from "../src/game.js";
 
 const graph = new WordGraph(DICTIONARY);
 const friendly = new WordGraph(FRIENDLY), known = new WordGraph(KNOWN);
@@ -111,10 +111,9 @@ test("daily bunker puzzles are deterministic, solvable with the stuck tile, par 
   }
 });
 
-test("prebuilt bunker table matches the generator", async () => {
+test("prebuilt bunker table: played days are pinned, 400 days", async () => {
   const { BUNKERS } = await import("../data/bunkers.js");
-  const hit = BUNKERS["2026-12-12"], p = dailyBunker("2026-12-12", friendly, COMMON, graph, new Set(), known);
-  assert.deepEqual(hit, [p.start, p.goal, p.par, p.lock]);
+  assert.deepEqual(BUNKERS["2026-12-12"], ["boss", "blow", 4, 1]);   // already played: never regenerate
   assert.equal(Object.keys(BUNKERS).length, 400);
 });
 
@@ -131,4 +130,23 @@ test("bestPath: a true-minimum route, as made of known words as possible", () =>
   const b = bestPath(graph, "meet", "crest", rank, 3);                    // Bunker: matches the locked search and keeps the tile alive
   assert.equal(b.path.length - 1, lockedSearch(graph, "meet", 3, { goal: "crest" }).d);
   for (let i = 1; i < b.path.length; i++) assert.ok(lockStep(b.path[i - 1], b.locks[i - 1], b.path[i]).includes(b.locks[i]));
+});
+
+test("prebuilt tables: every start/goal has 2+ known-word neighbours, no word is overused, no hard par-7s", async () => {
+  const { PUZZLES } = await import("../data/puzzles.js"), { BUNKERS } = await import("../data/bunkers.js");
+  const KEEP = "2026-12-14";   // already-played days keep their original puzzle and are exempt
+  for (const [name, table] of [["classic", PUZZLES], ["bunker", BUNKERS]]) {
+    const uses = new Map();
+    for (const [date, [s, g, par]] of Object.entries(table)) {
+      for (const w of [s, g]) uses.set(w, (uses.get(w) ?? 0) + 1);
+      if (date <= KEEP) continue;
+      for (const w of [s, g]) assert.ok(knownDegree(known, w) >= MIN_ENDS, `${name} ${date}: ${w} has ${knownDegree(known, w)} known neighbours`);
+      if (name === "classic" && par >= 7) assert.ok(countRoutes(known, s, g) > MAX_HARD_ROUTES, `${name} ${date}: par ${par} with a near-unique route`);
+    }
+    for (const [w, n] of uses) assert.ok(n <= MAX_USES + 1, `${name}: ${w} used ${n} times`);   // +1 slack: kept days can add to a word before the cap applies
+  }
+});
+
+test("obscure words are not offered as known words", () => {
+  for (const w of ["sen", "wen", "bon", "los", "lire", "hors"]) assert.ok(!known.has(w), w);
 });

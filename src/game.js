@@ -103,24 +103,51 @@ export function hasLengthChange(g, start, goal, d) {
   return false;
 }
 
+/** Everyday-word neighbours of `w` in the known graph (0 if `w` isn't a known word). Memoised per graph. */
+const degCache = new WeakMap();
+export function knownDegree(known, w) {
+  let m = degCache.get(known); if (!m) degCache.set(known, (m = new Map()));
+  let d = m.get(w); if (d === undefined) m.set(w, (d = known.has(w) ? known.neighbors(w).length : 0));
+  return d;
+}
+/** Start and goal each need at least MIN_ENDS known-word edges, so the first move and the last move always have a choice. (Edges are symmetric: goal "incoming" = start "outgoing".) */
+export const MIN_ENDS = 2, MAX_USES = 3, MAX_HARD_ROUTES = 2;
+const rankCache = new WeakMap();
+/** Word -> frequency rank (the KNOWN list order), as the app's scorecard uses it. */
+export function knownRank(known) { let r = rankCache.get(known); if (!r) rankCache.set(known, (r = new Map([...known.words].map((w, i) => [w, i])))); return r; }
+const goodEnd = (known, w) => knownDegree(known, w) >= MIN_ENDS;
+
+/** Number of distinct shortest start→goal routes in `g` (0 if unreachable). */
+export function countRoutes(g, start, goal) {
+  const a = g.bfs(start), b = g.bfs(goal), D = a.get(goal)?.d;
+  if (D === undefined) return 0;
+  const on = [...a].filter(([w, x]) => b.get(w) && x.d + b.get(w).d === D).map(([w]) => w).sort((p, q) => a.get(p).d - a.get(q).d);
+  const onS = new Set(on), n = new Map([[start, 1]]);
+  for (const w of on) { if (w === start) continue; let c = 0; for (const p of g.neighbors(w)) if (onS.has(p) && a.get(p).d === a.get(w).d - 1) c += n.get(p) ?? 0; n.set(w, c); }
+  return n.get(goal) ?? 0;
+}
+
 /**
  * Deterministic daily puzzle: same date => same puzzle for everyone.
  * Start/goal are common words. The reference solution is routed through
  * everyday words (`friendly` graph); `par` is the true minimum over the full
  * dictionary (4-6 edits); `par` is that minimum + PAR_SLACK, so the optimal route scores a birdie.
  */
-export function dailyPuzzle(key, friendly, common, full, known = null) {
+export function dailyPuzzle(key, friendly, common, full, known = null, uses = null) {
   const rng = mulberry32(hashString("one-edit-away:" + key));
   for (let attempt = 0; attempt < 500; attempt++) {
     const start = common[Math.floor(rng() * common.length)];
+    if (known && !goodEnd(known, start)) continue;                    // the first move needs a real choice
+    if (uses && (uses.get(start) ?? 0) >= MAX_USES) continue;         // builders pass a use-count so no word dominates the calendar
     const info = friendly.bfs(start);
-    const cands = common.filter(w => { const e = info.get(w); return e && e.d >= 4 && e.d <= 6; });
+    const cands = common.filter(w => { const e = info.get(w); return e && e.d >= 4 && e.d <= 6 && (!known || goodEnd(known, w)) && (!uses || (uses.get(w) ?? 0) < MAX_USES); });
     if (!cands.length) continue;
     const goal = cands[Math.floor(rng() * cands.length)];
     const best = full.bfs(start).get(goal)?.d;
     if (!best || best < 4) continue;
     if (known && known.bfs(start).get(goal)?.d !== best) continue;   // the shortest route must be walkable with words players recognise
     if (known && (/s$/.test(start) && /s$/.test(goal) || !hasLengthChange(known, start, goal, best))) continue;   // variety: not two plurals, and a route that adds or removes a letter somewhere
+    if (known && best >= 6 && countRoutes(known, start, goal) <= MAX_HARD_ROUTES) continue;   // no par-7 with a near-unique route
     return { key, number: puzzleNumber(key), start, goal, par: best + PAR_SLACK, solution: friendly.shortestPath(start, goal) };
   }
   throw new Error("no puzzle found for " + key);
@@ -180,16 +207,19 @@ export function lockedSearch(graph, start, L, { goal = null, maxD = 99 } = {}) {
  * The locked route is 3-5 edits over everyday words and verified over the full dictionary; `par` is that + PAR_SLACK.
  * Early attempts insist the bunker actually changes the route (locked distance > unlocked distance).
  */
-export function dailyBunker(key, friendly, common, full, taken = new Set(), known = null) {
+export function dailyBunker(key, friendly, common, full, taken = new Set(), known = null, uses = null) {
   const rng = mulberry32(hashString("one-edit-away:bunker:" + key));
   for (let attempt = 0; attempt < 400; attempt++) {
     const start = common[Math.floor(rng() * common.length)];
     const lock = Math.floor(rng() * start.length);
     if (known && (lock === 0 || lock === start.length - 1)) continue;   // the stuck tile starts inside the word, so it has room to slide both ways
+    if (known && !goodEnd(known, start)) continue;                      // the first move needs a real choice
+    if (uses && (uses.get(start) ?? 0) >= MAX_USES) continue;
     const near = lockedSearch(friendly, start, lock, { maxD: 5 }), free = friendly.bfs(start), pick = attempt < 60;
     const cands = common.filter(w => {
       const d = near.get(w);
-      return d >= 3 && d <= 5 && !taken.has(start + w) && !taken.has(w + start) && (!pick || free.get(w).d < d);   // cheap on the everyday graph
+      return d >= 3 && d <= 5 && !taken.has(start + w) && !taken.has(w + start) && (!pick || free.get(w).d < d)
+        && (!known || goodEnd(known, w)) && (!uses || (uses.get(w) ?? 0) < MAX_USES);   // cheap on the everyday graph
     });
     if (!cands.length) continue;
     const goal = cands[Math.floor(rng() * cands.length)];
@@ -197,9 +227,10 @@ export function dailyBunker(key, friendly, common, full, taken = new Set(), know
     if (!best || best < 3 || best > 5) continue;
     if (known && lockedSearch(known, start, lock, { goal })?.d !== best) continue;   // as in Classic: a known-words route of minimum length must exist
     if (known) {                                                                      // variety, as in Classic, plus: the tile ends inside the goal too
-      const kb = bestPath(known, start, goal, new Map([...known.words].map(w => [w, 0])), lock);
+      const kb = bestPath(full, start, goal, knownRank(known), lock);   // the very route the scorecard will show (same graph, same ranking as main.js)
       const edge = kb.locks.at(-1) === 0 || kb.locks.at(-1) === goal.length - 1;
-      if (edge || /s$/.test(start) && /s$/.test(goal) || !kb.path.some((w, i) => i && w.length !== kb.path[i - 1].length)) continue;
+      const repeats = new Set(kb.path).size !== kb.path.length;                       // a route that revisits a word (meet>met>meet) reads like a glitch
+      if (edge || repeats || /s$/.test(start) && /s$/.test(goal) || !kb.path.some((w, i) => i && w.length !== kb.path[i - 1].length)) continue;
     }
     if (pick && full.bfs(start).get(goal).d >= best) continue;     // confirm over the full dictionary
     return { key, number: puzzleNumber(key), start, goal, lock, par: best + PAR_SLACK, bunker: true };

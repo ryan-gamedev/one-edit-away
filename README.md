@@ -69,6 +69,13 @@ Open `/?date=YYYY-MM-DD` to play any day's puzzle.
 - Puzzles are deterministic from the local date (seeded RNG), so everyone gets the same one.
   The true minimum is 4–6 edits, computed over the full dictionary so nothing can beat it; par is that + 1 (`PAR_SLACK`), so the optimal route is a birdie.
 
+Puzzle quality rules (`dailyPuzzle` / `dailyBunker`, enforced by the prebuilt-table test):
+- Start and goal each need **2+ known-word neighbours** (`knownDegree`, `MIN_ENDS`), so the first and last moves always have a choice.
+- No Classic par-7 with 2 or fewer shortest routes (`countRoutes`, `MAX_HARD_ROUTES`); no Bunker route that revisits a word (`meet>met>meet`).
+- A word is the start or goal at most `MAX_USES` (3) times per mode; the builders pass a `uses` count in.
+- Obscure words (`sen`, `wen`, `lire`…) live in `KNOWN_JUNK`: still accepted as moves, never on a best path.
+- Already-played days are frozen: rebuild with `--keep-through=YYYY-MM-DD` (currently 2026-12-14). Classic takes ~7 min, Bunker ~3 min.
+
 Puzzle #1 is 2026-12-12. Known rough edge: the frequency list still lets a few names/abbreviations
 through; extend `JUNK` in `scripts/build-words.mjs` to prune them.
 

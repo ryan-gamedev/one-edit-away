@@ -88,4 +88,5 @@ export const KNOWN_JUNK = new Set(words(`
   git lam col ide hon fil les oles pol alt
   whoa mama papa nope gosh heck ouch jeez maya hiya argh whew psst mwah phew pfft hath doth heil kang khan ming shan ling baba jedi raja
   tung bach babu sora huck ames prem perp cain bhai turk ting frau bein bien mein hast geez coco luna vega
+  sen wen bon bod dow til sic mas los hors lire sade ares bates
 `));
