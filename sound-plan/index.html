@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Golf sound design</title>
+<meta name="claude:search" content="A sound design plan for a daily word game. It lists every game event (typing tiles, rejected words, strokes, holing out, the scorecard, menus, mode and theme changes) with the sound that goes with it, and each sound can be played in the page. Also has a timeline of the winning sequence by score tier and a list of moments that stay silent. Looks like a golf scorecard on grid paper. Also called an SFX spec or audio cue sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* Plan: the game's own riso scorecard look. Tokens: paper / card / ink / pine / gold / red. Layout: one column, a scorecard-style row per event, sticky transport bar. */
+:root {
+  --paper:#f4efe0; --card:#fbf7e8; --ink:#1f2a1f; --muted:#5f5f4c; --pine:#1f4a2c;
+  --gold:#c9a227; --sand:#d9c27a; --red:#c0392b; --add:#1f7a40; --swap:#b98e00;
+  --tile:#fffdf3; --grid:#1f4a2c14; --on-pine:#f4efe0; --shadow:var(--sand);
+  --font:"Fredoka",ui-rounded,"Nunito","Varela Round",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) {
+  --paper:#0e1812; --card:#15231a; --ink:#eef0e2; --muted:#9fb0a0; --pine:#cfe3b8; --tile:#1c3024;
+  --grid:#ffffff0a; --shadow:#050b07; --red:#f07062; --add:#4fbf7a; --on-pine:#0e1812; color-scheme:dark; } }
+:root[data-theme="dark"] {
+  --paper:#0e1812; --card:#15231a; --ink:#eef0e2; --muted:#9fb0a0; --pine:#cfe3b8; --tile:#1c3024;
+  --grid:#ffffff0a; --shadow:#050b07; --red:#f07062; --add:#4fbf7a; --on-pine:#0e1812; color-scheme:dark; }
+
+* { box-sizing:border-box; }
+html { background:var(--paper); }
+body { margin:0; font:16px/1.45 var(--font); color:var(--ink); background:var(--paper); -webkit-text-size-adjust:100%; }
+.wrap { max-width:880px; margin:0 auto; padding:0 16px 64px; }
+h1,h2,h3,p { margin:0; text-wrap:balance; }
+button { font:inherit; color:inherit; cursor:pointer; }
+:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+
+/* header */
+.hero { padding:32px 0 20px; display:grid; gap:10px; }
+.eyebrow { font-weight:700; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+h1 { font-size:clamp(1.9rem,6vw,2.7rem); line-height:1.05; color:var(--pine); font-weight:700; }
+.lede { max-width:62ch; color:var(--ink); font-size:1.05rem; text-wrap:pretty; }
+.tally { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.tally span { border:2px solid var(--pine); border-radius:999px; padding:3px 12px; font-weight:600; font-size:.85rem; background:var(--card); box-shadow:2px 2px 0 var(--shadow); }
+.tally b { color:var(--pine); }
+
+/* transport (sticky): the one place to turn sound on and set volume */
+.bar { position:sticky; top:0; z-index:5; margin:0 -16px 20px; padding:10px 16px; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center;
+  background:var(--pine); color:var(--on-pine); border-bottom:2px solid var(--ink); }
+.bar label { display:flex; align-items:center; gap:8px; font-weight:600; font-size:.9rem; }
+.bar input[type=range] { width:130px; accent-color:var(--gold); }
+.bar .hint { font-size:.85rem; opacity:.85; margin-left:auto; }
+.chips { display:flex; gap:6px; }
+.chip { border:2px solid currentColor; background:transparent; border-radius:999px; padding:2px 12px; font-weight:600; font-size:.85rem; }
+.chip[aria-pressed=true] { background:var(--gold); color:#1f2a1f; border-color:#1f2a1f; }
+
+/* sections */
+section { margin-top:40px; }
+h2 { font-size:1.45rem; color:var(--pine); display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+h2 small { font-size:.85rem; font-weight:500; color:var(--muted); }
+.sub { color:var(--muted); margin-top:4px; max-width:64ch; text-wrap:pretty; }
+
+/* palette */
+.pal { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-top:14px; }
+.mat { border:2px solid var(--pine); border-radius:12px; background:var(--card); padding:12px; display:grid; gap:6px; box-shadow:3px 3px 0 var(--shadow); align-content:start; }
+.mat h3 { font-size:1.05rem; color:var(--pine); }
+.mat p { font-size:.88rem; color:var(--muted); text-wrap:pretty; }
+.mat .play { justify-self:start; }
+
+/* play button */
+.play { width:36px; height:36px; flex:none; border:2px solid var(--pine); border-radius:50%; background:var(--gold); color:#1f2a1f; display:grid; place-items:center; box-shadow:2px 2px 0 var(--shadow); transition:transform .08s; }
+.play:active { transform:translate(1px,1px); box-shadow:1px 1px 0 var(--shadow); }
+.play svg { width:14px; height:14px; margin-left:2px; }
+.play.ghost { background:var(--card); color:var(--pine); }
+
+/* event rows */
+.group { margin-top:18px; border:2px solid var(--pine); border-radius:14px; background:var(--card); overflow:hidden; box-shadow:4px 4px 0 var(--shadow);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px); background-size:24px 24px; }
+.group > header { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--pine); color:var(--on-pine); }
+.group > header h3 { font-size:1.05rem; }
+.group > header span { font-size:.82rem; opacity:.85; }
+.ev { display:grid; grid-template-columns:36px 1fr; gap:4px 14px; padding:14px; border-top:2px dashed color-mix(in srgb,var(--pine) 35%,transparent); }
+.ev:first-of-type { border-top:0; }
+.ev .txt { display:grid; gap:4px; min-width:0; }
+.ev .what { font-weight:600; font-size:1.02rem; }
+.ev .snd { text-wrap:pretty; }
+.ev .snd b { color:var(--pine); }
+.meta { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; margin-top:4px; font-size:.8rem; color:var(--muted); }
+.meta code { font:500 .78rem ui-monospace,SFMono-Regular,Menlo,monospace; background:color-mix(in srgb,var(--pine) 10%,transparent); padding:1px 6px; border-radius:5px; color:var(--ink); }
+.tag { border:1.5px solid var(--pine); border-radius:999px; padding:0 8px; font-weight:700; font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; color:var(--pine); background:var(--tile); }
+.tag.core { background:var(--pine); color:var(--on-pine); }
+.var { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.var button { border:2px solid var(--pine); background:var(--tile); border-radius:8px; padding:2px 10px; font-weight:600; font-size:.82rem; color:var(--pine); box-shadow:2px 2px 0 var(--shadow); }
+.var button:active { transform:translate(1px,1px); box-shadow:none; }
+body.core-only .ev[data-p="polish"] { display:none; }
+.empty-note { display:none; padding:14px; color:var(--muted); }
+
+/* win sequence */
+.win { margin-top:14px; border:2px solid var(--pine); border-radius:14px; background:var(--card); padding:14px; box-shadow:4px 4px 0 var(--shadow); display:grid; gap:14px; }
+.ctl { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
+.ctl .grp { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.ctl .grp > span { font-size:.8rem; font-weight:700; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; margin-right:2px; }
+.seg { border:2px solid var(--pine); background:var(--tile); color:var(--pine); border-radius:8px; padding:3px 12px; font-weight:600; font-size:.88rem; }
+.seg[aria-pressed=true] { background:var(--pine); color:var(--on-pine); }
+.tl { position:relative; display:grid; gap:6px; padding:4px 0 0; overflow-x:auto; }
+.tl-in { position:relative; min-width:560px; display:grid; gap:6px; padding-left:92px; }
+.lane { position:relative; height:26px; border-radius:6px; background:color-mix(in srgb,var(--pine) 8%,transparent); }
+.lane > i { position:absolute; left:-92px; top:0; width:86px; height:26px; display:flex; align-items:center; font-style:normal; font-size:.76rem; font-weight:700; color:var(--muted); }
+.blip { position:absolute; top:3px; height:20px; min-width:8px; border-radius:5px; background:var(--pine); border:1.5px solid var(--ink); }
+.blip.g { background:var(--gold); } .blip.r { background:var(--red); } .blip.a { background:var(--add); } .blip.s { background:var(--sand); }
+.axis { position:relative; height:16px; font-size:.72rem; color:var(--muted); margin-left:92px; min-width:468px; }
+.axis span { position:absolute; top:0; transform:translateX(-50%); } .axis span:first-child { transform:none; }
+.head { position:absolute; top:0; bottom:18px; left:92px; width:2px; background:var(--red); opacity:0; pointer-events:none; }
+.tl-note { font-size:.88rem; color:var(--muted); text-wrap:pretty; }
+
+/* silent + build notes */
+.cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; margin-top:14px; }
+.box { border:2px solid var(--pine); border-radius:14px; background:var(--card); padding:14px 16px; box-shadow:4px 4px 0 var(--shadow); }
+.box h3 { color:var(--pine); font-size:1.05rem; margin-bottom:8px; }
+.box ul { margin:0; padding-left:1.1em; display:grid; gap:6px; }
+.box li { text-wrap:pretty; }
+.box li::marker { color:var(--gold); }
+.box code { font:500 .82rem ui-monospace,SFMono-Regular,Menlo,monospace; background:color-mix(in srgb,var(--pine) 10%,transparent); padding:1px 5px; border-radius:5px; }
+footer { margin-top:40px; color:var(--muted); font-size:.85rem; }
+
+@media (max-width:520px) {
+  .bar .hint { margin-left:0; width:100%; }
+  .ev { grid-template-columns:34px 1fr; gap:4px 10px; padding:12px; }
+}
+@media (prefers-reduced-motion:reduce) { .play { transition:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">Word Golf · audio cue sheet</div>
+  <h1>Sound design</h1>
+  <p class="lede">Tactile, quiet and a little classy. Tiles sound like wooden pieces set on a board, menus sound like paper, and the win is a soft run of notes and a ball dropping in the cup. No applause, no fanfare. Press any ▶ to hear the sound.</p>
+  <div class="tally" id="tally"></div>
+</header>
+
+<div class="bar" role="region" aria-label="Playback controls">
+  <label for="vol">Volume <input id="vol" type="range" min="0" max="100" value="70"></label>
+  <div class="chips" role="group" aria-label="Which events to show">
+    <button class="chip" id="f-all" type="button" aria-pressed="true">All events</button>
+    <button class="chip" id="f-core" type="button" aria-pressed="false">Core only</button>
+  </div>
+  <span class="hint" id="hint">Tap any play button to start audio.</span>
+</div>
+
+<section id="palette">
+  <h2>Sound palette <small>five materials, one musical key</small></h2>
+  <p class="sub">Every sound is built from one of these, so the game sounds like one object. All pitched notes sit in D major pentatonic (D E F♯ A B), so sounds that overlap never clash.</p>
+  <div class="pal">
+    <div class="mat"><h3>Wood tile</h3><p>A short, dry knock: a low body, a bright click on top. Used for every tile. Pitch shifts by letter and by a random few percent, so repeated taps never sound like a loop.</p><button class="play" data-s="tile.place" aria-label="Play wood tile"><svg viewBox="0 0 14 14"><path d="M1 0l12 7-12 7z" fill="currentColor"/></svg></button></div>
+    <div class="mat"><h3>Paper</h3><p>Filtered air, no pitch. Dialogs, page turns, the card rising. Soft enough to feel, not hear.</p><button class="play" data-s="card.open" aria-label="Play paper"><svg viewBox="0 0 14 14"><path d="M1 0l12 7-12 7z" fill="currentColor"/></svg></button></div>
+    <div class="mat"><h3>Sand</h3><p>Fine grains and a dull thud. Bunker mode only: switching to it, and the stuck tile.</p><button class="play" data-s="mode.bunker" aria-label="Play sand"><svg viewBox="0 0 14 14"><path d="M1 0l12 7-12 7z" fill="currentColor"/></svg></button></div>
+    <div class="mat"><h3>Kalimba</h3><p>A plucked, round note with a short tail and a touch of room. The only musical sound in the game. Rewards and readiness cues.</p><button class="play" data-s="ready" aria-label="Play kalimba"><svg viewBox="0 0 14 14"><path d="M1 0l12 7-12 7z" fill="currentColor"/></svg></button></div>
+    <div class="mat"><h3>The cup</h3><p>A hollow plunk and a tiny rattle, like a ball dropping into the hole. Heard once a day, on the winning stroke.</p><button class="play" data-s="cup" aria-label="Play the cup"><svg viewBox="0 0 14 14"><path d="M1 0l12 7-12 7z" fill="currentColor"/></svg></button></div>
+  </div>
+</section>
+
+<section id="events">
+  <h2>Every event <small id="count-line"></small></h2>
+  <p class="sub">Found by reading <code>src/main.js</code> and <code>src/fx.js</code>. Each row names the function that would trigger the sound. <span class="tag core">Core</span> rows are the first release; <span class="tag">Polish</span> rows can follow. Where the game already vibrates, the sound is timed to the same moment.</p>
+  <div id="groups"></div>
+</section>
+
+<section id="win">
+  <h2>The winning sequence <small>what plays after the last stroke, by score</small></h2>
+  <p class="sub">Timings come straight from <code>celebrate()</code>: the tile wave starts 280 ms after the stroke and steps 70 ms per tile, confetti fires at the wave's peak, and the scorecard opens at 700 ms (par or better) or 550 ms. Longer words get longer runs.</p>
+  <div class="win">
+    <div class="ctl">
+      <div class="grp" id="tier-grp" role="group" aria-label="Score"><span>Score</span></div>
+      <div class="grp" id="len-grp" role="group" aria-label="Word length"><span>Letters</span></div>
+      <button class="play" id="win-play" aria-label="Play the winning sequence"><svg viewBox="0 0 14 14"><path d="M1 0l12 7-12 7z" fill="currentColor"/></svg></button>
+    </div>
+    <div class="tl" id="tl" aria-label="Timeline of the winning sequence"></div>
+    <p class="tl-note" id="tl-note"></p>
+  </div>
+</section>
+
+<section id="silent">
+  <h2>Where it stays quiet</h2>
+  <p class="sub">Restraint is what keeps this classy. These moments already have motion; a sound on top would turn it into noise.</p>
+  <div class="cols">
+    <div class="box"><h3>Visual only, by design</h3><ul id="silent-list"></ul></div>
+    <div class="box"><h3>Rules for the whole set</h3><ul>
+      <li><b>Loudness ladder.</b> Typing is the quietest. A stroke is a step up. The win is the loudest thing in the game, and still gentle.</li>
+      <li><b>One sound at a time per gesture.</b> A valid word gets a tile knock, then the "ready" note 60 ms later, never both at once.</li>
+      <li><b>Fast repeats back off.</b> Holding ⌫ drops to a lighter lift sound, never a machine-gun burst.</li>
+      <li><b>Never the only cue.</b> Every sound sits next to a visual change, so playing muted loses nothing.</li>
+      <li><b>No penalty tones.</b> Errors are dull wood knocks, not buzzers. Going over par is one warm low note.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="build">
+  <h2>How to build it</h2>
+  <div class="cols">
+    <div class="box"><h3>Approach</h3><ul>
+      <li><b>Synthesize in the browser</b> with Web Audio, as this page does. No audio files, about 4 KB of code, nothing to load, and the page stays playable in ~100 ms. Small noise bursts and sine layers can sound like wood and paper.</li>
+      <li>New file <code>src/sfx.js</code>, same style as <code>fx.js</code>: <code>sfx("tile.place", {letter})</code>, fire-and-forget, called from the same lines that start each animation.</li>
+      <li>If a sound ever needs more realism, swap that one name for a recorded sample. Callers don't change.</li>
+    </ul></div>
+    <div class="box"><h3>Behaviour</h3><ul>
+      <li><b>Sound on/off button</b> in the header beside the theme toggle, remembered as <code>oea:sound</code>. Default on, at modest volume.</li>
+      <li><b>Audio unlocks on the first tap or key.</b> Browsers block sound before that, so the cold-load intro is silent and the first sound a player hears is their own first letter.</li>
+      <li>Suspend audio when the tab is hidden. Cap simultaneous voices at about 8.</li>
+      <li>Phones on silent stay silent, which is what most people want from a puzzle game.</li>
+      <li>Reduced-motion does not mute sound. It is a separate preference, so the toggle is the control.</li>
+    </ul></div>
+  </div>
+</section>
+
+<footer>Previews are synthesized live in your browser, so they will sound slightly different through phone speakers than headphones. Final tuning should happen in the game itself.</footer>
+</div>
+
+<script>
+/* ---------- audio engine (Web Audio, no files) ---------- */
+const Sfx = (() => {
+  let ctx, out, verb, noiseBuf, vol = .7; const lastAt = {};
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const ltr = c => .92 + ((c.toLowerCase().charCodeAt(0) - 97) % 9 + 9) % 9 * .02;
+  function init() {
+    if (ctx) { if (ctx.state === "suspended") ctx.resume(); return true; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.knee.value = 20; comp.ratio.value = 3; comp.attack.value = .003; comp.release.value = .15;
+    out = ctx.createGain(); out.gain.value = vol; out.connect(comp); comp.connect(ctx.destination);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 1.5, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const len = Math.floor(ctx.sampleRate * .9), imp = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const ch = imp.getChannelData(c); for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    verb = ctx.createConvolver(); verb.buffer = imp;
+    const vg = ctx.createGain(); vg.gain.value = .5; verb.connect(vg); vg.connect(out);
+    return true;
+  }
+  function tone(t, f, o = {}) {
+    const { to, dur = .1, type = "sine", g = .3, a = .002, send = 0, lp } = o;
+    const osc = ctx.createOscillator(); osc.type = type; osc.frequency.setValueAtTime(f, t);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+    const e = ctx.createGain(); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    osc.connect(e); let tail = e;
+    if (lp) { const l = ctx.createBiquadFilter(); l.type = "lowpass"; l.frequency.value = lp; e.connect(l); tail = l; }
+    tail.connect(out);
+    if (send) { const s = ctx.createGain(); s.gain.value = send; tail.connect(s); s.connect(verb); }
+    osc.start(t); osc.stop(t + dur + .05);
+  }
+  function noise(t, o = {}) {
+    const { dur = .05, type = "bandpass", f = 2000, to, q = 1, g = .2, a = .002, send = 0 } = o;
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (to) fl.frequency.exponentialRampToValueAtTime(to, t + dur); fl.Q.value = q;
+    const e = ctx.createGain(); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(fl); fl.connect(e); e.connect(out);
+    if (send) { const x = ctx.createGain(); x.gain.value = send; e.connect(x); x.connect(verb); }
+    s.start(t, Math.random()); s.stop(t + dur + .05);
+  }
+  /* voices */
+  const tok = (t, { p = 1, v = 1 } = {}) => {            // wooden tile set on a board
+    const r = rand(.97, 1.03) * p;
+    tone(t, 360 * r, { to: 230 * r, dur: .07, g: .38 * v, type: "triangle", lp: 2400 });
+    tone(t, 150 * r, { to: 95 * r, dur: .09, g: .30 * v });
+    noise(t, { dur: .018, f: 3200 * r, q: 1.4, g: .30 * v });
+  };
+  const bell = (t, f, { g = .2, dur = .6, send = .3 } = {}) => {   // plucked kalimba tine
+    tone(t, f, { dur, g, a: .003, send });
+    tone(t, f * 2, { dur: dur * .45, g: g * .28, a: .002 });
+    tone(t, f * 4.1, { dur: dur * .12, g: g * .18, a: .001 });
+  };
+  /* A3 B3 D4 E4 F#4 A4 B4 D5 E5 F#5 A5 B5 D6 E6 : D major pentatonic */
+  const SC = [220, 246.94, 293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51];
+  const TIERS = {
+    birdie: { label: "Birdie", end: 12, v: 1, dur: .9, extra: "chord", conf: 1, glint: 1 },
+    par:    { label: "Par", end: 10, v: .9, dur: .75, extra: "settle", conf: 1, glint: .5 },
+    bogey:  { label: "Bogey", end: 7, v: .7, dur: .5, extra: null, conf: .4, glint: 0 },
+    rough:  { label: "Double or worse", end: 7, v: .55, dur: .4, extra: null, conf: 0, glint: 0, n: 2 },
+  };
+  const run = (t, n, tier, v = 1) => {
+    const T = TIERS[tier], count = T.n ?? n, end = T.end;
+    for (let i = 0; i < count; i++) {
+      const idx = end - (count - 1 - i) * (T.n ? 2 : 1);
+      bell(t + i * .07, SC[idx], { g: .20 * T.v * v, dur: T.dur });
+    }
+    const tail = t + (count - 1) * .07 + .09;
+    if (T.extra === "chord") [SC[7], SC[10], SC[12]].forEach((f, i) => bell(tail + i * .02, f, { g: .09 * v, dur: 1.3, send: .5 }));
+    if (T.extra === "settle") bell(tail + .04, SC[2], { g: .12 * v, dur: 1.0, send: .4 });
+  };
+  const S = {
+    "tile.place": (t, o) => tok(t, { p: o.letter ? ltr(o.letter) : 1, v: o.v ?? 1 }),
+    "tile.swap": (t, o) => { tok(t, { p: 1.18, v: .8 * (o.v ?? 1) }); noise(t + .02, { dur: .02, f: 5200, q: 2, g: .12 }); },
+    "tile.lift": (t, o) => { const v = o.v ?? 1; tone(t, 230, { to: 150, dur: .07, g: .26 * v, type: "triangle", lp: 1800 }); noise(t, { dur: .07, f: 3800, to: 1400, q: .9, g: .14 * v }); },
+    "tile.sweep": (t, o) => { const n = o.n ?? 5; for (let i = 0; i < n; i++) tok(t + i * .032 + rand(0, .01), { p: rand(.9, 1.1), v: (.7 - i * .06) * (o.v ?? 1) }); noise(t, { dur: .2, f: 3000, to: 1200, q: .6, g: .08 }); },
+    "caret": t => { noise(t, { dur: .012, f: 4200, q: 2, g: .10 }); tone(t, 1300, { dur: .02, g: .05 }); },
+    "soft.stop": (t, o) => { tone(t, 170, { to: 130, dur: .09, g: .3 * (o.v ?? 1), type: "triangle", lp: 900 }); noise(t, { dur: .015, f: 1500, q: 1, g: .12 }); },
+    "ready": t => { bell(t, SC[9], { g: .13, dur: .28 }); bell(t + .07, SC[10], { g: .15, dur: .4 }); },
+    "reject": (t, o) => { const v = o.v ?? 1; [0, .095].forEach((d, i) => { tone(t + d, i ? 150 : 185, { to: i ? 118 : 150, dur: .1, g: .34 * v, type: "triangle", lp: 800 }); noise(t + d, { dur: .015, f: 1200, q: 1, g: .12 * v }); }); },
+    "reject.lock": t => { tone(t, 120, { to: 70, dur: .16, g: .42, type: "triangle", lp: 700 }); noise(t, { dur: .2, type: "lowpass", f: 1100, to: 300, q: .5, g: .26 }); tone(t + .11, 105, { to: 70, dur: .12, g: .22, lp: 600 }); },
+    "stroke.swap": t => { tok(t, { p: 1.05 }); tok(t + .028, { p: 1.35, v: .55 }); tone(t + .06, 1100, { dur: .05, g: .05 }); },
+    "stroke.add": t => { noise(t, { dur: .09, f: 900, to: 2600, q: 1.1, g: .13 }); tok(t + .07, { p: 1.1, v: .95 }); },
+    "stroke.remove": t => { tok(t, { p: .82, v: .9 }); noise(t + .26, { dur: .13, f: 2600, to: 800, q: 1, g: .14 }); tok(t + .4, { p: .9, v: .55 }); },
+    "par.over": t => { tone(t, 147, { dur: .45, g: .22, a: .01, send: .2 }); tone(t, 294, { dur: .3, g: .06, a: .01 }); },
+    "cup": t => { tone(t, 300, { to: 120, dur: .16, g: .4, lp: 1200 }); noise(t, { dur: .12, f: 520, q: 9, g: .3 }); tone(t + .02, 520, { dur: .22, g: .08, send: .4 }); noise(t + .13, { dur: .012, f: 5200, q: 3, g: .13 }); noise(t + .17, { dur: .012, f: 4300, q: 3, g: .09 }); },
+    "confetti": (t, o) => { const v = o.v ?? 1, n = o.small ? 6 : 12; for (let i = 0; i < n; i++) noise(t + i * rand(.025, .05) + rand(0, .02), { dur: rand(.05, .12), f: rand(4500, 8500), to: rand(2000, 3500), q: .7, g: rand(.03, .07) * v, send: .15 }); noise(t, { dur: .35, f: 4000, to: 1500, q: .4, g: .05 * v }); },
+    "stamp": t => { tone(t, 120, { to: 55, dur: .16, g: .5 }); noise(t, { dur: .04, type: "lowpass", f: 1600, q: .5, g: .22 }); tone(t + .01, 300, { to: 200, dur: .06, g: .1, type: "triangle" }); },
+    "foil": (t, o) => { const v = o.v ?? 1; [2349, 3136, 3951].forEach((f, i) => tone(t + i * .06, f, { dur: .5, g: .045 * v, a: .01, send: .5 })); noise(t, { dur: .5, type: "highpass", f: 7000, q: .5, g: .02 * v, a: .1 }); },
+    "card.open": t => { noise(t, { dur: .17, f: 500, to: 1800, q: .8, g: .12 }); tok(t + .15, { p: .9, v: .45 }); },
+    "card.close": t => noise(t, { dur: .11, f: 1700, to: 450, q: .8, g: .08 }),
+    "page.next": t => noise(t, { dur: .07, f: 2200, to: 3600, q: 1.2, g: .1 }),
+    "page.back": t => noise(t, { dur: .07, f: 3600, to: 2200, q: 1.2, g: .1 }),
+    "count": (t, o) => tone(t, 1200 * (1 + (o.i || 0) * .06), { dur: .02, g: .05 }),
+    "streak": (t, o) => { bell(t, SC[7], { g: .16, dur: .9 }); bell(t + .09, SC[10], { g: .14, dur: 1 }); if (o.best) bell(t + .2, SC[13], { g: .1, dur: .9 }); },
+    "tap": t => { noise(t, { dur: .014, f: 3600, q: 1.6, g: .12 }); tone(t, 900, { to: 700, dur: .03, g: .06, type: "triangle" }); },
+    "share.ok": t => bell(t, SC[10], { g: .16, dur: .5 }),
+    "theme.dark": t => { tone(t, 520, { to: 320, dur: .05, g: .25, type: "triangle" }); noise(t, { dur: .012, f: 3000, q: 2, g: .15 }); },
+    "theme.light": t => { tone(t, 700, { to: 980, dur: .05, g: .22, type: "triangle" }); noise(t, { dur: .012, f: 4200, q: 2, g: .15 }); },
+    "mode.classic": t => { noise(t, { dur: .14, f: 1200, to: 2200, q: 1, g: .07 }); tok(t + .2, { p: 1.1, v: .5 }); },
+    "mode.bunker": t => { for (let i = 0; i < 14; i++) noise(t + rand(0, .2), { dur: .02, f: rand(3500, 7000), q: .8, g: rand(.03, .07) }); noise(t, { dur: .22, type: "lowpass", f: 1400, to: 400, q: .5, g: .07 }); tok(t + .22, { p: .78, v: .45 }); },
+    "restart.arm": t => { tok(t, { p: 1.5, v: .35 }); tok(t + .07, { p: 1.8, v: .4 }); },
+    "restart.go": t => { S["tile.sweep"](t, { n: 7 }); [.95, 1.05, 1.18].forEach((p, i) => tok(t + .34 + i * .07, { p, v: .6 })); },
+  };
+  function play(name, o = {}) {
+    if (!init()) return;
+    const now = ctx.currentTime;
+    if (lastAt[name] && now - lastAt[name] < .018 && !o.delay) return;
+    lastAt[name] = now;
+    S[name]?.(now + .01 + (o.delay || 0), o);
+  }
+  function win({ tier, n }) {
+    if (!init()) return;
+    const t0 = ctx.currentTime + .02, T = TIERS[tier], tm = timing(tier, n);
+    S["stroke.swap"](t0 + tm.stroke / 1000, {});
+    S.cup(t0 + tm.cup / 1000, {});
+    run(t0 + tm.notes[0] / 1000, n, tier);
+    if (T.conf) S.confetti(t0 + tm.confetti / 1000, { v: T.conf, small: T.conf < 1 });
+    S["card.open"](t0 + tm.card / 1000, {});
+    S.stamp(t0 + tm.stamp / 1000, {});
+    if (T.glint) S.foil(t0 + tm.glint / 1000, { v: T.glint });
+  }
+  function timing(tier, n) {   // from celebrate() and playStats() in src/main.js
+    const T = TIERS[tier], cnt = T.n ?? n, card = (tier === "birdie" || tier === "par") ? 700 : 550;
+    const notes = Array.from({ length: cnt }, (_, i) => 280 + i * 70);
+    return { stroke: 0, cup: 90, notes, confetti: 280 + Math.max(0, n - 1) * 35 + 220, card, stamp: card + 160, glint: card + 480, end: card + 480 + (T.glint ? 600 : 0) };
+  }
+  return { play, win, timing, TIERS, setVol: v => { vol = v; if (out) out.gain.value = v; }, ready: () => !!ctx };
+})();
+
+/* ---------- the event list ---------- */
+const V = (name, label, o) => ({ name, label, o });   // a playable variant
+const GROUPS = [
+  { t: "Typing and tiles", s: "the draft row", rows: [
+    { id: "tile.place", p: "core", what: "Type a letter", snd: "<b>Tile set.</b> A short wooden knock, like a Scrabble tile placed on a board. Pitch shifts a little by letter and a few percent at random.", where: "press() → insertTile()", hap: "5 ms tick", dur: "70 ms", vars: [V("tile.place", "A", { letter: "a" }), V("tile.place", "M", { letter: "m" }), V("tile.place", "T", { letter: "t" })] },
+    { id: "tile.swap", p: "core", what: "Type over a selected tile", snd: "<b>Tile swap.</b> The same wood, a touch higher and lighter, with a faint tick on top, so replacing feels different from adding.", where: "press() → setTile()", hap: "5 ms tick", dur: "60 ms" },
+    { id: "tile.lift", p: "core", what: "Backspace or Delete", snd: "<b>Tile lift.</b> A lower, drier knock with a short papery rustle falling away, like picking a tile up.", where: "removeAtStop() → dropTile()", hap: "5 ms tick", dur: "80 ms" },
+    { id: "tile.lift.rep", p: "polish", what: "Hold backspace to repeat", snd: "<b>Lighter lift, rate-limited.</b> Same sound at about half volume, no faster than one per 55 ms, so a held key sounds like a soft roll.", where: "keyboard pointerdown repeat timer", hap: "none", dur: "per tick", vars: [V("tile.lift", "Play one", { v: .5 }), V("tile.lift", "Play a run", { v: .5, run: 6, gap: 60 })] },
+    { id: "tile.sweep", p: "polish", what: "Clear the row (Esc)", snd: "<b>Tile sweep.</b> Four or five quick knocks fading out, like a hand pushing tiles aside.", where: "press('clear') → wipe()", hap: "none", dur: "200 ms" },
+    { id: "caret", p: "polish", what: "Move the caret or tap a tile to select it", snd: "<b>Caret tick.</b> The quietest sound in the game, a dry flick. For ← → Home End, and tapping a tile or the gap beside it.", where: "press() stop changes · #chain click", hap: "none", dur: "15 ms" },
+    { id: "soft.stop", p: "polish", what: "Row is full, or a key that isn't a letter", snd: "<b>Soft stop.</b> One dull knock, deliberately flat. Matches the row wobble and the \"Up to 6 letters\" / \"Letters only\" message.", where: "press() MAXLEN · keydown non-letter", hap: "none", dur: "90 ms" },
+  ]},
+  { t: "Checking a move", s: "before it counts", rows: [
+    { id: "ready", p: "core", what: "The word becomes a valid move", snd: "<b>Ready.</b> Two quiet kalimba notes, F♯ then A, landing 60 ms after the last tile knock. Matches the tiles' little bump and the ENTER key lighting up. Plays once, not on every key while it stays valid.", where: "renderSlot() wasOk false → true", hap: "none", dur: "250 ms" },
+    { id: "reject", p: "core", what: "Enter on a word that isn't allowed", snd: "<b>Not quite.</b> Two dull wooden knocks, the second lower. Reads as \"no\" without sounding like an error buzzer. Same moment as the wobble and red flash.", where: "submit() → rejectDraft()", hap: "18-30-18 ms", dur: "200 ms" },
+    { id: "reject.lock", p: "core", what: "Bunker: tried to change the stuck tile", snd: "<b>Sand thud.</b> A heavy, muffled knock with grains in it, as if the tile is buried. Lines up with the stuck tile's jolt.", where: "rejectDraft() lockAt", hap: "18-30-18 ms", dur: "260 ms" },
+  ]},
+  { t: "Playing a stroke", s: "the word locks in", rows: [
+    { id: "stroke.swap", p: "core", what: "A swap stroke lands", snd: "<b>Clack.</b> The dashed tiles lock to solid: two tiles meeting, and the label's tiny stamp tick. The same clack is the base of all three strokes.", where: "submit() → enter()", hap: "8 ms", dur: "120 ms" },
+    { id: "stroke.add", p: "core", what: "An add stroke lands", snd: "<b>Slide-in.</b> A quick soft slide as the new tile enters the row, then a settled knock.", where: "submit() → enter()", hap: "8 ms", dur: "180 ms" },
+    { id: "stroke.remove", p: "core", what: "A remove stroke lands", snd: "<b>The gap.</b> A low knock, a beat, then a soft slide as the word closes over the red tile, ending in a small settle. Follows the 450 ms gap animation.", where: "submit() → enter() ghost", hap: "8 ms", dur: "450 ms" },
+    { id: "par.over", p: "polish", what: "The stroke count goes past par", snd: "<b>One warm low note.</b> A soft D, felt more than heard, as the counter turns red. Informative, not scolding.", where: "updateHud() isOver && !wasOver", hap: "none", dur: "450 ms" },
+  ]},
+  { t: "Finishing the hole", s: "see the sequence below", rows: [
+    { id: "cup", p: "core", what: "The winning stroke lands", snd: "<b>The cup.</b> After the clack, a hollow plunk and a tiny rattle 90 ms later, like a ball dropping into the hole. The game's signature sound, heard once a day.", where: "submit() r.word === puzzle.goal", hap: "8 ms", dur: "260 ms" },
+    { id: "win.run", p: "core", what: "The tile wave", snd: "<b>Kalimba run.</b> One note per tile as each hops, rising up the pentatonic scale. Birdie ends high on D with a soft shimmer chord, par ends on A with a low D settling under it, bogey is mellower, double bogey or worse is two plain notes.", where: "celebrate() ts.forEach hop", hap: "14-40-14-40-14-40-50 (par or better)", dur: "0.6-1.5 s", win: true },
+    { id: "confetti", p: "polish", what: "Confetti", snd: "<b>Paper flutter.</b> A dozen tiny filtered bursts, like a page riffled. Full for par or better, half-size for bogey, silent beyond that, matching the confetti itself.", where: "celebrate() confetti()", hap: "none", dur: "500 ms", vars: [V("confetti", "Full", {}), V("confetti", "Small", { small: true, v: .5 })] },
+  ]},
+  { t: "Scorecard and stats", s: "the result dialog", rows: [
+    { id: "card.open", p: "core", what: "The scorecard opens", snd: "<b>Card rise.</b> Paper moving up, then a soft knock as it settles. Same sound as every dialog, so the scorecard doesn't need its own.", where: "openModal(#result)", hap: "none", dur: "250 ms" },
+    { id: "stamp", p: "core", what: "The verdict stamps in (BIRDIE, PAR…)", snd: "<b>Stamp.</b> A soft low thud, like a rubber stamp on a card. 160 ms after the card opens.", where: "playStats() #result-title spring", hap: "none", dur: "200 ms" },
+    { id: "foil", p: "polish", what: "Foil glint sweeps the verdict", snd: "<b>Glint.</b> A faint, airy shimmer of three high notes. Full for birdie, half for par, none for bogey or worse.", where: "playStats() .sheen at +480 ms", hap: "none", dur: "600 ms", vars: [V("foil", "Birdie", {}), V("foil", "Par", { v: .5 })] },
+    { id: "count", p: "polish", what: "Stroke count and stats roll up", snd: "<b>Counter ticks.</b> Five or six tiny rising blips, no louder than the caret. Skip for the stats row if it feels busy.", where: "countUp() in playStats()", hap: "none", dur: "450 ms", vars: [V("count", "Play", { run: 6, gap: 70, inc: true })] },
+    { id: "streak", p: "core", what: "Streak badge appears", snd: "<b>Streak bell.</b> Two warm notes, D then A. A personal best adds a high E on top.", where: "playStats() #badge", hap: "none", dur: "1 s", vars: [V("streak", "Streak", {}), V("streak", "Personal best", { best: true })] },
+    { id: "share", p: "core", what: "Share tapped, then copied or sent", snd: "<b>Tap, then one bright note.</b> A small button tick on press, a single kalimba A when the card is shared or copied. A failure is the quiet \"not quite\" knock.", where: "#share click handler", hap: "none", dur: "500 ms", vars: [V("tap", "Tap", {}), V("share.ok", "Shared", {}), V("reject", "Failed", { v: .6 })] },
+  ]},
+  { t: "Menus and dialogs", s: "paper sounds", rows: [
+    { id: "dlg.open", p: "core", what: "Open history, help, the share preview or the scorecard", snd: "<b>Card rise.</b> A short swell of paper and a soft settle.", where: "openModal()", hap: "none", dur: "250 ms", vars: [V("card.open", "Open", {})] },
+    { id: "dlg.close", p: "core", what: "Close a dialog (✕, Close, Esc, backdrop)", snd: "<b>Card drop.</b> The same paper, falling and shorter, quieter than opening.", where: "closeModal()", hap: "none", dur: "110 ms", vars: [V("card.close", "Close", {})] },
+    { id: "page", p: "polish", what: "Help slide: Next, Back, swipe", snd: "<b>Page turn.</b> A tiny paper tick that rises going forward and falls going back.", where: "goSlide()", hap: "none", dur: "70 ms", vars: [V("page.next", "Next", {}), V("page.back", "Back", {})] },
+    { id: "tap", p: "polish", what: "Header buttons: history, help, Show scorecard", snd: "<b>Tap.</b> A small dry tick on press. The dialog sound follows.", where: ".top and #reopen click", hap: "none", dur: "40 ms", vars: [V("tap", "Tap", {})] },
+  ]},
+  { t: "Mode, theme and restart", s: "the controls around the board", rows: [
+    { id: "mode.classic", p: "core", what: "Switch to Classic", snd: "<b>Wood slide.</b> A clean slide as the gold pill moves and the board changes sides, ending in a light knock.", where: "switchMode('classic')", hap: "none", dur: "300 ms" },
+    { id: "mode.bunker", p: "core", what: "Switch to Bunker", snd: "<b>Sand slide.</b> The same motion, but with a spray of fine grains and a duller landing. The ear knows it's the bunker before the eye does.", where: "switchMode('bunker')", hap: "none", dur: "320 ms" },
+    { id: "theme", p: "polish", what: "Light or dark toggle", snd: "<b>Switch flick.</b> A small click that drops in pitch going to dark and rises going to light.", where: "#theme-btn click", hap: "8 ms", dur: "50 ms", vars: [V("theme.dark", "To dark", {}), V("theme.light", "To light", {})] },
+    { id: "restart.arm", p: "core", what: "Restart: first tap (button says Confirm)", snd: "<b>Two rising ticks.</b> A light \"are you sure?\" that asks without alarming. Disarming after 3 seconds is silent.", where: "restart() arm", hap: "8 ms", dur: "120 ms" },
+    { id: "restart.go", p: "core", what: "Restart: second tap, back to the tee word", snd: "<b>Tiles gathered.</b> A quick cascade of knocks as the rows sweep away, then three soft knocks as the tee word is set out again.", where: "restart() → remount()", hap: "14 ms", dur: "600 ms" },
+  ]},
+  { t: "Tutorial", s: "the ? dialog", rows: [
+    { id: "demo", p: "polish", what: "The demo game plays itself", snd: "<b>The same sounds, quieter.</b> Each demo letter is a tile knock at about half volume, each stroke the normal clack. Plays only while the demo slide is showing; the 5-second replay loop stays silent after the first run.", where: "demoType() · demoShow()", hap: "none", dur: "as shown", vars: [V("tile.place", "Letter", { v: .5, letter: "w" }), V("stroke.swap", "Stroke", { v: .5 })] },
+  ]},
+];
+
+const SILENT = [
+  "The stroke counter rolling, the pips popping and the label stamping on a stroke row. They belong to the stroke sound.",
+  "Rows gliding, the draft row dropping a line, the pin row following it.",
+  "The status pill changing text, and the key preview bubble on phones.",
+  "The keyboard sliding away at the end and the Show scorecard bar rising. The win sequence already has plenty going on.",
+  "The Best path loading, the clean-card or restart chip updating, history filling in.",
+  "Restart disarming after 3 seconds. Nothing happened, so nothing sounds.",
+  "The first page load. Browsers keep audio locked until a tap or key, so the tee tiles drop in silently.",
+  "Midnight reload, restoring a saved game, and the pin letters popping on the tutorial's first slide.",
+];
+
+/* ---------- render ---------- */
+const $ = id => document.getElementById(id);
+const PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 0l12 7-12 7z" fill="currentColor"/></svg>';
+const html = (s) => s;
+let nEvents = 0, nCore = 0;
+const groupsEl = $("groups");
+
+function playVariant(v) {
+  const o = v.o || {};
+  if (o.run) { for (let i = 0; i < o.run; i++) setTimeout(() => Sfx.play(v.name, { ...o, i }), i * (o.gap || 60)); }
+  else Sfx.play(v.name, o);
+  hint();
+}
+function hint() { $("hint").textContent = "Audio on. Press any play button."; }
+
+for (const g of GROUPS) {
+  const wrap = document.createElement("div"); wrap.className = "group";
+  wrap.innerHTML = `<header><h3>${g.t}</h3><span>${g.s}</span></header>`;
+  for (const r of g.rows) {
+    nEvents++; if (r.p === "core") nCore++;
+    const row = document.createElement("div"); row.className = "ev"; row.dataset.p = r.p;
+    const main = r.vars?.[0] ?? V(r.id, r.what, {});
+    row.innerHTML = `<button class="play" type="button" aria-label="Play: ${r.what}">${PLAY}</button>
+      <div class="txt"><div class="what">${r.what}</div><div class="snd">${r.snd}</div>
+      <div class="meta"><span class="tag ${r.p === "core" ? "core" : ""}">${r.p === "core" ? "Core" : "Polish"}</span><code>${r.where}</code><span>haptic: ${r.hap}</span><span>${r.dur}</span></div></div>`;
+    const btn = row.querySelector(".play");
+    btn.addEventListener("click", () => r.win ? $("win-play").click() : playVariant(main));
+    if (r.vars && r.vars.length > 1) {
+      const vs = document.createElement("div"); vs.className = "var";
+      for (const v of r.vars) { const b = document.createElement("button"); b.type = "button"; b.textContent = v.label; b.addEventListener("click", () => playVariant(v)); vs.append(b); }
+      row.querySelector(".txt").append(vs);
+    }
+    if (r.win) { const a = document.createElement("div"); a.className = "var"; const b = document.createElement("button"); b.type = "button"; b.textContent = "Jump to the full sequence"; b.addEventListener("click", () => $("win").scrollIntoView({ behavior: "smooth" })); a.append(b); row.querySelector(".txt").append(a); }
+    wrap.append(row);
+  }
+  groupsEl.append(wrap);
+}
+$("silent-list").innerHTML = SILENT.map(s => `<li>${s}</li>`).join("");
+const distinct = new Set(Object.keys({ "tile.place":1,"tile.swap":1,"tile.lift":1,"tile.sweep":1,"caret":1,"soft.stop":1,"ready":1,"reject":1,"reject.lock":1,"stroke.swap":1,"stroke.add":1,"stroke.remove":1,"par.over":1,"cup":1,"win.run":1,"confetti":1,"card.open":1,"card.close":1,"stamp":1,"foil":1,"count":1,"streak":1,"tap":1,"share.ok":1,"page":1,"mode.classic":1,"mode.bunker":1,"theme":1,"restart.arm":1,"restart.go":1 })).size;
+$("tally").innerHTML = `<span><b>${nEvents}</b> events with a sound</span><span><b>${nCore}</b> core</span><span><b>${distinct}</b> distinct sounds</span><span><b>${SILENT.length}</b> quiet-by-design groups</span>`;
+$("count-line").textContent = `${nEvents} events in ${GROUPS.length} groups`;
+
+/* palette + toolbar */
+document.querySelectorAll(".mat .play").forEach(b => b.addEventListener("click", () => { Sfx.play(b.dataset.s, b.dataset.s === "tile.place" ? { letter: "r" } : {}); hint(); }));
+$("vol").addEventListener("input", e => Sfx.setVol(e.target.value / 100 * 1.0));
+Sfx.setVol(.7);
+function setFilter(core) {
+  document.body.classList.toggle("core-only", core);
+  $("f-all").setAttribute("aria-pressed", String(!core)); $("f-core").setAttribute("aria-pressed", String(core));
+}
+$("f-all").addEventListener("click", () => setFilter(false));
+$("f-core").addEventListener("click", () => setFilter(true));
+
+/* win timeline */
+let tier = "birdie", wlen = 4;
+const LABELS = [["stroke", "Stroke clack", "s"], ["cup", "Cup", "g"], ["notes", "Tile notes", "a"], ["confetti", "Confetti", "s"], ["card", "Card opens", ""], ["stamp", "Verdict stamp", "r"], ["glint", "Foil glint", "g"]];
+function seg(parent, items, cur, onPick) {
+  items.forEach(([k, label]) => { const b = document.createElement("button"); b.type = "button"; b.className = "seg"; b.textContent = label; b.setAttribute("aria-pressed", String(k === cur)); b.addEventListener("click", () => { onPick(k); [...parent.querySelectorAll(".seg")].forEach(x => x.setAttribute("aria-pressed", String(x === b))); drawTl(); }); parent.append(b); });
+}
+seg($("tier-grp"), Object.entries(Sfx.TIERS).map(([k, v]) => [k, v.label]), tier, k => { tier = k; });
+seg($("len-grp"), [3, 4, 5, 6].map(n => [n, String(n)]), wlen, k => { wlen = +k; });
+const SPAN = 1800;
+function drawTl() {
+  const tm = Sfx.timing(tier, wlen), T = Sfx.TIERS[tier];
+  const tl = $("tl"); tl.replaceChildren();
+  const inner = document.createElement("div"); inner.className = "tl-in";
+  const pct = ms => (ms / SPAN * 100);
+  for (const [k, label, cls] of LABELS) {
+    const lane = document.createElement("div"); lane.className = "lane"; lane.innerHTML = `<i>${label}</i>`;
+    const add = (ms, w) => { const b = document.createElement("span"); b.className = "blip " + cls; b.style.left = pct(ms) + "%"; b.style.width = pct(w) + "%"; lane.append(b); };
+    if (k === "notes") tm.notes.forEach(ms => add(ms, 55));
+    else if (k === "confetti") { if (!T.conf) { lane.style.opacity = .35; lane.title = "No sound at this score"; } else add(tm.confetti, T.conf < 1 ? 220 : 380); }
+    else if (k === "glint") { if (!T.glint) { lane.style.opacity = .35; lane.title = "No sound at this score"; } else add(tm.glint, 520); }
+    else add(tm[k], k === "card" ? 170 : k === "stamp" ? 130 : k === "cup" ? 150 : 110);
+    inner.append(lane);
+  }
+  const head = document.createElement("div"); head.className = "head"; head.id = "head"; inner.append(head);
+  const axis = document.createElement("div"); axis.className = "axis"; axis.innerHTML = [0,500,1000,1500].map(ms => `<span style="left:${ms / SPAN * 100}%">${ms ? ms / 1000 + " s" : "0"}</span>`).join("");
+  tl.append(inner, axis);
+  const none = [!T.conf && "confetti", !T.glint && "glint"].filter(Boolean);
+  $("tl-note").textContent = ({
+    birdie: "Under par: the full set. The run climbs to a high D and a soft shimmer chord rings out as the card opens, then the stamp and the glint.",
+    par: "Par: the same shape, one step lower. The run ends on A and a low D settles underneath. The glint is half strength.",
+    bogey: "Bogey: a mellower run in a lower register, small confetti, and no glint. Still pleasant, nothing celebratory.",
+    rough: "Double bogey or worse: two plain notes. No confetti, no glint, just the cup and the stamp. The game doesn't rub it in.",
+  })[tier] + (none.length ? "" : "");
+}
+drawTl();
+$("win-play").addEventListener("click", () => {
+  Sfx.win({ tier, n: wlen }); hint();
+  const h = $("head"); if (!h) return;
+  const tm = Sfx.timing(tier, wlen), w = h.parentElement.clientWidth - 92;
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  h.animate([{ transform: "translateX(0)", opacity: 1 }, { transform: `translateX(${w * tm.end / SPAN}px)`, opacity: 1 }, { transform: `translateX(${w * tm.end / SPAN}px)`, opacity: 0 }], { duration: tm.end + 200, easing: "linear", fill: "none" });
+});
+</script>
+</body>
+</html>
