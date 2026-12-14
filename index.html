@@ -21,6 +21,8 @@
     <button class="help" id="settings-btn" type="button" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><defs><mask id="gear-hole"><rect width="20" height="20" fill="#fff"/><circle cx="10" cy="10" r="2.5" fill="#000"/></mask></defs><g fill="currentColor" mask="url(#gear-hole)"><circle cx="10" cy="10" r="5.6"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(0 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(45 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(90 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(135 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(180 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(225 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(270 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(315 10 10)"/></g></svg></button>
   </header>
 
+  <div id="arch-banner" hidden><b>Archive</b> · practice round, nothing is saved <a href="./" id="arch-home">Back to today</a></div>
+
   <div id="hud">
     <div class="ends"><b id="h-tee"></b><i class="to">→</i><b id="h-pin"></b></div>
     <div class="stat">
@@ -64,6 +66,14 @@
 <dialog id="history" aria-labelledby="hist-t"><div class="panel pd">
   <div class="lbl" id="hist-t">Your history</div>
   <div id="hist-body"></div>
+  <button type="button" class="gold" id="arch-btn">Archive · play past puzzles</button>
+  <button type="button" class="gold alt hclose" data-close>Close</button>
+</div></dialog>
+
+<dialog id="archive" aria-labelledby="arch-t"><div class="panel pd">
+  <div class="lbl" id="arch-t">Archive</div>
+  <p class="hint">Past puzzles are practice rounds: nothing is saved, and your streak and history stay as they are.</p>
+  <div id="arch-body"></div>
   <button type="button" class="gold alt hclose" data-close>Close</button>
 </div></dialog>
 
@@ -79,6 +89,7 @@
   <pre id="share-text" hidden></pre>
   <div class="two"><button id="share" type="button" class="gold">Share</button><button type="button" class="gold alt" data-close>Close</button></div>
   <button id="othermode" type="button" class="gold alt"></button>
+  <button id="to-today" type="button" class="gold" hidden>Back to today's puzzle</button>
   <div id="countdown"></div>
 </div></dialog>
 <dialog id="cardview" aria-label="Your scorecard"><div class="panel pd">

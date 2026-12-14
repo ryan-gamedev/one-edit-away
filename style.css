@@ -237,6 +237,14 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .hlog .u { color:var(--add); font-weight:700; } .hlog .o { color:var(--red); font-weight:700; }
 .hempty { margin:0; font:.78rem var(--mono); color:var(--muted); }
 .hclose { margin-top:14px; width:100%; }
+#arch-banner { display:flex; align-items:center; gap:6px; padding:5px 12px; background:var(--sand); color:var(--on-gold); border-bottom:2px solid var(--bunker-edge); font:600 .68rem var(--mono); letter-spacing:.04em; } #arch-banner[hidden] { display:none; } #arch-banner b { text-transform:uppercase; letter-spacing:.12em; } #arch-banner a { margin-left:auto; color:inherit; font-weight:700; white-space:nowrap; }
+#arch-btn { margin-top:14px; width:100%; }
+#arch-body { text-align:left; } #arch-body > a.gold { display:block; text-align:center; text-decoration:none; margin-bottom:10px; }
+.alog { list-style:none; margin:0; padding:0; max-height:46vh; overflow:auto; font:.82rem var(--mono); }
+.alog li { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dotted var(--sand); } .alog li span { flex:1; }
+.alog a { padding:4px 10px; border:2px solid var(--pine); border-radius:8px; background:var(--card); color:var(--pine); font-weight:700; text-decoration:none; }
+.alog a:hover { background:var(--gold); color:var(--on-gold); }
+#to-today { width:100%; margin-top:8px; } #to-today[hidden], #stats[hidden], #countdown[hidden] { display:none; }
 
 /* ===== proposed additions ===== */
 .play { padding-left:var(--padx); padding-right:var(--padx); }

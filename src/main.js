@@ -33,14 +33,14 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 
 const gameKey = m => "oea:game:" + m;
 function persist() {
-  if (NO_SAVE || !puzzle) return;
+  if (NO_SAVE || !LIVE_DAY || !puzzle) return;   // archive puzzles are never saved
   save(gameKey(modeName()), { d: key, start: puzzle.start, goal: puzzle.goal, path: state.path, locks: state.locks, done: state.done, tb: state.tb, best: state.best ?? null, stats: finalStats });
 }
 /** A saved game for this mode if it is for the same day and puzzle; otherwise null. */
 // a replay remembers the score to beat: {path, locks, tb} of the best finished attempt
 const validBest = b => b && Array.isArray(b.path) && b.path.length > 1 && b.path.every(w => typeof w === "string") && Array.isArray(b.locks) && b.locks.length === b.path.length ? { path: b.path, locks: b.locks, tb: Number.isInteger(b.tb) && b.tb > 0 ? b.tb : 0 } : null;
 function restore(mode, p) {
-  if (NO_SAVE) return null;
+  if (NO_SAVE || !LIVE_DAY) return null;
   const g = load(gameKey(mode), null);
   if (!g || g.d !== key || g.start !== p.start || g.goal !== p.goal || !Array.isArray(g.path) || g.path[0] !== p.start) return null;
   if (!g.path.every(w => typeof w === "string") || (mode === "bunker" && (!Array.isArray(g.locks) || g.locks.length !== g.path.length))) return null;
@@ -468,6 +468,32 @@ $("sw-sound").addEventListener("click", () => { sounds.setEnabled(!sounds.enable
 $("settings-btn").addEventListener("click", () => { syncSoundSwitch(); openModal($("settings")); });
 
 $("hist-btn").addEventListener("click", () => { fillHistory(); openModal($("history")); });
+
+// ---- archive: every past puzzle, playable as a throwaway round (?date= reloads the page in archive mode, which saves nothing) ----
+const todayKey = dateKey(), BASE = location.pathname;
+function fillArchive() {
+  const body = $("arch-body"), days = [];
+  for (let d = new Date(todayKey + "T00:00:00"); ; ) {
+    d.setDate(d.getDate() - 1);
+    const k = dateKey(d);
+    if (puzzleNumber(k) < 1) break;
+    days.push(k);
+  }
+  body.replaceChildren();
+  if (!LIVE_DAY) { const a = el("a", "gold", "← Back to today's puzzle"); a.href = BASE + "#" + modeName(); body.append(a); }
+  if (!days.length) return body.append(el("p", "hempty", "Past puzzles will appear here after the first day."));
+  const ul = el("ul", "alog");
+  for (const k of days) {
+    const li = document.createElement("li");
+    const when = new Date(k + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    li.append(el("span", "", `#${puzzleNumber(k)} · ${when}`));
+    for (const [m, name] of [["classic", "Classic"], ["bunker", "Bunker"]]) { const a = el("a", "", name); a.href = `${BASE}?date=${k}#${m}`; li.append(a); }
+    ul.append(li);
+  }
+  body.append(ul);
+}
+$("arch-btn").addEventListener("click", () => { closeModal($("history")); fillArchive(); openModal($("archive")); });
+$("to-today").addEventListener("click", () => { location.href = BASE + "#" + modeName(); });
 function introHelp() {           // first ever visit: the ? tutorial opens by itself, once; nothing else is added to the board
   let seen = false; try { seen = !!localStorage.getItem("oea:seen-help"); localStorage.setItem("oea:seen-help", "1"); } catch {}
   if (!seen && !BUNKER) setTimeout(() => { if (!modalOpen() && !state.done) openHelp(); }, 400);   // a first visit straight into Bunker gets the Bunker intro instead
@@ -543,7 +569,7 @@ let finalStats = null, counted = false;
 const shareUrl = () => location.origin + location.pathname.replace(/index\.html$/, "") + (BUNKER ? "#bunker" : "");
 function fillResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
-  $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}${LIVE_DAY ? "" : " · Practice"}`;
+  $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}${LIVE_DAY ? "" : " · Archive"}`;
   $("r-num").textContent = moves; $("r-par").textContent = `strokes · par ${puzzle.par}`;
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i < moves ? ({ "~": "s", "+": "p", "-": "m" }[editKind(path()[i], path()[i + 1])]) + (i >= puzzle.par ? " over" : "") : "left")));   // one pip per stroke in that edit's colour (gold swap, green add, red remove: the share card's pips and emoji match); a ring marks strokes past par; hollow = under par
   $("result-title").textContent = scoreName(moves, puzzle.par).toUpperCase();   // same names as the share card
@@ -551,14 +577,16 @@ function fillResult() {
   note.className = tb ? "pencil" : "seal";
   note.innerHTML = tb ? `Mulligan Used <small>· the score stands</small>` : "✓ Clean card <small>· no mulligans</small>";
   $("share-text").textContent = shareText(puzzle, path(), { url: shareUrl(), streak: finalStats?.streak ?? 0, tb });
+  for (const id of ["stats", "badge", "countdown"]) $(id).hidden = !LIVE_DAY;   // archive plays leave no trace: no stats, streak or countdown
+  $("to-today").hidden = LIVE_DAY;
   const s = finalStats, b = $("badge");
   document.querySelectorAll("#stats [data-s]").forEach(n => { n.textContent = s ? (s.was?.[n.dataset.s] ?? s[n.dataset.s]) : 0; });   // show the old totals first, never a 0 that then jumps
-  b.hidden = !(s && s.streak >= 2);
+  b.hidden = !LIVE_DAY || !(s && s.streak >= 2);
   if (!b.hidden) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
   fillBest();
   tickCountdown();
   const other = BUNKER ? "classic" : "bunker", g = load(gameKey(other), null), nm = other === "bunker" ? "Bunker" : "Classic";
-  const otherDone = sessions[other]?.state.done || (g && g.d === key && g.path?.at?.(-1) === g.goal);
+  const otherDone = sessions[other]?.state.done || (LIVE_DAY && g && g.d === key && g.path?.at?.(-1) === g.goal);
   $("othermode").textContent = otherDone ? `See today's ${nm} result` : other === "bunker" ? "Now try Bunker: one tile is stuck" : "Now try Classic";
   $("othermode").dataset.mode = other;
 }
@@ -956,7 +984,7 @@ function switchMode(mode) {
   BUNKER = mode === "bunker";
   cue(BUNKER ? CUE.MODE_BUNKER : CUE.MODE_CLASSIC);
   document.body.classList.toggle("bunker", BUNKER);                    // header edge colour eases over
-  try { localStorage.setItem("oea:mode", mode); } catch {}
+  if (LIVE_DAY) try { localStorage.setItem("oea:mode", mode); } catch {}
   try { history.replaceState(null, "", "#" + mode); } catch { try { location.hash = mode; } catch {} }
   placeThumb(true);
   // out: the board slides away from the new mode's side …
@@ -978,6 +1006,7 @@ function switchMode(mode) {
 
 $("hole").textContent = puzzleNumber(key);
 $("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+if (!LIVE_DAY) $("arch-banner").hidden = false;
 for (const [id, mode] of [["m-classic", "classic"], ["m-bunker", "bunker"]]) {
   const a = $(id); a.href = "#" + mode;
   a.addEventListener("click", e => { e.preventDefault(); switchMode(mode); });
