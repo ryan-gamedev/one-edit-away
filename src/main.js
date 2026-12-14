@@ -34,20 +34,22 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const gameKey = m => "oea:game:" + m;
 function persist() {
   if (NO_SAVE || !puzzle) return;
-  save(gameKey(modeName()), { d: key, start: puzzle.start, goal: puzzle.goal, path: state.path, locks: state.locks, done: state.done, tb: state.tb, stats: finalStats });
+  save(gameKey(modeName()), { d: key, start: puzzle.start, goal: puzzle.goal, path: state.path, locks: state.locks, done: state.done, tb: state.tb, best: state.best ?? null, stats: finalStats });
 }
 /** A saved game for this mode if it is for the same day and puzzle; otherwise null. */
+// a replay remembers the score to beat: {path, locks, tb} of the best finished attempt
+const validBest = b => b && Array.isArray(b.path) && b.path.length > 1 && b.path.every(w => typeof w === "string") && Array.isArray(b.locks) && b.locks.length === b.path.length ? { path: b.path, locks: b.locks, tb: Number.isInteger(b.tb) && b.tb > 0 ? b.tb : 0 } : null;
 function restore(mode, p) {
   if (NO_SAVE) return null;
   const g = load(gameKey(mode), null);
   if (!g || g.d !== key || g.start !== p.start || g.goal !== p.goal || !Array.isArray(g.path) || g.path[0] !== p.start) return null;
   if (!g.path.every(w => typeof w === "string") || (mode === "bunker" && (!Array.isArray(g.locks) || g.locks.length !== g.path.length))) return null;
   const done = g.path.at(-1) === p.goal;
-  return { st: { path: g.path, locks: mode === "bunker" ? g.locks : [], done, tb: Number.isInteger(g.tb) && g.tb > 0 ? g.tb : 0 }, stats: done ? g.stats ?? null : null };
+  return { st: { path: g.path, locks: mode === "bunker" ? g.locks : [], done, tb: Number.isInteger(g.tb) && g.tb > 0 ? g.tb : 0, best: validBest(g.best) }, stats: g.stats ?? null };
 }
 
 let puzzle = null, ready = false;
-let state = { path: [], locks: [], done: false, tb: 0 };   // tb = mulligans (restarts + undos) this hole: the score stands, but the card is marked   // locks[i] = index of the stuck tile in path[i] (Bunker only)
+let state = { path: [], locks: [], done: false, tb: 0, best: null };   // tb = mulligans (restarts + undos) this hole: the score stands, but the card is marked   // locks[i] = index of the stuck tile in path[i] (Bunker only)
 const path = () => state.path;
 const current = () => path().at(-1);
 const lockIdx = () => (BUNKER ? state.locks.at(-1) : []);   // indices the stuck tile could be at in the current word
@@ -266,6 +268,14 @@ const dropFocus = () => { if (pointerNav) document.activeElement?.closest?.("but
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", dropFocus);
 document.querySelector(".top").addEventListener("click", () => setTimeout(dropFocus, 0));
 $("reopen").addEventListener("click", () => openModal($("result")));
+// Replay: play the hole again for a better score. It starts with a mulligan already used; only a lower stroke count replaces the old card.
+$("replay").addEventListener("click", () => {
+  if (!ready || switching || !state.done) return;
+  const { path: p, locks, tb } = state;
+  closeModal($("result"));
+  state = { path: [puzzle.start], locks: [[puzzle.lock]], done: false, tb: 1, best: { path: p, locks, tb } };
+  mount(puzzle, state, { finalStats }); persist(); cue(CUE.RESTART_GO);
+});
 $("othermode").addEventListener("click", () => { const m = $("othermode").dataset.mode; closeModal($("result")); switchMode(m); });
 // ---- help: one rule per slide (swipe, or Back/Next) ----
 const BASE_SLIDES = [
@@ -485,6 +495,24 @@ function recordStats() {
   const hit = strokes < puzzle.par, par = strokes === puzzle.par;   // what this game added, so the scorecard can roll from the old totals
   return { ...s, was: { played: s.played - 1, streak: kept ? was0.streak : 0, best: was0.best, birdies: s.birdies - (hit ? 1 : 0), perfect: s.perfect - (par ? 1 : 0) } };
 }
+/** A replay just finished: keep whichever attempt scored fewer strokes. Returns true when the old score stands. */
+function settleReplay() {
+  const b = state.best, now = path().length - 1, was = b.path.length - 1;
+  state.best = null;
+  if (now >= was) { state.path = b.path; state.locks = b.locks; state.tb = b.tb; return true; }
+  if (finalStats && LIVE_DAY) {   // a better score: the day's birdie/par tallies and history entry follow it (streak and games played are untouched)
+    const s = load(statsKey(), null), par = puzzle.par;
+    if (s) {
+      s.birdies ??= 0; s.perfect ??= 0;
+      if (was < par) s.birdies--; else if (was === par) s.perfect--;
+      if (now < par) s.birdies++; else if (now === par) s.perfect++;
+      save(statsKey(), s); finalStats = { ...finalStats, birdies: s.birdies, perfect: s.perfect };
+    }
+    const log = load("oea:history", []), e = log.find(x => x.d === key && x.m === (BUNKER ? "b" : "c"));
+    if (e) { e.s = now; e.t = state.tb; save("oea:history", log); }
+  }
+  return false;
+}
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
 // so it is built on first win, after the celebration has started, and each puzzle's answer is cached.
 const RANK = new Map(KNOWN.map((w, i) => [w, i]));
@@ -649,11 +677,18 @@ function submit() {
   cue(STROKE_CUE[editKind(prev, r.word)]);
   if (r.word === puzzle.goal) {
     cue(CUE.HOLED_OUT, { delay: .09 });   // the ball drops in the cup, just after the stroke lands
-    state.done = true; finalStats = recordStats(); persist();
+    state.done = true;
+    const kept = state.best ? settleReplay() : (finalStats = recordStats(), false);   // kept: the replay did not beat the old score, so the old card stands
+    persist();
     li.remove(); prompt("");
     if (goal) {   // the flag row has done its job: it rises into the draft's slot while fading out, then goes
       const g = anim(goal, [{ transform: "none", opacity: 1 }, { transform: "translateY(-10px)", opacity: 0 }], { duration: 260, easing: EASE.out, fill: "forwards" });
       g ? g.finished.then(() => goal.remove(), () => goal.remove()) : goal.remove();
+    }
+    if (kept) {   // show the replay land, then put the board back to the score that stands
+      enter(row); retireKeyboard(); const st = state;
+      setTimeout(() => { if (state !== st) return; mount(puzzle, state, { finalStats }); openModal($("result")); }, 900);
+      return;
     }
     fillResult(); enter(row); celebrate(row, path().length - 1); retireKeyboard();
     return;
@@ -782,7 +817,7 @@ $("share").addEventListener("click", async () => {
 // ---- restart: one button back to the tee word. The score is never touched; a hole with no restarts earns a "clean card", otherwise the card says Mulligan Used. ----
 function remount() {
   const d0 = $("draft")?.getBoundingClientRect().top, g0 = $("chain").querySelector(".goal")?.getBoundingClientRect().top;   // where the rows below the strokes were
-  const m = mount(puzzle, state, null); persist();
+  const m = mount(puzzle, state, { finalStats }); persist();
   // the draft and flag rows glide to their new spots (as they do when a stroke lands), instead of jumping; the strokes above don't move
   if (d0 != null) anim(m.draft, [{ transform: `translateY(${d0 - m.draft.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, easing: EASE.out });
   const goal = $("chain").querySelector(".goal");
@@ -826,7 +861,7 @@ $("t-undo").addEventListener("click", undo);
 // ---- boot + mode switching: nothing here reloads the page ----
 const modeName = () => (BUNKER ? "bunker" : "classic");
 const sessions = {};            // each mode keeps its own game while you play the other
-const fresh = p => ({ path: [p.start], locks: [[p.lock]], done: false, tb: 0 });
+const fresh = p => ({ path: [p.start], locks: [[p.lock]], done: false, tb: 0, best: null });
 const puzzleFor = mode => {
   const hit = (mode === "bunker" ? BUNKERS : PUZZLES)[key];
   return hit ? { key, number: puzzleNumber(key), start: hit[0], goal: hit[1], par: hit[2], lock: mode === "bunker" ? hit[3] : -1, bunker: mode === "bunker" } : null;
@@ -890,7 +925,7 @@ function showSkeleton() {
 function loadMode(mode, then) {
   const ses = sessions[mode];
   if (ses) return then(ses.puzzle, ses.state, ses);
-  const start = (q) => { const r = restore(mode, q); return r ? then(q, r.st, r.st.done ? { finalStats: r.stats } : null) : then(q, fresh(q), null); };
+  const start = (q) => { const r = restore(mode, q); return r ? then(q, r.st, r.st.done || r.st.best ? { finalStats: r.stats } : null) : then(q, fresh(q), null); };
   const p = puzzleFor(mode);
   if (p) return start(p);
   showSkeleton();

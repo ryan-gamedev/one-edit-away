@@ -196,6 +196,7 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 
 /* bar that replaces the keyboard after a hole is finished */
 .resbar { padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:2px solid var(--pine); background:var(--tray); }
+.resbar { display:flex; gap:10px; } .resbar .gold { flex:1; } .resbar #replay { flex:.6; }
 .resbar[hidden] { display:none; }
 .dock.done { position:sticky; }
 
