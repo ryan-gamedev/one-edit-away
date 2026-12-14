@@ -242,7 +242,7 @@ function keepVisible(draftEl) {
 // ---- modals: native <dialog> (focus trap, Esc, inert page) with animated open/close ----
 function openModal(d) {
   if (d.open) return;
-  disarm();   // an armed Restart / Undo / Replay must not stay armed behind a dialog
+  disarm();   // an armed Restart / Undo must not stay armed behind a dialog
   cue(CUE.DIALOG_OPEN);
   for (const an of d.getAnimations({ subtree: true })) an.cancel();   // drop any leftover fill-forwards from a previous close
   d.showModal();
@@ -276,7 +276,7 @@ $("reopen").addEventListener("click", () => openModal($("result")));
 // Replay: play the hole again as a throwaway round (like an archive puzzle). It starts with a mulligan already used and saves nothing;
 // the saved scorecard stays exactly as it was and "Done" / "Back to my scorecard" returns to it.
 $("replay").addEventListener("click", () => {
-  if (!ready || switching || !state.done || !confirmed("replay")) return;
+  if (!ready || switching || !state.done) return;
   const orig = state.replay?.orig ?? state, origStats = state.replay ? state.replay.origStats : finalStats;
   closeModal($("result"));
   state = { path: [puzzle.start], locks: [[puzzle.lock]], done: false, tb: 1, replay: { orig, origStats } };
@@ -285,8 +285,8 @@ $("replay").addEventListener("click", () => {
 function endReplay() {   // back to the saved scorecard
   if (!state.replay || !ready || switching) return;
   const { orig, origStats } = state.replay;
-  state = orig; mount(puzzle, state, { finalStats: origStats });   // the result dialog (if open) refills in place; otherwise open it
-  if (!$("result").open) openModal($("result"));
+  closeModal($("result"));   // lands on the finished board; "Show scorecard" reopens the saved result
+  state = orig; mount(puzzle, state, { finalStats: origStats });
 }
 $("to-card").addEventListener("click", endReplay);
 $("othermode").addEventListener("click", () => { const m = $("othermode").dataset.mode; closeModal($("result")); switchMode(m); });
@@ -861,7 +861,7 @@ function remount() {
 }
 // Both buttons are two-tap: the first tap arms the button ("Confirm", red, 3 s), the second does it. A stroke, a mode flip or arming the other button cancels it.
 let armT, armed = null;
-const BTN_LABEL = { "t-restart": "Restart", "t-undo": "Undo", replay: "Replay" };
+const BTN_LABEL = { "t-restart": "Restart", "t-undo": "Undo" };
 const disarm = () => { clearTimeout(armT); if (armed) { armed.classList.remove("arm"); armed.lastElementChild.textContent = BTN_LABEL[armed.id]; } armed = null; };
 function confirmed(id) {   // true on the second tap
   const b = $(id);

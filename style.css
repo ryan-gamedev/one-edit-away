@@ -417,7 +417,3 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 /* Bunker: an added tile that could just as well be the stuck one (the same letter added beside it) is half sand (hatched, bottom-left), half add-green (top-right), cut from the top-left corner to the bottom-right */
 .t.lock.chg.add, .play li.won .t.lock.chg.add, :root[data-theme="dark"] .t.lock.chg.add, :root[data-theme="dark"] .play li.won .t.lock.chg.add {
   background:linear-gradient(to top right,transparent 50%,var(--add) 50%),repeating-linear-gradient(135deg,#ecdca8 0 5px,#d2b96a 5px 10px); color:#fff; text-shadow:0 0 2px #1f2a1f,0 0 2px #1f2a1f,0 1px 3px #1f2a1f; border-color:#14562c #14562c #8a6d00 #8a6d00; }
-
-/* the Replay button arms like Undo/Restart */
-.resbar .gold.arm { background:var(--red); border-color:var(--red); color:#fff; }
-:root[data-theme="dark"] .resbar .gold.arm { color:#1f2a1f; }
