@@ -196,6 +196,7 @@ export async function renderCard(puzzle, path, opts = {}) {
   c.font = "600 46px Fredoka, system-ui, sans-serif"; c.fillStyle = CREAM;
   const sc = diff < 0 ? `−${-diff}` : diff === 0 ? "±0" : `+${diff}`;
   spaced(c, `${sc}   ·   ${strokes} STROKES   ·   PAR ${par}`, CW / 2, vy + 78, 3);
+  if (opts.mulligan) { c.font = "600 34px Fredoka, system-ui, sans-serif"; spaced(c, "MULLIGAN USED", CW / 2, vy + 128, 4); }   // with the score info; clean runs add nothing
   // route
   const top = vy + 90;
   const groundY = top + 430;
@@ -217,8 +218,7 @@ export async function renderCard(puzzle, path, opts = {}) {
   }
   c.textBaseline = "alphabetic";
   c.fillStyle = puzzle.bunker ? "#2b2411" : "rgba(244,239,224,.9)"; c.font = "500 34px Fredoka, system-ui, sans-serif";   // dark on sand
-  const note = [opts.streak >= 2 && `${opts.streak}-DAY STREAK`, opts.mulligan && "MULLIGAN USED"].filter(Boolean).join("   ·   ");   // one line: clean runs without a streak add nothing
-  if (note) spaced(c, note, CW / 2, py + pr + 40, 4);
+  if (opts.streak >= 2) spaced(c, `${opts.streak}-DAY STREAK`, CW / 2, py + pr + 40, 4);
   if (opts.url) {                                               // the link: a solid pill (deep green, or dark bark on sand) so it reads as the call to action
     let fs2 = 42; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`;
     while (c.measureText(opts.url).width > CW - 260 && fs2 > 22) { fs2 -= 2; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`; }
