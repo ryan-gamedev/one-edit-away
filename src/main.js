@@ -741,13 +741,13 @@ function remount() {
   if (goal && g0 != null) anim(goal, [{ transform: `translateY(${g0 - goal.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, delay: 40, easing: EASE.out });
   keepVisible(m.draft);
 }
-// There is no undo, so a stray tap must not wipe the hole: the first tap arms the button ("Tap again"), the second restarts.
+// There is no undo, so a stray tap must not wipe the hole: the first tap arms the button ("Confirm"), the second restarts.
 let armT;
 const disarm = () => { clearTimeout(armT); const b = $("t-restart"); b.classList.remove("arm"); b.lastElementChild.textContent = "Restart"; };
 function restart() {
   if (!ready || switching || state.done || path().length < 2 || modalOpen()) return;
   const b = $("t-restart");
-  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.lastElementChild.textContent = "Tap again"; armT = setTimeout(disarm, 3000); haptic(8); return; }
+  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.lastElementChild.textContent = "Confirm"; armT = setTimeout(disarm, 3000); haptic(8); return; }
   disarm();
   state.tb++; state.path = [puzzle.start]; state.locks = [[puzzle.lock]];
   remount(); haptic(14);

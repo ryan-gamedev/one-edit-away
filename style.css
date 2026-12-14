@@ -331,3 +331,4 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .dock.done .tray { display:none; }
 .tray button.arm { background:var(--red); border-color:var(--red); color:#fff; box-shadow:2px 2px 0 var(--sand); }
 #tk-note { margin:6px 0 2px; text-align:center; font:700 .9rem var(--mono); letter-spacing:.04em; } #tk-note small { font-weight:500; color:var(--muted); letter-spacing:0; }
+:root[data-theme="dark"] .tray button.arm { color:#1f2a1f; }   /* the dark theme's red is light: dark text keeps "Confirm" readable */

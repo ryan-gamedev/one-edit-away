@@ -23,7 +23,7 @@ add letters on either side, so it slides along the word and ends up in the goal 
 ## Restart
 
 A tray above the keyboard holds one **Restart** button (back to the tee word) and a live chip: **✓ Clean** until the first restart, then **✎ N restarts**.
-There is no undo. Because a restart can't be reversed, the first tap arms the button (**Tap again**, red, 3 s) and the second restarts; a stroke or a mode flip cancels it.
+There is no undo. Because a restart can't be reversed, the first tap arms the button (**Confirm**, red, 3 s) and the second restarts; a stroke or a mode flip cancels it.
 It costs nothing: the **score stands**, so streaks, stats and par are untouched. What changes is the record: the scorecard says
 `✓ Clean card` or `✎ N restarts`, the share text carries the same line, and history marks restarted holes with ✎.
 
