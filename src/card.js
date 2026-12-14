@@ -82,6 +82,24 @@ function drawBall(c, x, y, r, glow) {
   c.restore();
 }
 
+/** A pip: a little golf ball (shaded white, dimpled) ringed in the edit's colour, so the kind still reads without a glyph. */
+function drawPip(c, x, y, r, color) {
+  c.save();
+  const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
+  g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#d9d5c3");
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = g; c.fill();
+  c.clip();   // dimples stay inside the ball
+  c.fillStyle = "rgba(60,70,55,.22)";
+  const d = r * 0.1, step = r * 0.42;
+  for (let row = -2; row <= 2; row++) for (let col = -2; col <= 2; col++) {
+    const px = x + col * step + (row & 1 ? step / 2 : 0), py = y + row * step * 0.87;
+    if (Math.hypot(px - x, py - y) < r * 0.78) { c.beginPath(); c.arc(px, py, d, 0, 7); c.fill(); }
+  }
+  c.restore();
+  c.beginPath(); c.arc(x, y, r - 2.5, 0, 7); c.lineWidth = 5; c.strokeStyle = color; c.stroke();   // the kind: gold swap, green add, red remove
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.lineWidth = 3; c.strokeStyle = "#0a1f12"; c.stroke();
+}
+
 /** Word as a row of letter tiles, centered on cx, top at y. `lock` marks the stuck bunker tile. */
 function wordTiles(c, word, cx, y, cell, lock, strong, sand) {
   const gap = Math.max(3, cell * 0.08), w = word.length * cell + (word.length - 1) * gap;
@@ -210,8 +228,7 @@ export async function renderCard(puzzle, path, opts = {}) {
     const x = CW / 2 - pw / 2 + pr + i * (pr * 2 + pg);
     if (i < strokes) {
       const k = EDIT_STYLE[kindOf(path[i], path[i + 1])];
-      c.beginPath(); c.arc(x, py, pr, 0, 7); c.fillStyle = k.color; c.fill(); c.lineWidth = 4; c.strokeStyle = "#0a1f12"; c.stroke();
-      c.fillStyle = INK; c.font = `700 ${Math.round(pr * 1.4)}px Fredoka, system-ui, sans-serif`; c.fillText(k.glyph, x, py + 2);
+      drawPip(c, x, py, pr, k.color);
     } else {
       c.beginPath(); c.arc(x, py, pr, 0, 7); c.lineWidth = 3; c.strokeStyle = puzzle.bunker ? "rgba(43,36,17,.55)" : "rgba(244,239,224,.45)"; c.setLineDash([4, 6]); c.stroke(); c.setLineDash([]);
     }
