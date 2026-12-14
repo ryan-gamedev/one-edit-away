@@ -82,26 +82,12 @@ function drawBall(c, x, y, r, glow) {
   c.restore();
 }
 
-/** A sand trap: a dark lip, a sand pit, a few grains. Centered on (x, y). */
-function bunker(c, x, y, cell) {
-  const rx = cell * 1.55, ry = cell * 0.7;
-  c.save();
-  c.fillStyle = "#14391f"; c.beginPath(); c.ellipse(x, y + 4, rx + 7, ry + 7, 0, 0, 7); c.fill();     // shaded lip
-  const g = c.createLinearGradient(0, y - ry, 0, y + ry); g.addColorStop(0, "#c9b266"); g.addColorStop(1, "#ecd994");
-  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill();
-  c.lineWidth = 3; c.strokeStyle = "#a88f3f"; c.stroke();
-  c.fillStyle = "rgba(138,109,0,.45)";
-  [[-0.8, 0.35], [0.7, 0.45], [-0.45, 0.65], [0.9, -0.1], [0.1, 0.72], [-0.95, -0.15], [0.45, 0.2], [-0.2, 0.3]].forEach(([dx, dy]) => { c.beginPath(); c.arc(x + dx * rx, y + dy * ry, 2.6, 0, 7); c.fill(); });
-  c.restore();
-}
-
 /** Word as a row of letter tiles, centered on cx, top at y. `lock` marks the stuck bunker tile. */
 function wordTiles(c, word, cx, y, cell, lock, strong) {
   const gap = Math.max(3, cell * 0.08), w = word.length * cell + (word.length - 1) * gap;
   c.save();
   c.font = `700 ${Math.round(cell * 0.72)}px Fredoka, ui-rounded, system-ui, sans-serif`;
   c.textAlign = "center"; c.textBaseline = "middle";
-  if (lock >= 0 && lock < word.length) bunker(c, cx - w / 2 + lock * (cell + gap) + cell / 2, y + cell * 0.92, cell);   // the stuck tile sits in a sand trap
   [...word].forEach((ch, k) => {
     const x = cx - w / 2 + k * (cell + gap);
     c.fillStyle = "rgba(0,0,0,.35)"; rr(c, x, y + 5, cell, cell, cell * 0.2); c.fill();
@@ -127,9 +113,9 @@ function drawRoute(c, path, lock, area) {
   for (let i = 0; i < n - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; c.quadraticCurveTo(pts[i][0], pts[i][1] + 6, mx, my + 6); }
   c.lineTo(pts[n - 1][0] + 40, pts[n - 1][1] + 6); c.lineTo(CW, Y(n - 1) + 6); c.lineTo(CW, CH); c.closePath();
   const hg = c.createLinearGradient(0, base - 40, 0, area.bottom);
-  hg.addColorStop(0, "#3f9157"); hg.addColorStop(1, "#1a4a2c");
+  hg.addColorStop(0, lock >= 0 ? "#dcc77f" : "#3f9157"); hg.addColorStop(1, lock >= 0 ? "#977f3b" : "#1a4a2c");   // Bunker: the whole hill is sand
   c.fillStyle = hg; c.fill();
-  c.lineWidth = 6; c.strokeStyle = "rgba(190,240,170,.55)"; c.stroke();
+  c.lineWidth = 6; c.strokeStyle = lock >= 0 ? "rgba(255,246,205,.7)" : "rgba(190,240,170,.55)"; c.stroke();
   c.restore();
 
   // arcs, drawn back to front so the later shots sit on top
@@ -226,7 +212,7 @@ export async function renderCard(puzzle, path, opts = {}) {
     }
   }
   c.textBaseline = "alphabetic";
-  c.fillStyle = "rgba(244,239,224,.9)"; c.font = "500 34px Fredoka, system-ui, sans-serif";
+  c.fillStyle = puzzle.bunker ? "#2b2411" : "rgba(244,239,224,.9)"; c.font = "500 34px Fredoka, system-ui, sans-serif";   // dark on sand
   if (opts.streak >= 2) spaced(c, `${opts.streak}-DAY STREAK`, CW / 2, py + 76, 4);
   if (opts.url) {                                               // the link, in a pill so it reads as the call to action
     let fs2 = 38; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`;
