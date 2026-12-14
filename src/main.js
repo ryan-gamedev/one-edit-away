@@ -77,7 +77,7 @@ function rowEl(prev, w, locks = [], withGhost = false) {
   let col = 0;
   const put = t => { t.style.gridColumn = ++col; if (withGhost) t.style.gridRow = 1; tiles.append(t); };   // explicit row so the ghost may share a cell
   [...w].forEach((c, k) => {
-    put(locks.includes(k) && !(kind === "+" && k === at) ? tile(c, "lock") : k === at && kind === "~" ? tile(c, "chg sub") : k === at && kind === "+" ? tile(c, "chg add") : tile(c));
+    put(locks.includes(k) && !(kind === "+" && k === at) ? tile(c, "lock") : k === at && kind === "~" ? tile(c, "chg sub") : k === at && kind === "+" ? tile(c, locks.includes(k) ? "chg add lock" : "chg add") : tile(c));
   });
   if (kind === "-" && withGhost) {   // the removed letter sits where it stood, underneath; enter() slides the new word over it, then drops it
     const g = tile(prev[at], "ghost"); g.style.gridColumn = at + 1; g.style.gridRow = 1; tiles.prepend(g);
