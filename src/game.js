@@ -305,5 +305,5 @@ export function shareText(p, path, opts = {}) {
   const head = `${p.bunker ? "🏖️ Word Golf Bunker" : "⛳ Word Golf"} #${p.number} · ${verdict}`;
   const stats = `${strokes} strokes · par ${p.par}${streak >= 2 ? ` · 🔥 ${streak}-day streak` : ""}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
   return [head, `${p.start.toUpperCase()} → ${p.goal.toUpperCase()}${p.bunker ? ` · stuck ${p.start[p.lock].toUpperCase()}` : ""}`, icons, stats,
-    tb ? "✎ Mulligan Used" : "✓ clean card", ...(url ? [url] : [])].join("\n");
+    tb ? "Mulligan Used" : "✓ clean card", ...(url ? [url] : [])].join("\n");
 }

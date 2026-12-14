@@ -411,7 +411,7 @@ function fillHistory() {
       const ul = el("ul", "hlog");
       for (const x of mine) {
         const li = document.createElement("li"), d = x.s - x.p;
-        li.append(el("span", "", `#${x.n} · ${x.d}`), el("span", d < 0 ? "u" : d > 0 ? "o" : "", `${x.s}/${x.p} ${d < 0 ? "birdie" : d === 0 ? "par" : "+" + d}${x.t ? " ✎" : ""}`));
+        li.append(el("span", "", `#${x.n} · ${x.d}`), el("span", d < 0 ? "u" : d > 0 ? "o" : "", `${x.s}/${x.p} ${d < 0 ? "birdie" : d === 0 ? "par" : "+" + d}${x.t ? " · mulligan" : ""}`));
         ul.append(li);
       }
       sec.append(ul);
@@ -501,7 +501,7 @@ function fillResult() {
   $("result-title").textContent = scoreName(moves, puzzle.par).toUpperCase();   // same names as the share card
   const tb = state.tb, note = $("tk-note");
   note.className = tb ? "pencil" : "seal";
-  note.innerHTML = tb ? `<span class="pen">✎</span> Mulligan Used <small>· the score stands</small>` : "✓ Clean card <small>· no mulligans</small>";
+  note.innerHTML = tb ? `Mulligan Used <small>· the score stands</small>` : "✓ Clean card <small>· no mulligans</small>";
   $("share-text").textContent = shareText(puzzle, path(), { url: shareUrl(), streak: finalStats?.streak ?? 0, tb });
   const s = finalStats, b = $("badge");
   document.querySelectorAll("#stats [data-s]").forEach(n => { n.textContent = s ? (s.was?.[n.dataset.s] ?? s[n.dataset.s]) : 0; });   // show the old totals first, never a 0 that then jumps
@@ -759,7 +759,7 @@ $("share").addEventListener("click", async () => {
   b.disabled = false;
 });
 
-// ---- restart: one button back to the tee word. The score is never touched; a hole with no restarts earns a "clean card", otherwise the card shows a ✎ count. ----
+// ---- restart: one button back to the tee word. The score is never touched; a hole with no restarts earns a "clean card", otherwise the card says Mulligan Used. ----
 function remount() {
   const d0 = $("draft")?.getBoundingClientRect().top, g0 = $("chain").querySelector(".goal")?.getBoundingClientRect().top;   // where the rows below the strokes were
   const m = mount(puzzle, state, null); persist();
@@ -795,7 +795,7 @@ function syncTray() {
   const can = ready && !state.done && path().length > 1, tb = state.tb;
   disarm();   // any board change (a stroke, a mode flip) cancels an armed button
   $("t-restart").disabled = !can; $("t-undo").disabled = !can;
-  const c = $("t-chip"), html = tb ? `<b class="pencil"><span class="pen">✎</span> Mulligan</b><small>used</small>` : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
+  const c = $("t-chip"), html = tb ? `<b class="pencil">Mulligan</b><small>used</small>` : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
   if (c.innerHTML !== html) c.innerHTML = html;
 }
 $("t-restart").addEventListener("pointerdown", e => e.preventDefault());   // keep focus off the button so the hardware keyboard keeps typing
