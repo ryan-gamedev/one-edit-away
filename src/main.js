@@ -2,7 +2,7 @@ import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../data/words.js";
 import { PUZZLES } from "../data/puzzles.js";
 import { BUNKERS } from "../data/bunkers.js";
 import { renderCard, cardBlob } from "./card.js";
-import { WordGraph, bestPath, isOneEdit, dateKey, dailyPuzzle, dailyBunker, puzzleNumber, checkMove, checkBunkerMove, editKind, shareText, scoreName } from "./game.js";
+import { WordGraph, bestPath, isOneEdit, dateKey, dailyPuzzle, dailyBunker, puzzleNumber, checkMove, checkBunkerMove, lockStep, editKind, shareText, scoreName } from "./game.js";
 import { calm, EASE, anim, pop, bump, wobble, tick, snap, glide, confetti, countUp } from "./fx.js";
 import { cue, CUE } from "./cues.js";
 import { sounds } from "./sounds.js";
@@ -262,7 +262,14 @@ const BASE_SLIDES = [
   ["k-demo", "2 · Demo game", "", "", "", "demo"],
 ];
 // One complete example game, played a stroke at a time (Enter / Next move): swap, swap, remove, add. The shortest route is 4, so par is 5 and this beats it by one.
-const DEMO = ["life", "wife", "wine", "win", "twin"], DEMO_PAR = 5;
+const CLASSIC_DEMO = ["life", "wife", "wine", "win", "twin"];
+// The Bunker demo: the sand tile (the A) is stuck, so it can't be swapped or removed, but it slides right when a letter is added before it. Swap, add, swap, remove; locked shortest route 4, par 5.
+const BUNKER_DEMO = ["race", "pace", "place", "plane", "plan"], BUNKER_DEMO_LOCK = 1;
+let DEMO = CLASSIC_DEMO, DEMO_LOCKS = DEMO.map(() => []), DEMO_PAR = 5;
+function demoSet(words, lock = -1) {              // which game the demo slide plays; a Bunker demo carries the stuck tile's index through every word
+  DEMO = words; DEMO_LOCKS = [];
+  words.forEach((w, i) => DEMO_LOCKS.push(lock < 0 ? [] : i ? lockStep(words[i - 1], DEMO_LOCKS[i - 1][0], w) : [lock]));
+}
 let demoN = 1;                                   // words on the demo board (1 = just the start); DEMO.length = finished
 const onDemo = () => SLIDES[slideN]?.[5] === "demo";
 let demoTimers = [], demoBusy = false;
@@ -278,7 +285,7 @@ function demoType() {                            // type the next word one lette
   demoBusy = true;
   const li = document.createElement("li"), tiles = el("div", "tiles");
   li.className = "draft"; li.append(el("span", "lab wait", "•••"), tiles); ol.append(li);
-  [...w].forEach((c, i) => demoTimers.push(setTimeout(() => { const t = tile(c); t.style.gridColumn = i + 1; tiles.append(t); pop(t, { duration: 300 }); demoCue(CUE.TILE_PLACE, { letter: c }); }, 600 + i * 450)));
+  [...w].forEach((c, i) => demoTimers.push(setTimeout(() => { const t = tile(c, DEMO_LOCKS[n].includes(i) ? "lock" : ""); t.style.gridColumn = i + 1; tiles.append(t); pop(t, { duration: 300 }); demoCue(CUE.TILE_PLACE, { letter: c }); }, 600 + i * 450)));
   demoTimers.push(setTimeout(() => {              // a beat on the finished word, then it locks in; the next stroke follows by itself
     demoShow(n + 1);
     if (n + 1 < DEMO.length) demoTimers.push(setTimeout(demoType, 1900));
@@ -294,7 +301,7 @@ function demoShow(n, instant) {                  // put the demo board at n word
   const ol = $("demo-rows");
   while (ol.children.length > n) ol.lastElementChild.remove();
   for (let i = ol.children.length + 1; i <= n; i++) {
-    const li = rowEl(i === 1 ? null : DEMO[i - 2], DEMO[i - 1]); ol.append(li);
+    const li = rowEl(i === 1 ? null : DEMO[i - 2], DEMO[i - 1], DEMO_LOCKS[i - 1]); ol.append(li);
     if (!instant && !calm.matches) pop(li, { duration: 480, easing: EASE.out });
     if (!instant && i === n && i > 1) demoCue(STROKE_CUE[editKind(DEMO[i - 2], DEMO[i - 1])]);   // only the last row added: "Skip" must not stack every stroke
   }
@@ -318,10 +325,12 @@ function helpNext() {
   slideN === SLIDES.length - 1 ? closeModal($("help")) : goSlide(1);
 }
 function helpPrev() { goSlide(-1); }
-const BUNKER_SLIDE = ["k-bunker", "", "golf", "gulf", "One <b>sand tile</b> is stuck in the bunker. It can't be swapped or removed, but you can add letters either side, so it slides along. It ends up in the goal too.", "bunker"];
+const BUNKER_SLIDE = ["k-bunker", "", "pace", "place", "One <b>sand tile</b> is stuck in the bunker. It can't be swapped or removed, but you can add letters either side, so it slides along. It ends up in the goal too.", "bunker"];
+const BUNKER_DEMO_SLIDE = ["k-demo", "Bunker demo", "", "", "", "demo"];
 let SLIDES = [], slideN = 0;
 function buildSlides() {         // rebuilt whenever the mode changes: Bunker gets an extra slide
-  SLIDES = [...BASE_SLIDES]; if (BUNKER) SLIDES.splice(1, 0, BUNKER_SLIDE);
+  SLIDES = BUNKER ? [BASE_SLIDES[0], BUNKER_SLIDE, BUNKER_DEMO_SLIDE] : [...BASE_SLIDES];   // Bunker has its own sequence: goal, the sand tile, a demo with a stuck tile
+  if (BUNKER) demoSet(BUNKER_DEMO, BUNKER_DEMO_LOCK); else demoSet(CLASSIC_DEMO);
   $("slides").replaceChildren(); $("dots").replaceChildren(); slideN = 0;
   for (const [cls, title, from, to, text, kind] of SLIDES) {
     const sl = el("section", "slide"), h = el("h2", cls, `${$("slides").children.length + 1} · ${title.replace(/^\d · /, "") || "The bunker 🏖️"}`);
@@ -338,8 +347,8 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
       sl.append(h, ends, ol); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
     if (kind === "bunker") {
-      [...from].forEach((c, i) => a.append(tile(c, i === 2 ? "lock" : "")));
-      [...to].forEach((c, i) => b.append(tile(c, i === 2 ? "lock" : i === 1 ? "chg sub" : "")));
+      [...from].forEach((c, i) => a.append(tile(c, i === 1 ? "lock" : "")));   // pace -> place: the A is stuck, the new L goes in before it and pushes it along
+      [...to].forEach((c, i) => b.append(tile(c, i === 2 ? "lock" : i === 1 ? "chg add" : "")));
       const p = el("p", ""); p.innerHTML = text; sl.append(h, a, el("div", "arrow", "↓"), b, p); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
     [...from].forEach(c => a.append(tile(c)));
