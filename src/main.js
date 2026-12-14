@@ -769,26 +769,31 @@ function remount() {
   if (goal && g0 != null) anim(goal, [{ transform: `translateY(${g0 - goal.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, delay: 40, easing: EASE.out });
   keepVisible(m.draft);
 }
-// Restart wipes the whole hole, so a stray tap must not: the first tap arms the button ("Confirm"), the second restarts.
-let armT;
-const disarm = () => { clearTimeout(armT); const b = $("t-restart"); b.classList.remove("arm"); b.lastElementChild.textContent = "Restart"; };
-function restart() {
-  if (!ready || switching || state.done || path().length < 2 || modalOpen()) return;
-  const b = $("t-restart");
-  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.lastElementChild.textContent = "Confirm"; armT = setTimeout(disarm, 3000); cue(CUE.RESTART_ARM); return; }
-  disarm();
+// Both buttons are two-tap: the first tap arms the button ("Confirm", red, 3 s), the second does it. A stroke, a mode flip or arming the other button cancels it.
+let armT, armed = null;
+const BTN_LABEL = { "t-restart": "Restart", "t-undo": "Undo" };
+const disarm = () => { clearTimeout(armT); if (armed) { armed.classList.remove("arm"); armed.lastElementChild.textContent = BTN_LABEL[armed.id]; } armed = null; };
+function confirmed(id) {   // true on the second tap
+  const b = $(id);
+  if (armed === b) { disarm(); return true; }
+  disarm(); armed = b; b.classList.add("arm"); b.lastElementChild.textContent = "Confirm"; armT = setTimeout(disarm, 3000); cue(CUE.RESTART_ARM);
+  return false;
+}
+const canMulligan = () => ready && !switching && !state.done && path().length >= 2 && !modalOpen();
+function restart() {   // back to the tee word
+  if (!canMulligan() || !confirmed("t-restart")) return;
   state.tb++; state.path = [puzzle.start]; state.locks = [[puzzle.lock]];
   remount(); cue(CUE.RESTART_GO);
 }
-// Undo: take back the last stroke. Same solve behaviour as Restart: the score stands and the hole counts as a mulligan. One tap, no confirm (it is cheap to redo).
+// Undo: take back the last stroke. Same solve behaviour as Restart: the score stands and the hole counts as a mulligan.
 function undo() {
-  if (!ready || switching || state.done || path().length < 2 || modalOpen()) return;
+  if (!canMulligan() || !confirmed("t-undo")) return;
   state.tb++; state.path.pop(); state.locks.pop();
   remount(); cue(CUE.RESTART_GO);
 }
 function syncTray() {
   const can = ready && !state.done && path().length > 1, tb = state.tb;
-  disarm();   // any board change (a stroke, a mode flip) cancels an armed restart
+  disarm();   // any board change (a stroke, a mode flip) cancels an armed button
   $("t-restart").disabled = !can; $("t-undo").disabled = !can;
   const c = $("t-chip"), html = tb ? `<b class="pencil">✎ Mulligan</b><small>used</small>` : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
   if (c.innerHTML !== html) c.innerHTML = html;

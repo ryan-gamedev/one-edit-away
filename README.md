@@ -23,7 +23,7 @@ add letters on either side, so it slides along the word and ends up in the goal 
 ## Undo and Restart (mulligans)
 
 A tray above the keyboard holds **Undo** (take back the last stroke) and **Restart** (back to the tee word), plus a live chip: **✓ Clean** until the first one is used, then **✎ Mulligan Used** (never a count).
-Restart can't be reversed, so its first tap arms the button (**Confirm**, red, 3 s) and the second restarts; a stroke or a mode flip cancels it. Undo is one tap.
+Both are two-tap: the first tap arms the button (**Confirm**, red, 3 s) and the second does it; a stroke, a mode flip or arming the other button cancels it.
 Both are free: the **score stands**, so streaks, stats and par are untouched. What changes is the record: the scorecard says `✓ Clean card` or `✎ Mulligan Used`, the share text carries the same line, the share image gets a `MULLIGAN USED` line (clean runs are unchanged), and history marks those holes with ✎.
 
 - `state.tb` is the mulligan count (restarts + undos); the UI only shows used / not used, but the count is kept for later logging. It is saved with the game (`oea:game:*`, field `tb`) so a reload cannot launder a clean card. Bunker works because the lock list is reset with the path.
