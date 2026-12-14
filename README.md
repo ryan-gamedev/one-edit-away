@@ -95,7 +95,7 @@ cue(CUE.TILE_PLACE, { letter: "a" });          // options go to the sound: v (vo
 - `src/cues.js` – `CUE` (every game event) and `CUES`, the one table mapping each event to a `sound` and a `haptic`. Retune the game by editing a row.
 - `src/sounds.js` – `SOUND` (names) and `sounds`: ~30 synthesized voices (Web Audio, no files). `sounds.register(SOUND.CUP, (t, o, kit) => …)` swaps a voice;
   `sounds.registerSample(SOUND.CUP, "audio/cup.mp3")` swaps it for a recording. Everything pitched sits in D major pentatonic. Audio unlocks on the first tap or key,
-  stops when the tab is hidden, and is switched by the speaker button in the header (`oea:sound`).
+  stops when the tab is hidden, and is switched by the Sound switch in the Settings dialog (`oea:sound`; Settings also holds the dark-mode switch).
 - `src/haptics.js` – `HAPTIC` (names) and `haptics`: vibrate patterns. `haptics.register(HAPTIC.REJECT, [30, 40, 30])` swaps one. Haptics are not affected by the sound button.
 - `test/feedback.test.mjs` checks that every cue points at a sound and haptic that exist and that every sound is used.
 - The full event list, with what each sound is meant to feel like, is `sound-plan/index.html`.

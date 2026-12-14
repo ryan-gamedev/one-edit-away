@@ -424,17 +424,18 @@ const osDark = matchMedia("(prefers-color-scheme:dark)");
 function applyTheme(t, saved) {
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name=theme-color]').content = t === "dark" ? "#0b2314" : "#f4efe0";
-  $("theme-btn").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  $("sw-dark").setAttribute("aria-checked", String(t === "dark"));
   if (saved) { try { localStorage.setItem("oea:theme", t); } catch {} }
 }
 applyTheme(document.documentElement.dataset.theme || (osDark.matches ? "dark" : "light"), false);
-$("theme-btn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true); cue(document.documentElement.dataset.theme === "dark" ? CUE.THEME_DARK : CUE.THEME_LIGHT); });
+$("sw-dark").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true); cue(document.documentElement.dataset.theme === "dark" ? CUE.THEME_DARK : CUE.THEME_LIGHT); });
 osDark.addEventListener?.("change", e => { let s = null; try { s = localStorage.getItem("oea:theme"); } catch {} if (!s) applyTheme(e.matches ? "dark" : "light", false); });
 
-// ---- sound on/off (the sounds themselves live in src/sounds.js; haptics are unaffected) ----
-function syncSoundBtn() { const b = $("sound-btn"); b.classList.toggle("off", !sounds.enabled); b.setAttribute("aria-label", sounds.enabled ? "Turn sound off" : "Turn sound on"); }
-syncSoundBtn();
-$("sound-btn").addEventListener("click", () => { sounds.setEnabled(!sounds.enabled); syncSoundBtn(); cue(CUE.SOUND_ON); });
+// ---- settings: sound and dark mode as switches (the sounds themselves live in src/sounds.js; haptics are unaffected) ----
+const syncSoundSwitch = () => $("sw-sound").setAttribute("aria-checked", String(sounds.enabled));
+syncSoundSwitch();
+$("sw-sound").addEventListener("click", () => { sounds.setEnabled(!sounds.enabled); syncSoundSwitch(); cue(CUE.SOUND_ON); });
+$("settings-btn").addEventListener("click", () => { syncSoundSwitch(); openModal($("settings")); });
 
 $("hist-btn").addEventListener("click", () => { fillHistory(); openModal($("history")); });
 function introHelp() {           // first ever visit: the ? tutorial opens by itself, once; nothing else is added to the board
