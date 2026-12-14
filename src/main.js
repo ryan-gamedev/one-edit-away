@@ -143,6 +143,15 @@ function placePrompt() {
 addEventListener("scroll", () => { if (wide.matches) placePrompt(); }, { passive: true });
 addEventListener("resize", () => placePrompt());
 
+/** Bunker: which draft tiles are the stuck sand tile. A one-edit draft gets the exact answer; while it's still being typed, the stuck letter
+ *  is guessed at the tile where it could be (same spot, or one either side), so the sand tile stays visible the whole way. */
+function lockMarks() {
+  const marks = new Set(); if (!BUNKER || !draft.length) return marks;
+  const cur = current(), w = word(), Ls = lockIdx();
+  if (w !== cur) for (const L of Ls) for (const q of lockStep(cur, L, w)) marks.add(q);
+  if (!marks.size) for (const L of Ls) for (const q of [L, L - 1, L + 1]) if (draft[q] === cur[L] && (q === L || draft.length > L)) { marks.add(q); break; }
+  return marks;
+}
 function renderSlot(errMsg) {
   const li = $("draft"); if (!li || state.done) return;
   if (errMsg == null) dEls.forEach(t => t.classList.remove("bad"));
@@ -151,7 +160,9 @@ function renderSlot(errMsg) {
   if (lab.dataset.k !== want) { lab.dataset.k = want; lab.className = "lab " + want; if (k) pop(lab, { duration: 150 }); }
   const text = k ? kindHtml(k) : DOTS[dotN]; if (lab.innerHTML !== text) lab.innerHTML = text;
   if (k) lab.setAttribute("aria-label", k[2]); else lab.removeAttribute("aria-label");
+  const sand = lockMarks();
   dEls.forEach((t, i) => {
+    t.classList.toggle("lock", sand.has(i));
     const sub = st.kind === "~" && i === st.at, add = st.kind === "+" && i === st.at;
     t.style.gridColumn = i + 1; t.dataset.i = i;
     t.classList.toggle("chg", sub || add); t.classList.toggle("sub", sub); t.classList.toggle("add", add);
