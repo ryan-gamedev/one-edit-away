@@ -398,7 +398,4 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   .switch:focus-visible { outline-color:var(--gold); }
 }
 
-.slide .demo-key { display:flex; align-items:center; justify-content:center; gap:8px; margin:6px 0 2px; font-size:.82rem; font-weight:600; color:var(--ink); text-align:left; }
-.slide .demo-key .t { width:30px; height:34px; font-size:1.05rem; flex:none; animation:keypulse 1.6s ease-in-out infinite; }
-@keyframes keypulse { 50% { transform:scale(1.12); } }
-@media (prefers-reduced-motion:reduce) { .slide .demo-key .t { animation:none; } }
+.slide-demo .t.lock, .slide-demo li.won .t.lock { background:#e3c978; background-image:none; color:var(--ink); border:3px solid #8a6d00; }   /* the demo's bunker tile: solid sand with a clear border */

@@ -344,9 +344,7 @@ function buildSlides() {         // rebuilt whenever the mode changes: Bunker ge
       sl.classList.add("slide-demo");
       const ends = el("div", "demo-ends"); ends.innerHTML = `<b>${DEMO[0]}</b> → <b>${DEMO.at(-1)}</b> · par ${DEMO_PAR}`;
       const ol = el("ol", "demo"); ol.id = "demo-rows";
-      sl.append(h, ends);
-      if (BUNKER) { const lg = el("div", "demo-key"); lg.append(tile(DEMO[0][BUNKER_DEMO_LOCK], "lock"), el("span", "", "= the bunker tile: stuck, it can't be changed, only pushed along")); sl.append(lg); }
-      sl.append(ol); $("slides").append(sl); $("dots").append(el("i", "")); continue;
+      sl.append(h, ends, ol); $("slides").append(sl); $("dots").append(el("i", "")); continue;
     }
     if (kind === "bunker") {
       [...from].forEach((c, i) => a.append(tile(c, i === 1 ? "lock" : "")));   // pace -> place: the A is stuck, the new L goes in before it and pushes it along
