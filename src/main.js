@@ -47,7 +47,7 @@ function restore(mode, p) {
 }
 
 let puzzle = null, ready = false;
-let state = { path: [], locks: [], done: false, tb: 0 };   // tb = restarts this hole: the score stands, but the card is marked   // locks[i] = index of the stuck tile in path[i] (Bunker only)
+let state = { path: [], locks: [], done: false, tb: 0 };   // tb = mulligans (restarts + undos) this hole: the score stands, but the card is marked   // locks[i] = index of the stuck tile in path[i] (Bunker only)
 const path = () => state.path;
 const current = () => path().at(-1);
 const lockIdx = () => (BUNKER ? state.locks.at(-1) : []);   // indices the stuck tile could be at in the current word
@@ -356,7 +356,7 @@ function fillGoal(p) {
   $("goal-tee").replaceChildren(...[...p.start].map(c => tile(c)));
   $("goal-pin").replaceChildren(...[...p.goal].map(c => tile(c, "pin")));
   const mv = (k, t) => `<li><span class="lab ${KIND[k][0]}">${kindHtml(KIND[k])}</span><span>${t}</span></li>`;
-  $("goal-text").innerHTML = `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> one word at a time. Type a new word <b>one edit</b> away from the previous each play. An edit can be:<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can. Stuck? <b>Restart</b> is always there; your score stands, but the card is marked with a ✎ unless you play it clean.${p.bunker ? ` One letter, <b>${p.start[p.lock].toUpperCase()}</b>, is stuck.` : ""}`;
+  $("goal-text").innerHTML = `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> one word at a time. Type a new word <b>one edit</b> away from the previous each play. An edit can be:<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can. Stuck? <b>Undo</b> and <b>Restart</b> are always there; your score stands, but the card says <b>Mulligan Used</b> unless you play it clean.${p.bunker ? ` One letter, <b>${p.start[p.lock].toUpperCase()}</b>, is stuck.` : ""}`;
 }
 function goSlide(d, instant) {
   const last = SLIDES.length - 1, was = slideN;
@@ -501,7 +501,7 @@ function fillResult() {
   $("result-title").textContent = scoreName(moves, puzzle.par).toUpperCase();   // same names as the share card
   const tb = state.tb, note = $("tk-note");
   note.className = tb ? "pencil" : "seal";
-  note.innerHTML = tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""} <small>· the score stands</small>` : "✓ Clean card <small>· no restarts</small>";
+  note.innerHTML = tb ? `✎ Mulligan Used <small>· the score stands</small>` : "✓ Clean card <small>· no mulligans</small>";
   $("share-text").textContent = shareText(puzzle, path(), { url: shareUrl(), streak: finalStats?.streak ?? 0, tb });
   const s = finalStats, b = $("badge");
   document.querySelectorAll("#stats [data-s]").forEach(n => { n.textContent = s ? (s.was?.[n.dataset.s] ?? s[n.dataset.s]) : 0; });   // show the old totals first, never a 0 that then jumps
@@ -738,7 +738,7 @@ function showCard(file, copied) { $("card-note").textContent = copied ? "✓ Cop
 async function cardFile() {
   const id = `${modeName()}:${key}:${path().join(",")}`;
   if (cardCache?.id !== id) {
-    const cv = await renderCard(puzzle, path(), { date: $("date").textContent, streak: finalStats?.streak ?? 0, scoreName, url: shareUrl().replace(/^https?:\/\/(www\.)?/, "") });
+    const cv = await renderCard(puzzle, path(), { date: $("date").textContent, mulligan: state.tb > 0, streak: finalStats?.streak ?? 0, scoreName, url: shareUrl().replace(/^https?:\/\/(www\.)?/, "") });
     cardCache = { id, file: new File([await cardBlob(cv)], `word-golf-${modeName()}-${puzzle.number}.png`, { type: "image/png" }) };
   }
   return cardCache.file;
@@ -769,7 +769,7 @@ function remount() {
   if (goal && g0 != null) anim(goal, [{ transform: `translateY(${g0 - goal.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, delay: 40, easing: EASE.out });
   keepVisible(m.draft);
 }
-// There is no undo, so a stray tap must not wipe the hole: the first tap arms the button ("Confirm"), the second restarts.
+// Restart wipes the whole hole, so a stray tap must not: the first tap arms the button ("Confirm"), the second restarts.
 let armT;
 const disarm = () => { clearTimeout(armT); const b = $("t-restart"); b.classList.remove("arm"); b.lastElementChild.textContent = "Restart"; };
 function restart() {
@@ -780,15 +780,23 @@ function restart() {
   state.tb++; state.path = [puzzle.start]; state.locks = [[puzzle.lock]];
   remount(); cue(CUE.RESTART_GO);
 }
+// Undo: take back the last stroke. Same solve behaviour as Restart: the score stands and the hole counts as a mulligan. One tap, no confirm (it is cheap to redo).
+function undo() {
+  if (!ready || switching || state.done || path().length < 2 || modalOpen()) return;
+  state.tb++; state.path.pop(); state.locks.pop();
+  remount(); cue(CUE.RESTART_GO);
+}
 function syncTray() {
   const can = ready && !state.done && path().length > 1, tb = state.tb;
   disarm();   // any board change (a stroke, a mode flip) cancels an armed restart
-  $("t-restart").disabled = !can;
-  const c = $("t-chip"), html = tb ? `<b class="pencil">✎ ${tb}</b><small>restart${tb > 1 ? "s" : ""}</small>` : `<b class="seal">✓ Clean</b><small>no restarts</small>`;
+  $("t-restart").disabled = !can; $("t-undo").disabled = !can;
+  const c = $("t-chip"), html = tb ? `<b class="pencil">✎ Mulligan</b><small>used</small>` : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
   if (c.innerHTML !== html) c.innerHTML = html;
 }
 $("t-restart").addEventListener("pointerdown", e => e.preventDefault());   // keep focus off the button so the hardware keyboard keeps typing
 $("t-restart").addEventListener("click", restart);
+$("t-undo").addEventListener("pointerdown", e => e.preventDefault());
+$("t-undo").addEventListener("click", undo);
 
 // ---- boot + mode switching: nothing here reloads the page ----
 const modeName = () => (BUNKER ? "bunker" : "classic");

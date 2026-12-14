@@ -20,14 +20,13 @@ add letters on either side, so it slides along the word and ends up in the goal 
 - The draft is empty like Classic: type the whole next word. On submit the move is checked against every position the tile could be in (an equal letter added beside it leaves two candidates), and the tile stays highlighted in the committed rows.
 - `data/bunkers.js` – pre-computed (`npm run build:bunkers`, 400 days; ~4 min). Later dates compute at runtime.
 
-## Restart
+## Undo and Restart (mulligans)
 
-A tray above the keyboard holds one **Restart** button (back to the tee word) and a live chip: **✓ Clean** until the first restart, then **✎ N restarts**.
-There is no undo. Because a restart can't be reversed, the first tap arms the button (**Confirm**, red, 3 s) and the second restarts; a stroke or a mode flip cancels it.
-It costs nothing: the **score stands**, so streaks, stats and par are untouched. What changes is the record: the scorecard says
-`✓ Clean card` or `✎ N restarts`, the share text carries the same line, and history marks restarted holes with ✎.
+A tray above the keyboard holds **Undo** (take back the last stroke) and **Restart** (back to the tee word), plus a live chip: **✓ Clean** until the first one is used, then **✎ Mulligan Used** (never a count).
+Restart can't be reversed, so its first tap arms the button (**Confirm**, red, 3 s) and the second restarts; a stroke or a mode flip cancels it. Undo is one tap.
+Both are free: the **score stands**, so streaks, stats and par are untouched. What changes is the record: the scorecard says `✓ Clean card` or `✎ Mulligan Used`, the share text carries the same line, the share image gets a `MULLIGAN USED` line (clean runs are unchanged), and history marks those holes with ✎.
 
-- `state.tb` is the restart count; it is saved with the game (`oea:game:*`, field `tb`) so a reload cannot launder a clean card. Bunker works because the lock list is reset with the path.
+- `state.tb` is the mulligan count (restarts + undos); the UI only shows used / not used, but the count is kept for later logging. It is saved with the game (`oea:game:*`, field `tb`) so a reload cannot launder a clean card. Bunker works because the lock list is reset with the path.
 - The draft and flag rows glide to their new spots (`remount` in `src/main.js`) rather than jumping. `restart` / `syncTray` hold the rest.
 
 ## Share card
@@ -36,7 +35,7 @@ The result dialog's **Share** button draws a 1080×1350 PNG scorecard (`src/card
 birdie, silver par, bronze bogey, slate beyond) over the route as a golf-shot trace, one arc per edit (low bump-and-run = remove, medium = swap,
 high lob = add), a ball per word, the flag at the goal, only the tee and pin words as tiles (Bunker mode turns the whole hill to sand), as large as fits so they read in a thumbnail; one pip per stroke in that edit's colour (gold swap, green add, red remove), the streak, and the game's link in a solid pill.
 **It never draws the words in between**: that would leak the solution, so it shows no more than the emoji recap does.
-The share text leads with the verdict, using the same names as the card (`scoreName`: "In the rough" from +4): `⛳ Word Golf #3 · Birdie −1`, `SLOT → LUNG`, the emoji recap in the same colours (🟡 swap, 🟢 add, 🔴 remove), `4 strokes · par 5` (+ `🔥 N-day streak` from 2 days), the clean-card / restart line, then the link (`shareUrl()` in `src/main.js`: this page, `#bunker` in Bunker mode, never a `?date=` query). It goes through the share sheet where files are supported, otherwise to the clipboard as an image, otherwise it downloads.
+The share text leads with the verdict, using the same names as the card (`scoreName`: "In the rough" from +4): `⛳ Word Golf #3 · Birdie −1`, `SLOT → LUNG`, the emoji recap in the same colours (🟡 swap, 🟢 add, 🔴 remove), `4 strokes · par 5` (+ `🔥 N-day streak` from 2 days), the clean-card / mulligan line, then the link (`shareUrl()` in `src/main.js`: this page, `#bunker` in Bunker mode, never a `?date=` query). It goes through the share sheet where files are supported, otherwise to the clipboard as an image, otherwise it downloads.
 
 ## Scorecard: best path
 

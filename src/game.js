@@ -295,7 +295,7 @@ export function scoreName(strokes, par) {
   return d < 0 ? "Birdie" : d === 0 ? "Par" : d === 1 ? "Bogey" : d === 2 ? "Double bogey" : d === 3 ? "Triple bogey" : "In the rough";
 }
 
-/** The share text: verdict first, the same names as the card; opts {hints, url, streak, tb (restarts)}. */
+/** The share text: verdict first, the same names as the card; opts {hints, url, streak, tb (mulligans, tracked; the text only says whether one was used)}. */
 export function shareText(p, path, opts = {}) {
   const { hints = 0, url = "", streak = 0, tb = 0 } = opts;
   const strokes = path.length - 1, d = strokes - p.par;
@@ -305,5 +305,5 @@ export function shareText(p, path, opts = {}) {
   const head = `${p.bunker ? "🏖️ Word Golf Bunker" : "⛳ Word Golf"} #${p.number} · ${verdict}`;
   const stats = `${strokes} strokes · par ${p.par}${streak >= 2 ? ` · 🔥 ${streak}-day streak` : ""}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
   return [head, `${p.start.toUpperCase()} → ${p.goal.toUpperCase()}${p.bunker ? ` · stuck ${p.start[p.lock].toUpperCase()}` : ""}`, icons, stats,
-    tb ? `✎ ${tb} restart${tb > 1 ? "s" : ""}` : "✓ clean card", ...(url ? [url] : [])].join("\n");
+    tb ? "✎ Mulligan Used" : "✓ clean card", ...(url ? [url] : [])].join("\n");
 }
