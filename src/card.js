@@ -83,17 +83,17 @@ function drawBall(c, x, y, r, glow) {
 }
 
 /** Word as a row of letter tiles, centered on cx, top at y. `lock` marks the stuck bunker tile. */
-function wordTiles(c, word, cx, y, cell, lock, strong) {
+function wordTiles(c, word, cx, y, cell, lock, strong, sand) {
   const gap = Math.max(3, cell * 0.08), w = word.length * cell + (word.length - 1) * gap;
   c.save();
-  c.font = `700 ${Math.round(cell * 0.72)}px Fredoka, ui-rounded, system-ui, sans-serif`;
+  c.font = `700 ${Math.round(cell * 0.66)}px Fredoka, ui-rounded, system-ui, sans-serif`;
   c.textAlign = "center"; c.textBaseline = "middle";
   [...word].forEach((ch, k) => {
     const x = cx - w / 2 + k * (cell + gap);
-    c.fillStyle = "rgba(0,0,0,.35)"; rr(c, x, y + 5, cell, cell, cell * 0.2); c.fill();
+    c.fillStyle = sand ? "rgba(74,56,12,.4)" : "rgba(0,0,0,.35)"; rr(c, x, y + 5, cell, cell, cell * 0.2); c.fill();
     c.fillStyle = strong ? "#fff7d6" : "#fffdf3"; rr(c, x, y, cell, cell, cell * 0.2); c.fill();
-    c.lineWidth = 3; c.strokeStyle = "#1f4a2c"; c.stroke();
-    c.fillStyle = INK; c.fillText(ch, x + cell / 2, y + cell / 2 + cell * 0.04);
+    c.lineWidth = 3; c.strokeStyle = sand ? "#7a6224" : "#1f4a2c"; c.stroke();   // on the sand hill the edge turns bark brown
+    c.fillStyle = INK; c.fillText(ch.toUpperCase(), x + cell / 2, y + cell / 2 + cell * 0.04);
   });
   c.restore();
 }
@@ -151,8 +151,8 @@ function drawRoute(c, path, lock, area) {
   const ty = Math.max(...pts.map(p => p[1])) + 58, cell = 46;
   const half = w => (w.length * cell + (w.length - 1) * Math.max(3, cell * 0.08)) / 2;
   const at = (w, px) => Math.min(CW - 84 - half(w), Math.max(84 + half(w), px));
-  wordTiles(c, path[0], at(path[0], pts[0][0]), ty, cell, lock, false);
-  wordTiles(c, path[n - 1], at(path[n - 1], pts[n - 1][0]), ty, cell, -1, true);
+  wordTiles(c, path[0], at(path[0], pts[0][0]), ty, cell, lock, false, lock >= 0);
+  wordTiles(c, path[n - 1], at(path[n - 1], pts[n - 1][0]), ty, cell, -1, true, lock >= 0);
   return ty + cell;
 }
 
