@@ -397,3 +397,8 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   .gold:focus-visible, .tray button:focus-visible { box-shadow:0 0 0 3px var(--card), 0 0 0 6px var(--pine); outline:none; }
   .switch:focus-visible { outline-color:var(--gold); }
 }
+
+.slide .demo-key { display:flex; align-items:center; justify-content:center; gap:8px; margin:6px 0 2px; font-size:.82rem; font-weight:600; color:var(--ink); text-align:left; }
+.slide .demo-key .t { width:30px; height:34px; font-size:1.05rem; flex:none; animation:keypulse 1.6s ease-in-out infinite; }
+@keyframes keypulse { 50% { transform:scale(1.12); } }
+@media (prefers-reduced-motion:reduce) { .slide .demo-key .t { animation:none; } }
