@@ -34,7 +34,7 @@ It costs nothing: the **score stands**, so streaks, stats and par are untouched.
 
 The result dialog's **Share** button draws a 1080×1350 PNG scorecard (`src/card.js`, canvas, no dependencies): the verdict (gold-foil
 birdie, silver par, bronze bogey, slate beyond) over the route as a golf-shot trace, one arc per edit (low bump-and-run = remove, medium = swap,
-high lob = add), a ball per word, the flag at the goal, only the tee and pin words as tiles (Bunker mode turns the whole hill to sand), as large as fits so they read in a thumbnail; a HOLE / BUNKER chip in the header; one pip per stroke in that edit's colour (gold swap, green add, red remove), the streak, and the game's link in a solid pill.
+high lob = add), a ball per word, the flag at the goal, only the tee and pin words as tiles (Bunker mode turns the whole hill to sand), as large as fits so they read in a thumbnail; one pip per stroke in that edit's colour (gold swap, green add, red remove), the streak, and the game's link in a solid pill.
 **It never draws the words in between**: that would leak the solution, so it shows no more than the emoji recap does.
 The share text leads with the verdict, using the same names as the card (`scoreName`: "In the rough" from +4): `⛳ Word Golf #3 · Birdie −1`, `SLOT → LUNG`, the emoji recap in the same colours (🟡 swap, 🟢 add, 🔴 remove), `4 strokes · par 5` (+ `🔥 N-day streak` from 2 days), the clean-card / restart line, then the link (`shareUrl()` in `src/main.js`: this page, `#bunker` in Bunker mode, never a `?date=` query). It goes through the share sheet where files are supported, otherwise to the clipboard as an image, otherwise it downloads.
 

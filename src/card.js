@@ -179,14 +179,9 @@ export async function renderCard(puzzle, path, opts = {}) {
   c.textBaseline = "alphabetic";
   c.fillStyle = CREAM; c.font = "700 50px Fredoka, system-ui, sans-serif";
   spaced(c, "WORD GOLF", 100, 140, 10, "left");
-  // mode chip (green HOLE / sand BUNKER) + the date at full contrast
-  c.font = "700 32px Fredoka, system-ui, sans-serif";
-  const chipText = `${puzzle.bunker ? "BUNKER" : "HOLE"} #${puzzle.number}`;
-  let dw = 0;
-  if (opts.date) { c.fillStyle = CREAM; dw = spaced(c, opts.date.toUpperCase(), CW - 100, 138, 3, "right"); }
-  const cw = [...chipText].reduce((a, ch) => a + c.measureText(ch).width, 0) + 3 * (chipText.length - 1) + 44, cx0 = CW - 100 - (dw ? dw + 22 : 0) - cw;
-  rr(c, cx0, 94, cw, 56, 28); c.fillStyle = puzzle.bunker ? "#d9c27a" : "#1f7a40"; c.fill(); c.lineWidth = 3; c.strokeStyle = puzzle.bunker ? "#8a6d00" : "#0a1f12"; c.stroke();
-  c.fillStyle = puzzle.bunker ? "#2b2411" : "#fff"; spaced(c, chipText, cx0 + 22, 135, 3, "left");
+  // mode + hole number + date, right-aligned at full contrast
+  c.font = "600 34px Fredoka, system-ui, sans-serif"; c.fillStyle = CREAM;
+  spaced(c, `${puzzle.bunker ? "BUNKER" : "HOLE"} #${puzzle.number}${opts.date ? "  ·  " + opts.date.toUpperCase() : ""}`, CW - 100, 138, 3, "right");
 
   // verdict
   const label = tier.name;
