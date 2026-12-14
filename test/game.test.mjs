@@ -150,3 +150,12 @@ test("prebuilt tables: every start/goal has 2+ known-word neighbours, no word is
 test("obscure words are not offered as known words", () => {
   for (const w of ["sen", "wen", "bon", "los", "lire", "hors"]) assert.ok(!known.has(w), w);
 });
+
+test("shareText marks archive and replay rounds so they never read as the daily score", async () => {
+  const { shareText } = await import("../src/game.js");
+  const p = { number: 3, par: 5, start: "slot", goal: "lung", bunker: false };
+  const path = ["slot", "lot", "log", "lug", "lung"];
+  assert.ok(!/\(/.test(shareText(p, path).split("\n")[0]));
+  assert.match(shareText(p, path, { tag: "archive" }).split("\n")[0], /#3 \(archive\) ·/);
+  assert.match(shareText(p, path, { tag: "replay" }).split("\n")[0], /#3 \(replay\) ·/);
+});

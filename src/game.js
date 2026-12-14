@@ -297,12 +297,12 @@ export function scoreName(strokes, par) {
 
 /** The share text: verdict first, the same names as the card; opts {hints, url, streak, tb (mulligans, tracked; the text only says whether one was used)}. */
 export function shareText(p, path, opts = {}) {
-  const { hints = 0, url = "", streak = 0, tb = 0 } = opts;
+  const { hints = 0, url = "", streak = 0, tb = 0, tag = "" } = opts;   // tag: "archive" / "replay" marks a practice round so it never reads as the daily score
   const strokes = path.length - 1, d = strokes - p.par;
   const icon = { "~": "🟡", "+": "🟢", "-": "🔴" };   // the game's own edit colours: swap gold, add green, remove red
   const icons = path.slice(1).map((w, i) => icon[editKind(path[i], w)]).join("");
   const verdict = scoreName(strokes, p.par) + (d && d < 4 ? ` ${d < 0 ? "−" : "+"}${Math.abs(d)}` : "");
-  const head = `${p.bunker ? "🏖️ Word Golf Bunker" : "⛳ Word Golf"} #${p.number} · ${verdict}`;
+  const head = `${p.bunker ? "🏖️ Word Golf Bunker" : "⛳ Word Golf"} #${p.number}${tag ? ` (${tag})` : ""} · ${verdict}`;
   const stats = `${strokes} strokes · par ${p.par}${streak >= 2 ? ` · 🔥 ${streak}-day streak` : ""}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
   return [head, `${p.start.toUpperCase()} → ${p.goal.toUpperCase()}${p.bunker ? ` · stuck ${p.start[p.lock].toUpperCase()}` : ""}`, icons, stats,
     tb ? "Mulligan Used" : "✓ clean card", ...(url ? [url] : [])].join("\n");

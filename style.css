@@ -237,14 +237,19 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .hlog .u { color:var(--add); font-weight:700; } .hlog .o { color:var(--red); font-weight:700; }
 .hempty { margin:0; font:.78rem var(--mono); color:var(--muted); }
 .hclose { margin-top:14px; width:100%; }
-#arch-banner { display:flex; align-items:center; gap:6px; padding:5px 12px; background:var(--sand); color:var(--on-gold); border-bottom:2px solid var(--bunker-edge); font:600 .68rem var(--mono); letter-spacing:.04em; } #arch-banner[hidden] { display:none; } #arch-banner b { text-transform:uppercase; letter-spacing:.12em; } #arch-banner a { margin-left:auto; color:inherit; font-weight:700; white-space:nowrap; }
-#arch-btn { margin-top:14px; width:100%; }
+#arch-banner { display:flex; align-items:center; gap:10px; min-height:44px; padding:4px 12px; background:var(--gold); color:#1f2a1f; border-bottom:2px solid var(--bunker-edge); }
+#arch-banner[hidden] { display:none; }
+#arch-banner .tx { display:grid; line-height:1.15; min-width:0; } #arch-banner b { font:700 .72rem var(--mono); letter-spacing:.14em; text-transform:uppercase; } #arch-banner small { font:600 .72rem var(--mono); letter-spacing:.02em; }
+#arch-home { margin-left:auto; display:grid; place-items:center; min-width:72px; min-height:44px; padding:0 14px; border-radius:10px; background:#1f2a1f; color:#f4efe0; font:700 .82rem var(--mono); text-decoration:none; white-space:nowrap; }
+#arch-btn { margin:10px 0 2px; width:100%; }
 #arch-body { text-align:left; } #arch-body > a.gold { display:block; text-align:center; text-decoration:none; margin-bottom:10px; }
-.alog { list-style:none; margin:0; padding:0; max-height:46vh; overflow:auto; font:.82rem var(--mono); }
-.alog li { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dotted var(--sand); } .alog li span { flex:1; }
-.alog a { padding:4px 10px; border:2px solid var(--pine); border-radius:8px; background:var(--card); color:var(--pine); font-weight:700; text-decoration:none; }
+.alog { max-height:46vh; overflow:auto; font:.82rem var(--mono); }
+.alog .mh { margin:10px 0 2px; font:700 .68rem var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); } .alog .mh:first-child { margin-top:2px; }
+.alog ul { list-style:none; margin:0; padding:0; }
+.alog li { display:flex; align-items:center; gap:8px; min-height:52px; border-bottom:1px dotted var(--sand); } .alog li span { flex:1; display:grid; line-height:1.2; } .alog li small { color:var(--add); font-weight:700; font-size:.68rem; }
+.alog a { display:grid; place-items:center; min-height:44px; padding:0 12px; border:2px solid var(--pine); border-radius:10px; background:var(--card); color:var(--pine); font-weight:700; text-decoration:none; }
 .alog a:hover { background:var(--gold); color:var(--on-gold); }
-#to-today { width:100%; margin-top:8px; } #to-today[hidden], #stats[hidden], #countdown[hidden] { display:none; }
+#to-today, #to-card { width:100%; margin-top:8px; min-height:44px; } #to-today[hidden], #to-card[hidden], #stats[hidden], #countdown[hidden] { display:none; }
 
 /* ===== proposed additions ===== */
 .play { padding-left:var(--padx); padding-right:var(--padx); }
@@ -412,3 +417,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 /* Bunker: an added tile that could just as well be the stuck one (the same letter added beside it) is half sand (hatched, bottom-left), half add-green (top-right), cut from the top-left corner to the bottom-right */
 .t.lock.chg.add, .play li.won .t.lock.chg.add, :root[data-theme="dark"] .t.lock.chg.add, :root[data-theme="dark"] .play li.won .t.lock.chg.add {
   background:linear-gradient(to top right,transparent 50%,var(--add) 50%),repeating-linear-gradient(135deg,#ecdca8 0 5px,#d2b96a 5px 10px); color:#fff; text-shadow:0 0 2px #1f2a1f,0 0 2px #1f2a1f,0 1px 3px #1f2a1f; border-color:#14562c #14562c #8a6d00 #8a6d00; }
+
+/* the Replay button arms like Undo/Restart */
+.resbar .gold.arm { background:var(--red); border-color:var(--red); color:#fff; }
+:root[data-theme="dark"] .resbar .gold.arm { color:#1f2a1f; }

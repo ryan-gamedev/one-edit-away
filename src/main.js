@@ -17,8 +17,10 @@ const params = new URLSearchParams(location.search);
 // Mode: #bunker / #classic in the URL (the hosted viewer only passes a plain hash) or ?mode=; otherwise the last mode played.
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const hashMode = () => location.hash.slice(1).split("&")[0];
-const hashDate = () => location.hash.match(/&date=(\d{4}-\d{2}-\d{2})/)?.[1] ?? null;   // archive rounds: #classic&date=2026-12-13 (the hosted viewer only passes a hash)
-const queryDate = DATE_RE.test(params.get("date") ?? "") ? params.get("date") : null;
+// An archive date must be a real calendar day, on or after hole #1, and strictly before today (no spoiling tomorrow's puzzle). Anything else is ignored: the link just opens today.
+const validPast = k => DATE_RE.test(k ?? "") && dateKey(new Date(k + "T00:00:00")) === k && puzzleNumber(k) >= 1 && k < dateKey();
+const hashDate = () => { const k = location.hash.match(/&date=(\d{4}-\d{2}-\d{2})/)?.[1]; return validPast(k) ? k : null; };   // archive rounds: #classic&date=2026-12-13 (the hosted viewer only passes a hash)
+const queryDate = validPast(params.get("date")) ? params.get("date") : null;
 const asked = hashMode() || params.get("mode");   // an explicit click (hash) beats a ?mode= link
 let remembered = null; try { remembered = localStorage.getItem("oea:mode"); } catch {}
 let BUNKER = (asked === "bunker" || asked === "classic" ? asked : remembered) === "bunker";   // Bunker: one tile is stuck and can only be built around. Switchable at runtime (no reload).
@@ -37,23 +39,21 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 
 const gameKey = m => "oea:game:" + m;
 function persist() {
-  if (NO_SAVE || !LIVE_DAY || !puzzle) return;   // archive puzzles are never saved
-  save(gameKey(modeName()), { d: key, start: puzzle.start, goal: puzzle.goal, path: state.path, locks: state.locks, done: state.done, tb: state.tb, best: state.best ?? null, stats: finalStats });
+  if (NO_SAVE || !LIVE_DAY || !puzzle || state.replay) return;   // archive puzzles and replays are never saved
+  save(gameKey(modeName()), { d: key, start: puzzle.start, goal: puzzle.goal, path: state.path, locks: state.locks, done: state.done, tb: state.tb, stats: finalStats });
 }
 /** A saved game for this mode if it is for the same day and puzzle; otherwise null. */
-// a replay remembers the score to beat: {path, locks, tb} of the best finished attempt
-const validBest = b => b && Array.isArray(b.path) && b.path.length > 1 && b.path.every(w => typeof w === "string") && Array.isArray(b.locks) && b.locks.length === b.path.length ? { path: b.path, locks: b.locks, tb: Number.isInteger(b.tb) && b.tb > 0 ? b.tb : 0 } : null;
 function restore(mode, p) {
   if (NO_SAVE || !LIVE_DAY) return null;
   const g = load(gameKey(mode), null);
   if (!g || g.d !== key || g.start !== p.start || g.goal !== p.goal || !Array.isArray(g.path) || g.path[0] !== p.start) return null;
   if (!g.path.every(w => typeof w === "string") || (mode === "bunker" && (!Array.isArray(g.locks) || g.locks.length !== g.path.length))) return null;
   const done = g.path.at(-1) === p.goal;
-  return { st: { path: g.path, locks: mode === "bunker" ? g.locks : [], done, tb: Number.isInteger(g.tb) && g.tb > 0 ? g.tb : 0, best: validBest(g.best) }, stats: g.stats ?? null };
+  return { st: { path: g.path, locks: mode === "bunker" ? g.locks : [], done, tb: Number.isInteger(g.tb) && g.tb > 0 ? g.tb : 0 }, stats: done ? g.stats ?? null : null };
 }
 
 let puzzle = null, ready = false;
-let state = { path: [], locks: [], done: false, tb: 0, best: null };   // tb = mulligans (restarts + undos) this hole: the score stands, but the card is marked   // locks[i] = index of the stuck tile in path[i] (Bunker only)
+let state = { path: [], locks: [], done: false, tb: 0 };   // tb = mulligans (restarts + undos) this hole: the score stands, but the card is marked   // locks[i] = index of the stuck tile in path[i] (Bunker only)
 const path = () => state.path;
 const current = () => path().at(-1);
 const lockIdx = () => (BUNKER ? state.locks.at(-1) : []);   // indices the stuck tile could be at in the current word
@@ -242,6 +242,7 @@ function keepVisible(draftEl) {
 // ---- modals: native <dialog> (focus trap, Esc, inert page) with animated open/close ----
 function openModal(d) {
   if (d.open) return;
+  disarm();   // an armed Restart / Undo / Replay must not stay armed behind a dialog
   cue(CUE.DIALOG_OPEN);
   for (const an of d.getAnimations({ subtree: true })) an.cancel();   // drop any leftover fill-forwards from a previous close
   d.showModal();
@@ -272,14 +273,22 @@ const dropFocus = () => { if (pointerNav) document.activeElement?.closest?.("but
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", dropFocus);
 document.querySelector(".top").addEventListener("click", () => setTimeout(dropFocus, 0));
 $("reopen").addEventListener("click", () => openModal($("result")));
-// Replay: play the hole again for a better score. It starts with a mulligan already used; only a lower stroke count replaces the old card.
+// Replay: play the hole again as a throwaway round (like an archive puzzle). It starts with a mulligan already used and saves nothing;
+// the saved scorecard stays exactly as it was and "Done" / "Back to my scorecard" returns to it.
 $("replay").addEventListener("click", () => {
-  if (!ready || switching || !state.done) return;
-  const { path: p, locks, tb } = state;
+  if (!ready || switching || !state.done || !confirmed("replay")) return;
+  const orig = state.replay?.orig ?? state, origStats = state.replay ? state.replay.origStats : finalStats;
   closeModal($("result"));
-  state = { path: [puzzle.start], locks: [[puzzle.lock]], done: false, tb: 1, best: { path: p, locks, tb } };
-  mount(puzzle, state, { finalStats }); persist(); cue(CUE.RESTART_GO);
+  state = { path: [puzzle.start], locks: [[puzzle.lock]], done: false, tb: 1, replay: { orig, origStats } };
+  mount(puzzle, state, { finalStats: origStats }); cue(CUE.RESTART_GO);
 });
+function endReplay() {   // back to the saved scorecard
+  if (!state.replay || !ready || switching) return;
+  const { orig, origStats } = state.replay;
+  state = orig; mount(puzzle, state, { finalStats: origStats });   // the result dialog (if open) refills in place; otherwise open it
+  if (!$("result").open) openModal($("result"));
+}
+$("to-card").addEventListener("click", endReplay);
 $("othermode").addEventListener("click", () => { const m = $("othermode").dataset.mode; closeModal($("result")); switchMode(m); });
 // ---- help: one rule per slide (swipe, or Back/Next) ----
 const BASE_SLIDES = [
@@ -487,19 +496,29 @@ function fillArchive() {
   body.replaceChildren();
   if (!LIVE_DAY) { const a = el("a", "gold", "← Back to today's puzzle"); a.href = "#" + modeName(); a.addEventListener("click", goToday); body.append(a); }
   if (!days.length) return body.append(el("p", "hempty", "Past puzzles will appear here after the first day."));
-  const ul = el("ul", "alog");
+  const played = new Map(load("oea:history", []).map(x => [x.d + x.m, x]));   // read-only: archive rounds never write history
+  const wrap = el("div", "alog"); let ul = null, month = "";
   for (const k of days) {
-    const li = document.createElement("li");
-    const when = new Date(k + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    li.append(el("span", "", `#${puzzleNumber(k)} · ${when}`));
-    for (const [m, name] of [["classic", "Classic"], ["bunker", "Bunker"]]) { const a = el("a", "", name); a.href = `#${m}&date=${k}`; li.append(a); }
+    const dt = new Date(k + "T00:00:00"), mo = dt.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    if (mo !== month) { month = mo; wrap.append(el("h4", "mh", mo)); ul = el("ul", ""); wrap.append(ul); }
+    const when = dt.toLocaleDateString("en-US", { month: "short", day: "numeric" }), n = puzzleNumber(k);
+    const li = document.createElement("li"), tx = el("span", "", `#${n} · ${when}`);
+    const done = [["classic", "c", "Classic"], ["bunker", "b", "Bunker"]].map(([, c, nm]) => { const x = played.get(k + c); return x ? `${nm} ${x.s}` : null; }).filter(Boolean);
+    if (done.length) tx.append(el("small", "", "✓ " + done.join(" · ")));
+    li.append(tx);
+    for (const [m, name, c] of [["classic", "Classic", "c"], ["bunker", "Bunker", "b"]]) {
+      const a = el("a", "", name), x = played.get(k + c); a.href = `#${m}&date=${k}`;
+      a.setAttribute("aria-label", `${name}, hole ${n}, ${when}${x ? `, played: ${x.s} strokes` : ""}`);
+      li.append(a);
+    }
     ul.append(li);
   }
-  body.append(ul);
+  body.append(wrap);
 }
-$("arch-btn").addEventListener("click", () => { closeModal($("history")); fillArchive(); openModal($("archive")); });
+$("arch-btn").addEventListener("click", () => { closeModal($("history")); fillArchive(); openModal($("archive")); $("arch-t").focus(); });
+$("archive").addEventListener("close", () => { if (!pointerNav) $("hist-btn").focus(); });   // keyboard users land back on the button that opened it
 $("to-today").addEventListener("click", goToday);
-$("arch-home").addEventListener("click", goToday);
+$("arch-home").addEventListener("click", e => { if (state.replay) { e.preventDefault(); endReplay(); } else goToday(e); });
 function introHelp() {           // first ever visit: the ? tutorial opens by itself, once; nothing else is added to the board
   let seen = false; try { seen = !!localStorage.getItem("oea:seen-help"); localStorage.setItem("oea:seen-help", "1"); } catch {}
   if (!seen && !BUNKER) setTimeout(() => { if (!modalOpen() && !state.done) openHelp(); }, 400);   // a first visit straight into Bunker gets the Bunker intro instead
@@ -526,24 +545,6 @@ function recordStats() {
   save(statsKey(), s);
   const hit = strokes < puzzle.par, par = strokes === puzzle.par;   // what this game added, so the scorecard can roll from the old totals
   return { ...s, was: { played: s.played - 1, streak: kept ? was0.streak : 0, best: was0.best, birdies: s.birdies - (hit ? 1 : 0), perfect: s.perfect - (par ? 1 : 0) } };
-}
-/** A replay just finished: keep whichever attempt scored fewer strokes. Returns true when the old score stands. */
-function settleReplay() {
-  const b = state.best, now = path().length - 1, was = b.path.length - 1;
-  state.best = null;
-  if (now >= was) { state.path = b.path; state.locks = b.locks; state.tb = b.tb; return true; }
-  if (finalStats && LIVE_DAY) {   // a better score: the day's birdie/par tallies and history entry follow it (streak and games played are untouched)
-    const s = load(statsKey(), null), par = puzzle.par;
-    if (s) {
-      s.birdies ??= 0; s.perfect ??= 0;
-      if (was < par) s.birdies--; else if (was === par) s.perfect--;
-      if (now < par) s.birdies++; else if (now === par) s.perfect++;
-      save(statsKey(), s); finalStats = { ...finalStats, birdies: s.birdies, perfect: s.perfect };
-    }
-    const log = load("oea:history", []), e = log.find(x => x.d === key && x.m === (BUNKER ? "b" : "c"));
-    if (e) { e.s = now; e.t = state.tb; save("oea:history", log); }
-  }
-  return false;
 }
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
 // so it is built on first win, after the celebration has started, and each puzzle's answer is cached.
@@ -575,19 +576,24 @@ let finalStats = null, counted = false;
 const shareUrl = () => location.origin + location.pathname.replace(/index\.html$/, "") + (BUNKER ? "#bunker" : "");
 function fillResult() {
   const moves = path().length - 1, over = moves - puzzle.par;
-  $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}${LIVE_DAY ? "" : " · Archive"}`;
+  $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}${state.replay ? " · Replay" : LIVE_DAY ? "" : " · Archive"}`;
   $("r-num").textContent = moves; $("r-par").textContent = `strokes · par ${puzzle.par}`;
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i < moves ? ({ "~": "s", "+": "p", "-": "m" }[editKind(path()[i], path()[i + 1])]) + (i >= puzzle.par ? " over" : "") : "left")));   // one pip per stroke in that edit's colour (gold swap, green add, red remove: the share card's pips and emoji match); a ring marks strokes past par; hollow = under par
   $("result-title").textContent = scoreName(moves, puzzle.par).toUpperCase();   // same names as the share card
   const tb = state.tb, note = $("tk-note");
   note.className = tb ? "pencil" : "seal";
   note.innerHTML = tb ? `Mulligan Used <small>· the score stands</small>` : "✓ Clean card <small>· no mulligans</small>";
-  $("share-text").textContent = shareText(puzzle, path(), { url: shareUrl(), streak: finalStats?.streak ?? 0, tb });
-  for (const id of ["stats", "badge", "countdown"]) $(id).hidden = !LIVE_DAY;   // archive plays leave no trace: no stats, streak or countdown
-  $("to-today").hidden = LIVE_DAY;
+  const tag = state.replay ? "replay" : LIVE_DAY ? "" : "archive", practice = !!tag;
+  if (state.replay) {   // the saved score, so a worse replay never reads as a failure of the real one
+    const o = state.replay.orig.path.length - 1;
+    note.className = "pencil"; note.innerHTML = `Your saved score: ${o} (${scoreName(o, puzzle.par).toLowerCase()}) <small>· replays aren't saved</small>`;
+  }
+  $("share-text").textContent = shareText(puzzle, path(), { url: shareUrl(), streak: practice ? 0 : finalStats?.streak ?? 0, tb, tag });
+  for (const id of ["stats", "badge", "countdown"]) $(id).hidden = practice;   // archive plays and replays leave no trace: no stats, streak or countdown
+  $("to-today").hidden = LIVE_DAY; $("to-card").hidden = !state.replay;
   const s = finalStats, b = $("badge");
   document.querySelectorAll("#stats [data-s]").forEach(n => { n.textContent = s ? (s.was?.[n.dataset.s] ?? s[n.dataset.s]) : 0; });   // show the old totals first, never a 0 that then jumps
-  b.hidden = !LIVE_DAY || !(s && s.streak >= 2);
+  b.hidden = practice || !(s && s.streak >= 2);
   if (!b.hidden) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
   fillBest();
   tickCountdown();
@@ -712,17 +718,12 @@ function submit() {
   if (r.word === puzzle.goal) {
     cue(CUE.HOLED_OUT, { delay: .09 });   // the ball drops in the cup, just after the stroke lands
     state.done = true;
-    const kept = state.best ? settleReplay() : (finalStats = recordStats(), false);   // kept: the replay did not beat the old score, so the old card stands
+    if (!state.replay) finalStats = recordStats();   // a replay is a throwaway round: it never touches stats, history or the saved game
     persist();
     li.remove(); prompt("");
     if (goal) {   // the flag row has done its job: it rises into the draft's slot while fading out, then goes
       const g = anim(goal, [{ transform: "none", opacity: 1 }, { transform: "translateY(-10px)", opacity: 0 }], { duration: 260, easing: EASE.out, fill: "forwards" });
       g ? g.finished.then(() => goal.remove(), () => goal.remove()) : goal.remove();
-    }
-    if (kept) {   // show the replay land, then put the board back to the score that stands
-      enter(row); retireKeyboard(); const st = state;
-      setTimeout(() => { if (state !== st) return; mount(puzzle, state, { finalStats }); openModal($("result")); }, 900);
-      return;
     }
     fillResult(); enter(row); celebrate(row, path().length - 1); retireKeyboard();
     return;
@@ -827,7 +828,7 @@ function showCard(file, copied) { $("card-note").textContent = copied ? "✓ Cop
 async function cardFile() {
   const id = `${modeName()}:${key}:${path().join(",")}`;
   if (cardCache?.id !== id) {
-    const cv = await renderCard(puzzle, path(), { date: $("date").textContent, mulligan: state.tb > 0, streak: finalStats?.streak ?? 0, scoreName, url: shareUrl().replace(/^https?:\/\/(www\.)?/, "") });
+    const cv = await renderCard(puzzle, path(), { date: $("date").textContent, mulligan: state.tb > 0, streak: state.replay || !LIVE_DAY ? 0 : finalStats?.streak ?? 0, tag: state.replay ? "replay" : LIVE_DAY ? "" : "archive", scoreName, url: shareUrl().replace(/^https?:\/\/(www\.)?/, "") });
     cardCache = { id, file: new File([await cardBlob(cv)], `word-golf-${modeName()}-${puzzle.number}.png`, { type: "image/png" }) };
   }
   return cardCache.file;
@@ -860,7 +861,7 @@ function remount() {
 }
 // Both buttons are two-tap: the first tap arms the button ("Confirm", red, 3 s), the second does it. A stroke, a mode flip or arming the other button cancels it.
 let armT, armed = null;
-const BTN_LABEL = { "t-restart": "Restart", "t-undo": "Undo" };
+const BTN_LABEL = { "t-restart": "Restart", "t-undo": "Undo", replay: "Replay" };
 const disarm = () => { clearTimeout(armT); if (armed) { armed.classList.remove("arm"); armed.lastElementChild.textContent = BTN_LABEL[armed.id]; } armed = null; };
 function confirmed(id) {   // true on the second tap
   const b = $(id);
@@ -895,7 +896,7 @@ $("t-undo").addEventListener("click", undo);
 // ---- boot + mode switching: nothing here reloads the page ----
 const modeName = () => (BUNKER ? "bunker" : "classic");
 const sessions = {};            // each mode keeps its own game while you play the other
-const fresh = p => ({ path: [p.start], locks: [[p.lock]], done: false, tb: 0, best: null });
+const fresh = p => ({ path: [p.start], locks: [[p.lock]], done: false, tb: 0 });
 const puzzleFor = mode => {
   const hit = (mode === "bunker" ? BUNKERS : PUZZLES)[key];
   return hit ? { key, number: puzzleNumber(key), start: hit[0], goal: hit[1], par: hit[2], lock: mode === "bunker" ? hit[3] : -1, bunker: mode === "bunker" } : null;
@@ -911,6 +912,16 @@ function goalRow(p) {
   lab.innerHTML = '<svg viewBox="2 0 11.5 18" width="9.4" height="15" aria-hidden="true"><path d="M3 1v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 1.5l10 3.5-10 3.5z" fill="#c0392b"/></svg><span class="w"> pin</span>';
   [...p.goal].forEach((c, i) => { const t = tile(c, BUNKER && c === p.start[p.lock] ? "lock" : "pin"); t.style.gridColumn = i + 1; tiles.append(t); });
   li.append(lab, tiles); return li;
+}
+
+/** The gold strip that says this round is not saved: an archive day, or a replay of today's hole. */
+function syncBanner() {
+  const r = state.replay, on = !!r || !LIVE_DAY, b = $("arch-banner");
+  b.hidden = !on; if (!on) return;
+  $("ab-t").textContent = r ? "Replay round" : "Archive round";
+  $("ab-s").textContent = r ? `Not saved · your score: ${r.orig.path.length - 1}` : "Not saved · leaving restarts it";
+  const a = $("arch-home"); a.textContent = r ? "Done ›" : "Today ›"; a.href = "#" + modeName();
+  a.setAttribute("aria-label", r ? "Done: back to my saved scorecard" : "Back to today's puzzle");
 }
 
 /** Put a puzzle + game state on screen (HUD, every played row, the draft, and the keyboard or "show scorecard" bar). */
@@ -931,7 +942,7 @@ function mount(p, st, ses) {
   dock.classList.toggle("done", st.done); $("resbar").hidden = !st.done;
   if (st.done) { rows.at(-1).classList.add("won"); fillResult(); } else renderSlot();
   buildSlides(); fillGoal(p);
-  ready = true; syncTray();
+  syncBanner(); ready = true; syncTray();
   return { rows, draft: d };
 }
 
@@ -959,7 +970,7 @@ function showSkeleton() {
 function loadMode(mode, then) {
   const ses = sessions[mode];
   if (ses) return then(ses.puzzle, ses.state, ses);
-  const start = (q) => { const r = restore(mode, q); return r ? then(q, r.st, r.st.done || r.st.best ? { finalStats: r.stats } : null) : then(q, fresh(q), null); };
+  const start = (q) => { const r = restore(mode, q); return r ? then(q, r.st, r.st.done ? { finalStats: r.stats } : null) : then(q, fresh(q), null); };
   const p = puzzleFor(mode);
   if (p) return start(p);
   showSkeleton();
@@ -1012,7 +1023,6 @@ function switchMode(mode) {
 
 $("hole").textContent = puzzleNumber(key);
 $("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-if (!LIVE_DAY) $("arch-banner").hidden = false;
 for (const [id, mode] of [["m-classic", "classic"], ["m-bunker", "bunker"]]) {
   const a = $(id); a.href = "#" + mode;
   a.addEventListener("click", e => { e.preventDefault(); switchMode(mode); });

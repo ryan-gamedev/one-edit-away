@@ -201,6 +201,11 @@ export async function renderCard(puzzle, path, opts = {}) {
   c.font = "600 34px Fredoka, system-ui, sans-serif"; c.fillStyle = CREAM;
   spaced(c, `${puzzle.bunker ? "BUNKER" : "HOLE"} #${puzzle.number}${opts.date ? "  ·  " + opts.date.toUpperCase() : ""}`, CW - 100, 138, 3, "right");
 
+  if (opts.tag) {   // practice rounds (archive / replay) are stamped so the image never reads as the daily score
+    c.font = "700 30px Fredoka, system-ui, sans-serif"; const t = opts.tag.toUpperCase() + " ROUND", w = c.measureText(t).width + t.length * 4 + 56;
+    c.fillStyle = "#c9a227"; rr(c, CW / 2 - w / 2, 160, w, 48, 24); c.fill();
+    c.fillStyle = "#1f2a1f"; spaced(c, t, CW / 2, 195, 4);
+  }
   // verdict
   const label = tier.name;
   let fs = 190; c.font = `700 ${fs}px Fredoka, system-ui, sans-serif`;

@@ -17,11 +17,11 @@
     <div class="ttl"><h1>Word Golf</h1><span class="when">#<span id="hole"></span> · <span id="date"></span></span></div>
     <nav class="modes" aria-label="Game mode"><i class="thumb" id="m-thumb" aria-hidden="true"></i><a id="m-classic" href="#classic">Classic</a><a id="m-bunker" href="#bunker"><span aria-hidden="true">🏖️</span> Bunker</a></nav>
     <button class="help" id="help-btn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
-    <button class="help" id="hist-btn" type="button" aria-label="Your history" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M3 11h4v6H3zM8 3h4v14H8zM13 7h4v10h-4z"/></svg></button>
+    <button class="help" id="hist-btn" type="button" aria-label="Past results and archive" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 1.5h2v2h6v-2h2v2h1.5A1.5 1.5 0 0 1 18 5v11.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 2 16.5V5a1.5 1.5 0 0 1 1.5-1.5H5zM4 8v8h12V8zm2 1.5h3v3H6z"/></svg></button>
     <button class="help" id="settings-btn" type="button" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><defs><mask id="gear-hole"><rect width="20" height="20" fill="#fff"/><circle cx="10" cy="10" r="2.5" fill="#000"/></mask></defs><g fill="currentColor" mask="url(#gear-hole)"><circle cx="10" cy="10" r="5.6"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(0 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(45 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(90 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(135 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(180 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(225 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(270 10 10)"/><rect x="8.4" y="1.4" width="3.2" height="4.2" rx="1" transform="rotate(315 10 10)"/></g></svg></button>
   </header>
 
-  <div id="arch-banner" hidden><b>Archive</b> · practice round, nothing is saved <a href="#classic" id="arch-home">Back to today</a></div>
+  <div id="arch-banner" role="status" hidden><span class="tx"><b id="ab-t">Archive round</b><small id="ab-s">Not saved · leaving restarts it</small></span><a href="#classic" id="arch-home">Today ›</a></div>
 
   <div id="hud">
     <div class="ends"><b id="h-tee"></b><i class="to">→</i><b id="h-pin"></b></div>
@@ -38,7 +38,7 @@
 
   <div class="dock" id="dock">
     <p id="prompt" role="status" aria-live="polite"></p>
-    <div class="resbar" id="resbar" hidden><button id="reopen" type="button" class="gold">Show scorecard</button><button id="replay" type="button" class="gold alt">Replay</button></div>
+    <div class="resbar" id="resbar" hidden><button id="reopen" type="button" class="gold">Show scorecard</button><button id="replay" type="button" class="gold alt"><span>Replay</span></button></div>
     <div class="tray" id="tray">
       <span class="chip" id="t-chip" role="status" aria-live="polite"></span>
       <button type="button" id="t-undo" disabled><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
@@ -64,14 +64,14 @@
 </div></dialog>
 
 <dialog id="history" aria-labelledby="hist-t"><div class="panel pd">
-  <div class="lbl" id="hist-t">Your history</div>
+  <div class="lbl" id="hist-t">Past results &amp; archive</div>
+  <button type="button" class="gold" id="arch-btn">Play a past puzzle ›</button>
   <div id="hist-body"></div>
-  <button type="button" class="gold" id="arch-btn">Archive · play past puzzles</button>
   <button type="button" class="gold alt hclose" data-close>Close</button>
 </div></dialog>
 
 <dialog id="archive" aria-labelledby="arch-t"><div class="panel pd">
-  <div class="lbl" id="arch-t">Archive</div>
+  <div class="lbl" id="arch-t" tabindex="-1">Archive</div>
   <p class="hint">Past puzzles are practice rounds: nothing is saved, and your streak and history stay as they are.</p>
   <div id="arch-body"></div>
   <button type="button" class="gold alt hclose" data-close>Close</button>
@@ -89,6 +89,7 @@
   <pre id="share-text" hidden></pre>
   <div class="two"><button id="share" type="button" class="gold">Share</button><button type="button" class="gold alt" data-close>Close</button></div>
   <button id="othermode" type="button" class="gold alt"></button>
+  <button id="to-card" type="button" class="gold" hidden>Back to my scorecard</button>
   <button id="to-today" type="button" class="gold" hidden>Back to today's puzzle</button>
   <div id="countdown"></div>
 </div></dialog>
