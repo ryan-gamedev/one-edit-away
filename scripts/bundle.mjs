@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const r = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const strip = s => s.replace(/^import .*?;\s*$/gms, "").replace(/^export (const|function|class|async function) /gm, "$1 ");
-const js = [r("data/words.js"), r("data/puzzles.js"), r("data/bunkers.js"), r("src/game.js"), r("src/fx.js"), r("src/card.js"), r("src/main.js")].map(strip).join("\n");
+const js = [r("data/words.js"), r("data/puzzles.js"), r("data/bunkers.js"), r("src/game.js"), r("src/fx.js"), r("src/sounds.js"), r("src/haptics.js"), r("src/cues.js"), r("src/card.js"), r("src/main.js")].map(strip).join("\n");
 // The modules are concatenated into one scope: a top-level name declared twice is a SyntaxError that blanks the page.
 const seen = new Map();
 for (const m of js.matchAll(/^(?:async\s+)?(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/gm)) seen.set(m[1], (seen.get(m[1]) ?? 0) + 1);

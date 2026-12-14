@@ -329,3 +329,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .tray button.arm { background:var(--red); border-color:var(--red); color:#fff; box-shadow:2px 2px 0 var(--sand); }
 #tk-note { margin:6px 0 2px; text-align:center; font:700 .9rem var(--mono); letter-spacing:.04em; } #tk-note small { font-weight:500; color:var(--muted); letter-spacing:0; }
 :root[data-theme="dark"] .tray button.arm { color:#1f2a1f; }   /* the dark theme's red is light: dark text keeps "Confirm" readable */
+
+/* sound toggle: speaker with waves when on, a cross when off */
+#sound-btn svg { display:block; } #sound-btn .mute { display:none; } #sound-btn.off .waves { display:none; } #sound-btn.off .mute { display:block; }
+@media (max-width:340px) { .top { gap:4px; padding:8px 8px; } h1 { font-size:1.1rem; } .help { width:26px; height:26px; } .modes a { padding:5px 5px; } }   /* four header buttons: keep the title whole on the narrowest phones */

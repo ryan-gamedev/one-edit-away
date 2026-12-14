@@ -59,6 +59,7 @@ Open `/?date=YYYY-MM-DD` to play any day's puzzle.
 
 - `src/game.js` – pure logic: one-edit check, word graph + BFS, seeded daily puzzle, move validation, share text.
 - `src/main.js` – UI, streaks in `localStorage`. Updates the DOM surgically (persistent tile elements, no row rebuilds).
+- `src/cues.js` / `src/sounds.js` / `src/haptics.js` – feel layer (see **Sound and haptics** below).
 - `src/fx.js` – motion layer on the Web Animations API (transform/opacity only, FLIP glides, reduced-motion aware).
 - `data/puzzles.js` – pre-computed daily puzzles (`npm run build:puzzles`, 400 days from #1). Dates past the table fall back to
   computing at runtime after first paint. Re-run before it runs out.
@@ -81,3 +82,20 @@ through; extend `JUNK` in `scripts/build-words.mjs` to prune them.
 - Round 2: draft tiles/label are *moved* into the committed row (same elements), keyboard slides away into a "Show scorecard" bar,
   touch key-preview bubble, culprit-tile jolt on bad words, par/bogey/worse win tiers, count-up stats + streak badge,
   skeleton while an un-prebuilt puzzle computes. Help and scorecard are native `<dialog>` modals (`openModal`/`closeModal` in `main.js`).
+
+## Sound and haptics
+
+The game never plays a sound or vibrates directly. It fires a **cue** by event name, and a table decides what that feels like:
+
+```js
+import { cue, CUE } from "./cues.js";
+cue(CUE.TILE_PLACE, { letter: "a" });          // options go to the sound: v (volume 0-1), delay (seconds), letter, tier, i, n …
+```
+
+- `src/cues.js` – `CUE` (every game event) and `CUES`, the one table mapping each event to a `sound` and a `haptic`. Retune the game by editing a row.
+- `src/sounds.js` – `SOUND` (names) and `sounds`: ~30 synthesized voices (Web Audio, no files). `sounds.register(SOUND.CUP, (t, o, kit) => …)` swaps a voice;
+  `sounds.registerSample(SOUND.CUP, "audio/cup.mp3")` swaps it for a recording. Everything pitched sits in D major pentatonic. Audio unlocks on the first tap or key,
+  stops when the tab is hidden, and is switched by the speaker button in the header (`oea:sound`).
+- `src/haptics.js` – `HAPTIC` (names) and `haptics`: vibrate patterns. `haptics.register(HAPTIC.REJECT, [30, 40, 30])` swaps one. Haptics are not affected by the sound button.
+- `test/feedback.test.mjs` checks that every cue points at a sound and haptic that exist and that every sound is used.
+- The full event list, with what each sound is meant to feel like, is `sound-plan/index.html`.

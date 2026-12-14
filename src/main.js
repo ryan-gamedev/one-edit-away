@@ -3,7 +3,9 @@ import { PUZZLES } from "../data/puzzles.js";
 import { BUNKERS } from "../data/bunkers.js";
 import { renderCard, cardBlob } from "./card.js";
 import { WordGraph, bestPath, isOneEdit, dateKey, dailyPuzzle, dailyBunker, puzzleNumber, checkMove, checkBunkerMove, editKind, shareText, scoreName } from "./game.js";
-import { calm, EASE, anim, pop, bump, wobble, tick, snap, glide, haptic, confetti, countUp } from "./fx.js";
+import { calm, EASE, anim, pop, bump, wobble, tick, snap, glide, confetti, countUp } from "./fx.js";
+import { cue, CUE } from "./cues.js";
+import { sounds } from "./sounds.js";
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -159,7 +161,7 @@ function renderSlot(errMsg) {
   prompt(errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind]}</b> ${cur} → ${word()}` : ""), errMsg ? "err" : st.ok ? "ok" : "");
   const go = document.querySelector("#kb .go");
   go?.classList.toggle("ready", !!st.ok);
-  if (st.ok && !wasOk) { bump(go, 1.12); dEls.forEach((t, i) => bump(t, 1.07, { delay: i * 24 })); }   // "this move is good" cue
+  if (st.ok && !wasOk) { bump(go, 1.12); dEls.forEach((t, i) => bump(t, 1.07, { delay: i * 24 })); cue(CUE.MOVE_READY, { delay: .06 }); }   // "this move is good" cue
   wasOk = !!st.ok;
 }
 
@@ -176,7 +178,7 @@ function rejectDraft(msg, lockAt) {
     const rows = [...$("chain").querySelectorAll("li:not(.draft):not(.goal)")], at = rows.at(-1)?.querySelectorAll(".t");
     for (const i of lockAt) { const t = at?.[i]; if (t) { t.classList.remove("lockbad"); void t.offsetWidth; t.classList.add("lockbad"); jolt(t); setTimeout(() => t.classList.remove("lockbad"), 950); } }
   }
-  haptic([18, 30, 18]);
+  cue(BUNKER && lockAt ? CUE.MOVE_REJECTED_LOCK : CUE.MOVE_REJECTED);
 }
 
 // ---- HUD: updated in place; numbers roll, new pips pop ----
@@ -223,6 +225,7 @@ function keepVisible(draftEl) {
 // ---- modals: native <dialog> (focus trap, Esc, inert page) with animated open/close ----
 function openModal(d) {
   if (d.open) return;
+  cue(CUE.DIALOG_OPEN);
   for (const an of d.getAnimations({ subtree: true })) an.cancel();   // drop any leftover fill-forwards from a previous close
   d.showModal();
   anim(d, [{ opacity: 0, transform: "translateY(20px) scale(.95)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE.spring });
@@ -230,6 +233,7 @@ function openModal(d) {
 }
 function closeModal(d) {
   if (!d.open || d.closing) return;
+  cue(CUE.DIALOG_CLOSE);
   const done = () => { d.closing = false; d.close(); };
   if (calm.matches) return done();
   d.closing = true;
@@ -262,6 +266,9 @@ const DEMO = ["life", "wife", "wine", "win", "twin"], DEMO_PAR = 5;
 let demoN = 1;                                   // words on the demo board (1 = just the start); DEMO.length = finished
 const onDemo = () => SLIDES[slideN]?.[5] === "demo";
 let demoTimers = [], demoBusy = false;
+let demoHeard = false;                           // the demo makes sound on its first run only; the 5 s replay loop stays quiet
+const STROKE_CUE = { "~": CUE.STROKE_SWAP, "+": CUE.STROKE_ADD, "-": CUE.STROKE_REMOVE };
+const demoCue = (name, o) => { if (!demoHeard) cue(name, { v: .5, ...o }); };
 function demoCancel() {                          // stop a typing animation and drop its draft row
   demoTimers.forEach(clearTimeout); demoTimers = []; demoBusy = false;
   $("demo-rows")?.querySelector("li.draft")?.remove();
@@ -271,7 +278,7 @@ function demoType() {                            // type the next word one lette
   demoBusy = true;
   const li = document.createElement("li"), tiles = el("div", "tiles");
   li.className = "draft"; li.append(el("span", "lab wait", "•••"), tiles); ol.append(li);
-  [...w].forEach((c, i) => demoTimers.push(setTimeout(() => { const t = tile(c); t.style.gridColumn = i + 1; tiles.append(t); pop(t, { duration: 160 }); }, 350 + i * 260)));
+  [...w].forEach((c, i) => demoTimers.push(setTimeout(() => { const t = tile(c); t.style.gridColumn = i + 1; tiles.append(t); pop(t, { duration: 160 }); demoCue(CUE.TILE_PLACE, { letter: c }); }, 350 + i * 260)));
   demoTimers.push(setTimeout(() => {              // a beat on the finished word, then it locks in; the next stroke follows by itself
     demoShow(n + 1);
     if (n + 1 < DEMO.length) demoTimers.push(setTimeout(demoType, 1100));
@@ -289,10 +296,14 @@ function demoShow(n, instant) {                  // put the demo board at n word
   for (let i = ol.children.length + 1; i <= n; i++) {
     const li = rowEl(i === 1 ? null : DEMO[i - 2], DEMO[i - 1]); ol.append(li);
     if (!instant && !calm.matches) pop(li, { duration: 260, easing: EASE.out });
+    if (!instant && i === n && i > 1) demoCue(STROKE_CUE[editKind(DEMO[i - 2], DEMO[i - 1])]);   // only the last row added: "Skip" must not stack every stroke
   }
   for (const li of ol.children) li.classList.remove("won");
   const done = n === DEMO.length;
-  if (done) { ol.lastElementChild.classList.add("won"); if (!instant && !calm.matches) bump(ol.lastElementChild, 1.06); }
+  if (done) {
+    ol.lastElementChild.classList.add("won"); if (!instant && !calm.matches) bump(ol.lastElementChild, 1.06);
+    if (!instant) { demoCue(CUE.HOLED_OUT, { delay: .09 }); [...DEMO.at(-1)].forEach((_, j, a) => demoCue(CUE.WIN_NOTE, { tier: "birdie", i: j, n: a.length, v: .4, delay: (280 + j * 70) / 1000 })); demoHeard = true; }
+  }
   demoN = n;
   navLabels();
   if (done && !calm.matches) demoTimers.push(setTimeout(() => demoStart(500), 5000));   // finished: wait 5s, then play it again
@@ -354,6 +365,7 @@ function goSlide(d, instant) {
   [...$("dots").children].forEach((x, i) => x.classList.toggle("on", i === slideN));
   navLabels();
   if (slideN !== was) demoCancel();
+  if (slideN !== was && !instant) cue(d > 0 ? CUE.PAGE_NEXT : CUE.PAGE_BACK);
   if (onDemo() && (slideN !== was || instant)) demoStart(instant ? 900 : 700);   // plays once the slide has slid in   // the demo always starts from the beginning
   if (slideN !== was || instant) {                     // the changed tile pops as its slide arrives
     $("slides").children[slideN].querySelectorAll(".pin").forEach((t, i) => pop(t, { duration: 300, delay: (instant ? 350 : 220) + i * 70 }));   // goal slide: pin letters pop in
@@ -377,6 +389,7 @@ $("help").addEventListener("keydown", e => {   // Enter / → play the next step
   vp.addEventListener("pointercancel", () => { x0 = null; });
 }
 function openHelp(at = 0) {      // opens on slide `at` (default 1st), without a visible slide-back
+  demoHeard = false;
   const sl = $("slides"); slideN = 0; sl.style.transition = "none"; goSlide(at, true); void sl.offsetWidth; sl.style.transition = "";
   openModal($("help"));
 }
@@ -415,8 +428,13 @@ function applyTheme(t, saved) {
   if (saved) { try { localStorage.setItem("oea:theme", t); } catch {} }
 }
 applyTheme(document.documentElement.dataset.theme || (osDark.matches ? "dark" : "light"), false);
-$("theme-btn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true); haptic(8); });
+$("theme-btn").addEventListener("click", () => { applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true); cue(document.documentElement.dataset.theme === "dark" ? CUE.THEME_DARK : CUE.THEME_LIGHT); });
 osDark.addEventListener?.("change", e => { let s = null; try { s = localStorage.getItem("oea:theme"); } catch {} if (!s) applyTheme(e.matches ? "dark" : "light", false); });
+
+// ---- sound on/off (the sounds themselves live in src/sounds.js; haptics are unaffected) ----
+function syncSoundBtn() { const b = $("sound-btn"); b.classList.toggle("off", !sounds.enabled); b.setAttribute("aria-label", sounds.enabled ? "Turn sound off" : "Turn sound on"); }
+syncSoundBtn();
+$("sound-btn").addEventListener("click", () => { sounds.setEnabled(!sounds.enabled); syncSoundBtn(); cue(CUE.SOUND_ON); });
 
 $("hist-btn").addEventListener("click", () => { fillHistory(); openModal($("history")); });
 function introHelp() {           // first ever visit: the ? tutorial opens by itself, once; nothing else is added to the board
@@ -502,6 +520,10 @@ function playStats() {        // numbers roll up the first time the scorecard op
   anim($("result-title"), [{ transform: "scale(.5) rotate(-6deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, delay: 160, easing: EASE.spring });
   const vd = $("result-title"); vd.classList.remove("sheen"); void vd.offsetWidth; if (!calm.matches) setTimeout(() => vd.classList.add("sheen"), 480);   // foil glint after the stamp lands
   document.querySelectorAll("#stats [data-s]").forEach((n, i) => countUp(n, s[n.dataset.s], 500, 300 + i * 60, s.was?.[n.dataset.s] ?? s[n.dataset.s]));   // old total -> new total
+  cue(CUE.RESULT_STAMP, { delay: .16 });                                  // the verdict lands
+  cue(CUE.RESULT_GLINT, { tier: gradeOf(path().length - 1), delay: .48 }); // the foil glint
+  for (let i = 0; i < 5; i++) cue(CUE.RESULT_TICK, { i, delay: .06 + i * .09 });   // the numbers rolling
+  if (!$("badge").hidden) cue(CUE.RESULT_STREAK, { best: s.streak === s.best, delay: .56 });
   const b = $("badge"); if (!b.hidden) anim(b, [{ transform: "scale(.4) rotate(-8deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, delay: 560, easing: EASE.spring });
 }
 function tickCountdown() {
@@ -557,11 +579,16 @@ function morphInto(row, li) {
   dEls = []; draft = []; stop = 0; wasOk = false;
 }
 
+/** The score as a name the sound library understands. */
+const gradeOf = moves => (moves < puzzle.par ? "birdie" : moves === puzzle.par ? "par" : moves === puzzle.par + 1 ? "bogey" : "rough");
+
 function celebrate(row, moves) {
   const st = state;   // the player may flip modes before the scorecard opens
   const over = moves - puzzle.par, tier = over <= 0 ? "par" : over === 1 ? "bogey" : "rest";
   const ts = [...row.querySelectorAll(".t:not(.ghost)")];
-  const lag = row._lag || 0;
+  const lag = row._lag || 0, grade = gradeOf(moves);
+  cue(CUE.CELEBRATE, { tier: grade });
+  ts.forEach((_, i) => cue(CUE.WIN_NOTE, { tier: grade, i, n: ts.length, delay: (280 + lag + i * 70) / 1000 }));   // one note per tile, on the same clock as the hop
   setTimeout(() => row.classList.add("won"), 200 + lag);                      // tiles fade to pine after they've locked in
   const hop = tier === "par" ? 14 : tier === "bogey" ? 10 : 6;   // a lift, not a leap: the whole word stays readable
   ts.forEach((t, i) => anim(t, [{ transform: "none" }, { transform: `translateY(-${hop}px) scale(1.1)`, offset: .4 }, { transform: "none" }], { duration: 560, delay: 280 + lag + i * 70, easing: EASE.soft }));
@@ -570,12 +597,10 @@ function celebrate(row, moves) {
   const peak = lag + 280 + Math.max(0, ts.length - 1) * 35 + 220;   // when the middle of the wave is at the top of its hop
   if (tier === "par") {
     const gold = ["#c9a227", "#e6c34a", "#1f7a40", "#c0392b", "#d9c27a", "#f4efe0"];
-    setTimeout(() => confetti(r.left + r.width / 2, cy, gold, 40, 1.05), peak);   // one burst, launched from the finished word
-    haptic([14, 40, 14, 40, 14, 40, 50]);
+    setTimeout(() => { confetti(r.left + r.width / 2, cy, gold, 40, 1.05); cue(CUE.CONFETTI, { tier: grade }); }, peak);   // one burst, launched from the finished word
   } else if (tier === "bogey") {
-    setTimeout(() => confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, .8), peak);   // a small, muted pop
-    haptic([12, 40, 24]);
-  } else haptic(14);
+    setTimeout(() => { confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, .8); cue(CUE.CONFETTI, { tier: grade }); }, peak);   // a small, muted pop
+  }
   setTimeout(() => { if (state === st && st.done) openModal($("result")); }, calm.matches ? 250 : lag + (tier === "par" ? 700 : 550));   // let the player see the finished word land   // wait for the removed-letter gap, then the wave
 }
 
@@ -600,8 +625,9 @@ function submit() {
   li.before(row);
   morphInto(row, li);
   updateHud(true);
-  haptic(8);
+  cue(STROKE_CUE[editKind(prev, r.word)]);
   if (r.word === puzzle.goal) {
+    cue(CUE.HOLED_OUT, { delay: .09 });   // the ball drops in the cup, just after the stroke lands
     state.done = true; finalStats = recordStats(); persist();
     li.remove(); prompt("");
     if (goal) {   // the flag row has done its job: it rises into the draft's slot while fading out, then goes
@@ -611,6 +637,7 @@ function submit() {
     fillResult(); enter(row); celebrate(row, path().length - 1); retireKeyboard();
     return;
   }
+  if (path().length - 1 === puzzle.par + 1) cue(CUE.OVER_PAR, { delay: .12 });   // the stroke that goes past par
   // the (now empty) draft row drops one line; start it where it was and let it slide
   anim(li, [{ transform: `translateY(${top0 - li.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, easing: EASE.out });
   if (goal) anim(goal, [{ transform: `translateY(${goal0 - goal.getBoundingClientRect().top}px)` }, { transform: "none" }], { duration: 300, delay: 40, easing: EASE.out });   // the flag row follows the draft down, a beat behind
@@ -619,20 +646,20 @@ function submit() {
   keepVisible(li);
 }
 
-function press(k) {
+function press(k, repeat) {   // repeat: a held backspace
   if (!ready || state.done) return;
   if (k === "go") return submit();
-  const first = snap(dEls);
-  if (k === "clear") wipe(false);
-  else if (k === "back") removeAtStop(false);
-  else if (k === "del") removeAtStop(true);
+  const first = snap(dEls), n0 = draft.length, s0 = stop;
+  if (k === "clear") { wipe(false); if (n0) cue(CUE.ROW_CLEAR); }
+  else if (k === "back" || k === "del") { removeAtStop(k === "del"); if (draft.length < n0) cue(repeat ? CUE.TILE_REPEAT : CUE.TILE_REMOVE, repeat ? { v: .5 } : {}); }
   else if (k === "left") stop = Math.max(0, stop - 1);
   else if (k === "right") stop = Math.min(draft.length * 2, stop + 1);
   else if (k === "home") stop = 0;
   else if (k === "end") stop = draft.length * 2;
-  else if (stop & 1) { setTile(stop >> 1, k); stop++; }                  // replace the selected tile
-  else if (draft.length < MAXLEN) { insertTile(stop >> 1, k); stop += 2; }
-  else { wobble($("draft")); return renderSlot(`Up to ${MAXLEN} letters`); }
+  else if (stop & 1) { setTile(stop >> 1, k); stop++; cue(CUE.TILE_REPLACE, { letter: k }); }                  // replace the selected tile
+  else if (draft.length < MAXLEN) { insertTile(stop >> 1, k); stop += 2; cue(CUE.TILE_PLACE, { letter: k }); }
+  else { wobble($("draft")); cue(CUE.ROW_FULL); return renderSlot(`Up to ${MAXLEN} letters`); }
+  if (stop !== s0 && draft.length === n0 && !/^[a-z]$/.test(k)) cue(CUE.CARET_MOVE);   // arrows / Home / End
   renderSlot();
   glide(dEls, first);                                                    // neighbours slide into their new columns
 }
@@ -642,6 +669,7 @@ $("chain").addEventListener("click", e => {
   const t = e.target.closest("#draft .t:not(.gone)"); if (!t || state.done) return;
   const i = +t.dataset.i, r = t.getBoundingClientRect();
   stop = e.clientX < r.left + r.width * .35 ? i * 2 : stop === i * 2 + 1 ? i * 2 + 2 : i * 2 + 1;
+  cue(CUE.CARET_MOVE);
   renderSlot();
 });
 
@@ -679,9 +707,9 @@ const release = e => {
 $("kb").addEventListener("pointerdown", e => {
   const b = e.target.closest("button[data-k]"); if (!b) return;
   b.classList.add("down"); downs.set(e.pointerId, b);
-  haptic(5); press(b.dataset.k);
+  press(b.dataset.k);
   if (e.pointerType !== "mouse" && b.dataset.k.length === 1) preview(b);
-  if (b.dataset.k === "back") { stopRepeat(); repeat = setTimeout(() => { repeat = setInterval(() => press("back"), 60); }, 380); }
+  if (b.dataset.k === "back") { stopRepeat(); repeat = setTimeout(() => { repeat = setInterval(() => press("back", true), 60); }, 380); }
 });
 for (const ev of ["pointerup", "pointercancel", "pointerleave"]) $("kb").addEventListener(ev, release);
 $("kb").addEventListener("mousedown", e => e.preventDefault());       // keep focus off the buttons so the hardware keyboard keeps working
@@ -698,7 +726,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") return press("clear");
   const nav = { ArrowLeft: "left", ArrowRight: "right", Delete: "del", Home: "home", End: "end" }[e.key];
   if (nav) { e.preventDefault(); return press(nav); }
-  if (e.key.length === 1 && !/[a-zA-Z]/.test(e.key) && e.key !== " " && ready && !state.done) { wobble($("draft")); return renderSlot("Letters only, please"); }
+  if (e.key.length === 1 && !/[a-zA-Z]/.test(e.key) && e.key !== " " && ready && !state.done) { wobble($("draft")); cue(CUE.KEY_REJECTED); return renderSlot("Letters only, please"); }
   if (/^[a-zA-Z]$/.test(e.key)) { e.target.closest?.("button, summary")?.blur(); const k = e.key.toLowerCase(); flash(k); press(k); }   // typing always plays, even if a button still has focus
 });
 
@@ -716,16 +744,16 @@ async function cardFile() {
 }
 $("share").addEventListener("click", async () => {
   const b = $("share"), was = "Share";
-  b.disabled = true; b.textContent = "Drawing…";
+  b.disabled = true; b.textContent = "Drawing…"; cue(CUE.SHARE_TAP);
   try {
     const file = await cardFile(), text = $("share-text").textContent;
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); b.textContent = was; }
-    else if (navigator.clipboard?.write && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); b.textContent = was; showCard(file, true); }
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); b.textContent = was; cue(CUE.SHARE_OK); }
+    else if (navigator.clipboard?.write && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); b.textContent = was; cue(CUE.SHARE_OK); showCard(file, true); }
     else showCard(file);
   } catch (e) {
     if (e?.name === "AbortError") b.textContent = was;                // the user closed the share sheet
     else if (e?.name === "NotAllowedError" || e?.name === "SecurityError") { b.textContent = was; showCard(await cardFile()); }   // embedded/sandboxed: no share or clipboard, so show the image to save by hand
-    else flashLabel(b, "Couldn't share", was, true);
+    else { flashLabel(b, "Couldn't share", was, true); cue(CUE.SHARE_FAIL, { v: .6 }); }
   }
   b.disabled = false;
 });
@@ -746,10 +774,10 @@ const disarm = () => { clearTimeout(armT); const b = $("t-restart"); b.classList
 function restart() {
   if (!ready || switching || state.done || path().length < 2 || modalOpen()) return;
   const b = $("t-restart");
-  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.lastElementChild.textContent = "Confirm"; armT = setTimeout(disarm, 3000); haptic(8); return; }
+  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.lastElementChild.textContent = "Confirm"; armT = setTimeout(disarm, 3000); cue(CUE.RESTART_ARM); return; }
   disarm();
   state.tb++; state.path = [puzzle.start]; state.locks = [[puzzle.lock]];
-  remount(); haptic(14);
+  remount(); cue(CUE.RESTART_GO);
 }
 function syncTray() {
   const can = ready && !state.done && path().length > 1, tb = state.tb;
@@ -857,6 +885,7 @@ function switchMode(mode) {
   closeModal($("result")); closeModal($("help"));
   const dir = mode === "bunker" ? 1 : -1, parts = [$("hud"), $("chain")];
   BUNKER = mode === "bunker";
+  cue(BUNKER ? CUE.MODE_BUNKER : CUE.MODE_CLASSIC);
   document.body.classList.toggle("bunker", BUNKER);                    // header edge colour eases over
   try { localStorage.setItem("oea:mode", mode); } catch {}
   try { history.replaceState(null, "", "#" + mode); } catch { try { location.hash = mode; } catch {} }

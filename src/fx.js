@@ -43,7 +43,6 @@ export function glide(nodes, first, opts) {
   }
 }
 
-export const haptic = p => { try { navigator.vibrate?.(p); } catch {} };
 
 /** A short burst of paper-confetti from a point; ~28 transform/opacity-only particles in a fixed overlay, removed when done. */
 export function confetti(x, y, colors, count = 28, power = 1, z = 4) {   // z 4 sits under the sticky header/HUD (z 5), so it never washes over the stroke counter
