@@ -322,6 +322,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .tray .chip { flex:.9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 .tray .chip b { font:700 .88rem/1.1 var(--serif); letter-spacing:.06em; }
 .tray .chip small { font:600 .56rem/1.1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.pen { font-size:1.25em; line-height:1; -webkit-text-stroke:.9px currentColor; paint-order:stroke fill; display:inline-block; transform:translateY(1px); }   /* the pencil glyph has no bold weight: thicken it with a stroke */
 .seal { color:var(--add); } .pencil { color:var(--swap); }
 :root[data-theme="dark"] .seal { color:#6fd08c; } :root[data-theme="dark"] .pencil { color:#e6c34a; }
 .dock.done .tray { display:none; }
