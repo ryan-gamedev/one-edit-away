@@ -82,17 +82,31 @@ function drawBall(c, x, y, r, glow) {
   c.restore();
 }
 
+/** A sand trap: a dark lip, a sand pit, a few grains. Centered on (x, y). */
+function bunker(c, x, y, cell) {
+  const rx = cell * 1.55, ry = cell * 0.7;
+  c.save();
+  c.fillStyle = "#14391f"; c.beginPath(); c.ellipse(x, y + 4, rx + 7, ry + 7, 0, 0, 7); c.fill();     // shaded lip
+  const g = c.createLinearGradient(0, y - ry, 0, y + ry); g.addColorStop(0, "#c9b266"); g.addColorStop(1, "#ecd994");
+  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill();
+  c.lineWidth = 3; c.strokeStyle = "#a88f3f"; c.stroke();
+  c.fillStyle = "rgba(138,109,0,.45)";
+  [[-0.8, 0.35], [0.7, 0.45], [-0.45, 0.65], [0.9, -0.1], [0.1, 0.72], [-0.95, -0.15], [0.45, 0.2], [-0.2, 0.3]].forEach(([dx, dy]) => { c.beginPath(); c.arc(x + dx * rx, y + dy * ry, 2.6, 0, 7); c.fill(); });
+  c.restore();
+}
+
 /** Word as a row of letter tiles, centered on cx, top at y. `lock` marks the stuck bunker tile. */
 function wordTiles(c, word, cx, y, cell, lock, strong) {
   const gap = Math.max(3, cell * 0.08), w = word.length * cell + (word.length - 1) * gap;
   c.save();
   c.font = `700 ${Math.round(cell * 0.72)}px Fredoka, ui-rounded, system-ui, sans-serif`;
   c.textAlign = "center"; c.textBaseline = "middle";
+  if (lock >= 0 && lock < word.length) bunker(c, cx - w / 2 + lock * (cell + gap) + cell / 2, y + cell * 0.92, cell);   // the stuck tile sits in a sand trap
   [...word].forEach((ch, k) => {
-    const x = cx - w / 2 + k * (cell + gap), stuck = k === lock;
+    const x = cx - w / 2 + k * (cell + gap);
     c.fillStyle = "rgba(0,0,0,.35)"; rr(c, x, y + 5, cell, cell, cell * 0.2); c.fill();
-    c.fillStyle = stuck ? SAND : strong ? "#fff7d6" : "#fffdf3"; rr(c, x, y, cell, cell, cell * 0.2); c.fill();
-    c.lineWidth = 3; c.strokeStyle = stuck ? "#8a6d00" : "#1f4a2c"; c.stroke();
+    c.fillStyle = strong ? "#fff7d6" : "#fffdf3"; rr(c, x, y, cell, cell, cell * 0.2); c.fill();
+    c.lineWidth = 3; c.strokeStyle = "#1f4a2c"; c.stroke();
     c.fillStyle = INK; c.fillText(ch, x + cell / 2, y + cell / 2 + cell * 0.04);
   });
   c.restore();
@@ -197,8 +211,7 @@ export async function renderCard(puzzle, path, opts = {}) {
   const groundY = top + 430;
   const endY = drawRoute(c, path, puzzle.bunker ? puzzle.lock : -1, { ground: groundY, top: top + 30, bottom: CH });
 
-  // pips: one per stroke in that edit's colour (the same three as the arcs and the emoji recap); a red ring marks strokes past par,
-  // a dashed hollow pip is a stroke left under par. Only the kinds are shown, never the words.
+  // pips: one per stroke in that edit's colour (the same three as the arcs and the emoji recap); a dashed hollow pip is a stroke left under par. Only the kinds are shown, never the words.
   const total = Math.max(par, strokes), pr = 21, pg = 16, pw = total * (pr * 2) + (total - 1) * pg;
   const py = Math.min(1085, Math.max(endY + 60, 1065));
   c.textAlign = "center"; c.textBaseline = "middle";
@@ -206,7 +219,6 @@ export async function renderCard(puzzle, path, opts = {}) {
     const x = CW / 2 - pw / 2 + pr + i * (pr * 2 + pg);
     if (i < strokes) {
       const k = EDIT_STYLE[kindOf(path[i], path[i + 1])];
-      if (i >= par) { c.beginPath(); c.arc(x, py, pr + 8, 0, 7); c.lineWidth = 4; c.strokeStyle = "#e5483a"; c.stroke(); }
       c.beginPath(); c.arc(x, py, pr, 0, 7); c.fillStyle = k.color; c.fill(); c.lineWidth = 4; c.strokeStyle = "#0a1f12"; c.stroke();
       c.fillStyle = INK; c.font = "700 30px Fredoka, system-ui, sans-serif"; c.fillText(k.glyph, x, py + 2);
     } else {
@@ -215,7 +227,7 @@ export async function renderCard(puzzle, path, opts = {}) {
   }
   c.textBaseline = "alphabetic";
   c.fillStyle = "rgba(244,239,224,.9)"; c.font = "500 34px Fredoka, system-ui, sans-serif";
-  spaced(c, opts.streak >= 2 ? `${opts.streak}-DAY STREAK` : "CAN YOU BEAT IT?", CW / 2, py + 76, 4);
+  if (opts.streak >= 2) spaced(c, `${opts.streak}-DAY STREAK`, CW / 2, py + 76, 4);
   if (opts.url) {                                               // the link, in a pill so it reads as the call to action
     let fs2 = 38; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`;
     while (c.measureText(opts.url).width > CW - 260 && fs2 > 22) { fs2 -= 2; c.font = `700 ${fs2}px Fredoka, system-ui, sans-serif`; }
