@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Golf: Archive &amp; Replay audit — pick your fixes</title>
+<meta name="claude:search" content="A review page for a daily word game called Word Golf. It lists the issues found in a UX audit of the new Archive and Replay features, each with a before and after phone mockup and a proposed fix. Readers tick the changes they want and copy a summary. Cream, pine green and gold scorecard styling. Also known as a UX audit, a design review or a change-request checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f4efe0;--card:#fbf7e8;--ink:#1f2a1f;--muted:#5f5f4c;--pine:#1f4a2c;--gold:#c9a227;--sand:#d9c27a;--red:#c0392b;--add:#1f7a40;--grid:#1f4a2c14;--serif:"Fredoka",ui-rounded,system-ui,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);font:16px/1.5 var(--serif);background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/28px 28px,var(--paper);padding-bottom:150px}
+.top{background:var(--pine);color:var(--paper);border-bottom:4px solid var(--gold)}
+.top .in{max-width:1080px;margin:0 auto;padding:28px 20px 24px}
+.kick{display:inline-block;padding:2px 11px;border-radius:999px;background:#ffffff1f;font:500 .72rem var(--serif);letter-spacing:.14em;text-transform:uppercase;color:#d9d2b0}
+h1{margin:10px 0 8px;font:700 clamp(1.8rem,5vw,2.7rem)/1.1 var(--serif)}
+.top p{margin:0;max-width:66ch;color:#e8e2c4}
+main{max-width:1080px;margin:0 auto;padding:10px 20px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 4px}
+.btn{padding:8px 16px;border:2px solid var(--pine);border-radius:12px;background:var(--gold);color:var(--ink);box-shadow:3px 3px 0 var(--sand);font:700 .9rem var(--serif);cursor:pointer}
+.btn.alt{background:var(--card)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sand)}
+h2.grp{margin:38px 0 2px;font:700 1.4rem var(--serif);color:var(--pine)}
+.grpsub{margin:0 0 6px;color:var(--muted)}
+.prop{margin-top:18px;border:2px solid var(--pine);border-radius:16px;background:var(--card);box-shadow:4px 4px 0 var(--sand);overflow:hidden}
+.prop.on{border-color:var(--add);box-shadow:4px 4px 0 var(--add)}
+.ph{display:flex;gap:14px;align-items:flex-start;padding:16px 18px 6px}
+.ph input[type=checkbox]{flex:none;width:26px;height:26px;margin-top:4px;accent-color:var(--add)}
+.ph label{cursor:pointer;display:block;flex:1}
+.sev{display:inline-block;padding:1px 10px;border-radius:999px;font:700 .66rem var(--serif);letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--pine)}
+.sev.bug{background:var(--red)}.sev.major{background:#b8731d}.sev.minor{background:#6b6b3a}.sev.polish{background:#5f7a68}
+.eff{margin-left:6px;color:var(--muted);font-size:.78rem;letter-spacing:.06em}
+.prop h3{margin:4px 0 2px;font:700 1.25rem/1.2 var(--serif);color:var(--pine)}
+.prob,.fix{margin:2px 0 0;font-size:.95rem;max-width:72ch}.prob{color:var(--muted)}
+.fix b,.prob b{color:var(--ink)}
+.body{padding:6px 18px 18px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.opt{display:flex;gap:8px;align-items:flex-start;flex:1 1 240px;padding:8px 10px;border:2px solid #1f4a2c33;border-radius:10px;background:#fff8;cursor:pointer;font-size:.88rem;line-height:1.3}
+.opt:has(input:checked){border-color:var(--add);background:#e6f1e0}
+.opt input{margin-top:2px;accent-color:var(--add)}.opt b{display:block;color:var(--pine)}
+.row{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px}
+.row h4{margin:0 0 6px;font:700 .7rem var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.row .after h4{color:var(--add)}.row .before h4{color:var(--red)}
+.cap{font-size:.82rem;color:var(--muted);margin:6px 0 0;max-width:300px;line-height:1.3}
+.afters{display:flex;flex-wrap:wrap;gap:18px}
+.rowlabel{width:100%;margin:6px 0 -8px;font:600 .9rem var(--serif);color:var(--pine)}
+pre.code{margin:0;padding:10px 12px;border:2px solid #1f4a2c33;border-radius:10px;background:#fff9;font:12px/1.4 var(--mono);white-space:pre-wrap;max-width:420px}
+pre.code .del{color:var(--red)}pre.code .add{color:var(--add)}
+table.t{border-collapse:separate;border-spacing:0;border:2px solid var(--pine);border-radius:10px;overflow:hidden;font-size:.86rem;background:#fff9}
+.t th{background:var(--pine);color:var(--paper);font:600 .68rem var(--serif);letter-spacing:.12em;text-transform:uppercase;text-align:left;padding:7px 10px}
+.t td{padding:7px 10px;border-top:1px solid #1f4a2c22;vertical-align:top}.t td:first-child{font-family:var(--mono);font-size:.76rem}
+.t .bad{color:var(--red)}.t .good{color:var(--add)}
+/* ---------- phone mockups (a faithful-enough replica of the game's look) ---------- */
+.phone{--p:#f4efe0;--c:#fbf7e8;--i:#1f2a1f;--pi:#1f4a2c;--b:#1f4a2c;--g:#c9a227;--s:#d9c27a;--gr:#1f4a2c14;--tray:#ece5cd;--ob:#f4efe0;--tile:#fff;--mu:#5f5f4c;
+ position:relative;width:260px;height:500px;border:3px solid var(--pine);border-radius:26px;overflow:hidden;background:linear-gradient(var(--gr) 1px,transparent 1px) 0 0/18px 18px,linear-gradient(90deg,var(--gr) 1px,transparent 1px) 0 0/18px 18px,var(--p);color:var(--i);font:11px/1.25 var(--serif);box-shadow:3px 3px 0 var(--sand);display:flex;flex-direction:column}
+.phone.sm{width:224px}
+.phone.dark{--p:#0e1f14;--c:#16301f;--i:#efe9d2;--pi:#b8cfb9;--b:#0b2314;--g:#c9a227;--s:#050b07;--gr:#ffffff0a;--tray:#122619;--tile:#1c3a26;--mu:#a9b8a4;border-color:#6f9677}
+.hd{display:flex;align-items:center;gap:4px;padding:8px 8px 6px;background:var(--b);color:var(--ob);border-bottom:3px solid var(--g)}
+.hd .tt{flex:1;min-width:0}.hd b{display:block;font:700 13px var(--serif);white-space:nowrap}.hd i{display:block;font:600 7px var(--serif);font-style:normal;letter-spacing:.08em;background:#ffffff22;border-radius:8px;padding:1px 5px;width:max-content}
+.pill{display:flex;border-radius:12px;background:#ffffff22;padding:2px;font:700 7px var(--serif);letter-spacing:.05em}.pill span{padding:3px 6px;border-radius:10px;white-space:nowrap}.pill .on{background:var(--g);color:#1f2a1f}
+.rb{width:21px;height:21px;border-radius:50%;border:1.5px solid var(--ob);background:var(--g);color:#1f2a1f;display:grid;place-items:center;font:700 10px var(--serif)}
+.rb.hl{outline:2.5px solid #fff;outline-offset:1.5px}
+.hud{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:2px solid var(--pi);background:var(--c)}
+.hud .ends{font:700 13px var(--serif);color:var(--pi)}
+.hud .st{display:flex;gap:7px;align-items:center;text-align:center}.hud .st b{display:block;font:700 14px var(--serif)}.hud .st small{font:600 6px var(--serif);letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.pips{display:flex;gap:2px;margin-right:2px}.pips i{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--pi);display:block}.pips i.f{background:var(--pi)}
+.beat{padding:1px 6px;border-radius:9px;background:var(--g);color:#1f2a1f;font:700 7px var(--serif);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.beat.ln{display:block;text-align:center;padding:3px;border-radius:0;font-size:8px}
+.board{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.rw{display:flex;align-items:center;gap:8px}.rw .lab{width:44px;padding:3px 0;text-align:center;border:1.5px solid var(--pi);border-radius:6px;font:700 6.5px var(--serif);letter-spacing:.06em;text-transform:uppercase;background:var(--c)}
+.tl{display:flex;gap:4px}.tl i{width:25px;height:25px;border:1.5px solid var(--pi);border-radius:6px;background:var(--tile);display:grid;place-items:center;font:700 13px var(--serif);font-style:normal;box-shadow:1.5px 1.5px 0 var(--s)}
+.tl.won i{background:var(--b);color:var(--ob);border-color:var(--b);box-shadow:1.5px 1.5px 0 var(--g)}.tl.pin i{background:var(--b);color:var(--ob);border-color:var(--b)}
+.tl.dr i{border-style:dashed}
+.kb{padding:5px;background:var(--tray);border-top:2px solid var(--pi);display:grid;gap:3px;margin-top:auto}.kb div{display:flex;gap:2px;justify-content:center}.kb u{width:17px;height:19px;border-radius:3px;background:var(--b);box-shadow:0 1.5px 0 var(--g);text-decoration:none}
+.tray{display:flex;gap:5px;padding:3px 6px;background:var(--tray);border-top:2px solid var(--pi);font:700 7px var(--serif);text-align:center;color:var(--pi);align-items:center}.tray span{flex:1;border:1.5px solid var(--pi);border-radius:6px;padding:4px 0;background:var(--c)}
+.resbar{display:flex;gap:7px;padding:9px 10px;margin-top:auto;border-top:2px solid var(--pi);background:var(--tray)}
+.gold{flex:1;display:grid;place-items:center;text-align:center;padding:8px 4px;border:2px solid var(--pi);border-radius:9px;background:var(--g);color:#1f2a1f;box-shadow:2px 2px 0 var(--s);font:700 9px var(--serif)}
+.gold.alt{background:var(--c);color:var(--i)}.gold.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.gold.tall{padding:13px 4px}
+.ban{display:flex;align-items:center;gap:5px;padding:4px 8px;background:var(--s);color:#1f2a1f;border-bottom:2px solid #8a6d00;font:600 7.5px var(--serif);letter-spacing:.03em}
+.ban b{text-transform:uppercase;letter-spacing:.1em}.ban a{margin-left:auto;font-weight:700;text-decoration:underline;white-space:nowrap}
+.ban.v2{background:var(--g);padding:5px 8px;min-height:30px}.ban.v2 .tx{line-height:1.15}.ban.v2 .tx small{display:block;font-weight:500;font-size:7px;letter-spacing:0;text-transform:none;opacity:.85}
+.ban.v2 .go{margin-left:auto;padding:6px 8px;border-radius:8px;background:#1f2a1f;color:#f4efe0;font-weight:700;letter-spacing:.02em;text-decoration:none}
+.ban.v2 .go.big{padding:10px 9px}
+.veil{position:absolute;inset:0;background:#10201266;display:grid;place-items:center;padding:12px}
+.dlg{width:100%;background:var(--c);border:2.5px solid var(--pi);border-radius:8px;box-shadow:4px 4px 0 var(--s);padding:11px 11px 10px;text-align:center}
+.dlg .lbl{font:700 7px var(--serif);letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
+.dlg h5{margin:2px 0 4px;font:700 16px var(--serif);color:var(--pi)}
+.dlg p{margin:3px 0 6px;font-size:9px;color:var(--mu)}
+.dlg .gold{margin-top:6px}
+.verdict{display:inline-block;margin:4px 0;padding:3px 12px;border:2px solid var(--pi);border-radius:12px;background:var(--g);color:#1f2a1f;font:700 15px var(--serif);letter-spacing:.04em;box-shadow:2px 2px 0 var(--s)}
+.num{font:700 36px/1 var(--serif);color:var(--pi)}.num small{font:600 8px var(--mono);margin-left:4px;color:var(--mu)}
+.note{font:600 8.5px var(--serif);color:var(--pi)}.note.warn{display:inline-block;padding:2px 7px;margin:3px 0;border-radius:7px;background:#c9a22733;border:1.5px dashed var(--g)}
+.hs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:6px 0;padding:5px 0;border-top:1.5px dashed var(--s);border-bottom:1.5px dashed var(--s)}.hs b{display:block;font:700 13px var(--serif)}.hs small{font:600 6px var(--serif);text-transform:uppercase;color:var(--mu)}
+.al{list-style:none;margin:6px 0 0;padding:0;text-align:left;font:9px var(--mono)}
+.al li{display:flex;align-items:center;gap:4px;padding:0 0;border-bottom:1px dotted var(--s);min-height:30px}
+.hd.cal b{font-size:10.5px}.hd.cal .pill span{padding:3px 4px}.hd.cal{gap:3px}
+.al li span{flex:1;white-space:nowrap}.al li em{font-style:normal;font-size:7.5px;color:var(--add);font-weight:700;margin-right:2px}
+.al li a{padding:3px 6px;border:1.5px solid var(--pi);border-radius:6px;background:var(--c);color:var(--pi);font-weight:700;text-decoration:none;display:grid;place-items:center}
+.al.big li{min-height:38px}.al.big li a{min-height:30px;padding:0 8px}
+.al .mh{display:block;min-height:0;padding:7px 0 2px;border-bottom:0;font:700 7px var(--serif);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.al li.done span{color:var(--mu)}
+.card{margin:6px 0;padding:10px 8px;border:2px solid var(--pi);border-radius:6px;background:var(--p);text-align:center;position:relative;overflow:hidden}
+.card .h{font:600 8px var(--serif);letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}.card .v{font:700 17px var(--serif);color:var(--pi);margin:2px 0}
+.card .stamp{position:absolute;right:-18px;top:8px;transform:rotate(14deg);padding:1px 18px;background:var(--g);color:#1f2a1f;font:700 7px var(--serif);letter-spacing:.16em;text-transform:uppercase}
+.share{margin:0;padding:8px 10px;border:2px solid #1f4a2c33;border-radius:10px;background:#fff9;font:12px/1.45 var(--mono);white-space:pre-wrap}
+.share .del{color:var(--red)}.share .add{color:var(--add);font-weight:700}
+.toast{position:absolute;left:10px;right:10px;bottom:62px;padding:6px 9px;border-radius:9px;background:var(--b);color:var(--ob);font:600 8.5px var(--serif);text-align:center;border:2px solid var(--g)}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--pine);color:var(--paper);border-top:4px solid var(--gold);padding:10px 16px}
+.sticky .in{max-width:1080px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sticky b{color:var(--gold)}.sticky .n{font:600 .95rem var(--serif)}
+.sticky .btn{padding:6px 14px}
+#out{display:none;max-width:1080px;margin:8px auto 0}#out textarea{width:100%;height:150px;border:2px solid var(--gold);border-radius:10px;background:#0b2314;color:#f4efe0;font:12px/1.4 var(--mono);padding:8px}
+@media(max-width:640px){.row{gap:12px}.phone{width:236px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <span class="kick">Word Golf · Archive &amp; Replay audit</span>
+  <h1>Pick which fixes to make</h1>
+  <p>A subagent audited the new Archive and Replay flows in a real browser. Each finding below has a proposed fix and a before/after mock-up of the phone UI. Tick the ones you want (some have a choice of approach), then copy the summary at the bottom and send it back.</p>
+</div></div>
+<main>
+  <div class="toolbar">
+    <button class="btn" id="rec">Select recommended</button>
+    <button class="btn alt" id="all">Select all</button>
+    <button class="btn alt" id="none">Clear</button>
+    <span style="color:var(--muted);font-size:.88rem">Mock-ups are illustrations of the intended look, drawn with the game's palette. Dark ones show dark mode.</span>
+  </div>
+  <div id="root"></div>
+</main>
+<div class="sticky"><div class="in"><span class="n"><b id="cnt">0</b> changes selected</span><button class="btn" id="mk">Summarise my picks</button><span style="font-size:.82rem;color:#d9d2b0">Opens a text box you can copy from.</span></div><div id="out"><textarea id="ta" readonly></textarea></div></div>
+
+<script>
+/* ---------- mock-up builders ---------- */
+const T=(w,c="")=>`<div class="tl ${c}">${[...w].map(x=>`<i>${x}</i>`).join("")}</div>`;
+const R=(lab,w,c="")=>`<div class="rw"><span class="lab">${lab}</span>${T(w,c)}</div>`;
+const KB=()=>`<div class="kb"><div>${"<u></u>".repeat(10)}</div><div>${"<u></u>".repeat(9)}</div><div>${"<u></u>".repeat(8)}</div></div>`;
+const HEAD=(o={})=>`<div class="hd ${o.cal?"cal":""}"><div class="tt"><b>Word Golf</b><i>#${o.n||3} · DEC ${o.d||14}</i></div><div class="pill"><span class="on">CLASSIC</span><span>🏖 BUNKER</span></div><span class="rb">?</span>${o.cal?`<span class="rb hl">▦</span>`:""}<span class="rb ${o.hist?"hl":""}">▮</span><span class="rb">⚙</span></div>`;
+const HUD=(o={})=>`<div class="hud"><span class="ends">${o.tee||"FORUM"} → ${o.pin||"TIRED"}</span><span class="st"><span class="pips">${"<i></i>".repeat(5)}</span>${o.beat?`<span class="beat">beat ${o.beat}</span>`:""}<span><b>${o.s??0}</b><small>strokes</small></span><span><small>par</small><b>${o.par||6}</b></span></span></div>`;
+const BOARD=(rows)=>`<div class="board">${rows}</div>`;
+const TRAY=(chip)=>`<div class="tray"><span style="border:0;background:none">${chip}</span><span>↶ UNDO</span><span>↺ RESTART</span></div>`;
+const PH=(inner,o={})=>`<div class="phone ${o.dark?"dark":""} ${o.sm?"sm":""}">${inner}</div>`;
+const OVER=(d)=>`<div class="veil">${d}</div>`;
+const live=(o={})=>PH(HEAD(o.h)+(o.ban||"")+HUD(o.hud)+BOARD(o.rows??(R("START","FORUM")+R("","",""))+(o.rowsExtra||""))+(o.dock??(TRAY(o.chip||"✓ CLEAN")+KB()))+(o.over||""),o);
+const solvedRows=R("START","SLOT")+R("− DEL","LOT")+R("~ SWAP","LOG")+R("~ SWAP","LUG")+R("+ ADD","LUNG","won");
+const resbar=(second="Replay",cls="")=>`<div class="resbar"><span class="gold">Show scorecard</span><span class="gold alt ${cls}" style="flex:.6">${second}</span></div>`;
+const archBan=(v)=>({
+ before:`<div class="ban"><b>Archive</b> · practice round, nothing is saved <a>Back to today</a></div>`,
+ dark:`<div class="ban"><b>Archive</b> · practice round, nothing is saved <a>Back to today</a></div>`,
+ v2:`<div class="ban v2"><span class="tx"><b>Archive round</b><small>Not saved · leaving restarts it</small></span><a class="go big">Today ›</a></div>`
+})[v];
+const archRows=[["#2 · Dec 13",1],["#1 · Dec 12",1]];
+const archList=(o={})=>`<div class="dlg"><div class="lbl">Archive</div><p>Past puzzles are practice rounds: nothing is saved, and your streak and history stay as they are.</p>${o.back?`<span class="gold">← Back to today's puzzle</span>`:""}<ul class="al ${o.big?"big":""}">${o.items}</ul><span class="gold alt">Close</span></div>`;
+const li=(t,done)=>`<li class="${done?"done":""}"><span>${t}</span>${done?`<em>✓ ${done}</em>`:""}<a>Classic</a><a>Bunker</a></li>`;
+const histDlg=(o={})=>`<div class="dlg"><div class="lbl">${o.title||"Your history"}</div>${o.top||""}<div class="hs"><div><b>1</b><small>played</small></div><div><b>1</b><small>streak</small></div><div><b>4</b><small>best</small></div></div><div style="text-align:left;font:9px var(--mono);border-bottom:1px dotted var(--s);padding:3px 0;display:flex;justify-content:space-between"><span>#3 · 2026-12-14</span><span style="color:var(--add);font-weight:700">4/5 birdie</span></div>${o.bottom||""}<span class="gold alt">Close</span></div>`;
+
+/* ---------- the proposals ---------- */
+const P=[
+{g:"Bugs",id:"P1",sev:"bug",eff:"tiny",rec:1,title:"Classic replay loses the score to beat after a reload",
+ prob:"<b>Repro:</b> solve Classic in 4, tap Replay, play one stroke, reload, finish in 6. The worse 6 replaces your 4 and stats/history disagree. Bunker is fine.",
+ fix:"<b>Fix:</b> <code>validBest</code> demands one lock entry per path word, but Classic stores none, so the saved best is thrown away on restore. Only require locks in Bunker.",
+ rows:[{b:{t:"Before",html:`<pre class="code">solve 4  → replay 1 stroke → reload
+finish in 6
+<span class="del">result: BOGEY 6 · history says 4</span>
+<span class="del">best silently dropped</span></pre>`},a:[{t:"After",html:`<pre class="code">solve 4  → replay 1 stroke → reload
+finish in 6
+<span class="add">result: your 4 stands (kept)</span>
+<span class="add">history, birdies and card agree</span></pre>`}]}]},
+{g:"Bugs",id:"P2",sev:"bug",eff:"tiny",rec:1,title:"Archive banner is unreadable in dark mode",
+ prob:"Dark text on a near-black strip: about 1.2:1 contrast. The one cue that you're in a throwaway round disappears.",
+ fix:"<b>Fix:</b> give the banner a gold fill with dark text in both themes (≥ 7:1).",
+ rows:[{b:{t:"Before (dark)",html:PH(HEAD()+archBan("dark")+HUD({s:0})+BOARD(R("START","FORUM")+R("","")),{dark:1,sm:1}).replace('class="ban"','class="ban" style="background:#050b07"')},a:[{t:"After (dark)",html:PH(HEAD()+`<div class="ban v2" style="min-height:0;padding:4px 8px"><b style="text-transform:uppercase;letter-spacing:.1em;font-size:7.5px">Archive</b><span style="font-size:7.5px"> · practice round, nothing is saved</span><a style="margin-left:auto;font:700 7.5px var(--serif);text-decoration:underline">Back to today</a></div>`+HUD({s:0})+BOARD(R("START","FORUM")+R("","")),{dark:1,sm:1})}]}]},
+{g:"Bugs",id:"P3",sev:"major",eff:"small",rec:1,title:"Any date in the URL is accepted (spoilers, hole #0, “Invalid Date”)",
+ prob:"<code>#classic&amp;date=2026-12-20</code> plays hole 9 — tomorrow's and later puzzles are spoilable. Pre-epoch dates give hole #0 or negative numbers; <code>2026-13-45</code> shows “Invalid Date”.",
+ fix:"<b>Fix:</b> accept a date only if it round-trips, is on/after day 1 and is <i>before today</i>; otherwise treat the link as today (no banner).",
+ rows:[{b:{t:"Before → After",html:`<table class="t"><tr><th>URL hash</th><th>Now</th><th>After</th></tr>
+<tr><td>date=2026-12-20</td><td class="bad">hole #9 (future spoiler)</td><td class="good">today's live puzzle</td></tr>
+<tr><td>date=1999-01-01</td><td class="bad">hole #−10206</td><td class="good">today's live puzzle</td></tr>
+<tr><td>date=2026-13-45</td><td class="bad">“Invalid Date”, hole #65</td><td class="good">today's live puzzle</td></tr>
+<tr><td>date=2026-12-14 (today)</td><td class="bad">archive banner on a fresh copy of today</td><td class="good">today's live puzzle</td></tr>
+<tr><td>date=2026-12-13</td><td>archive round</td><td class="good">archive round</td></tr></table>`},a:[]}]},
+
+{g:"Finding & leaving the archive",id:"P4",sev:"major",eff:"small",rec:1,title:"The archive is hard to find",
+ prob:"It's only a small button at the bottom of the history dialog, behind an unlabeled bar-chart icon.",
+ fix:"Pick how to surface it.",
+ opts:[["A","Rename + lead with it","Dialog becomes “History &amp; archive”; the Archive card moves to the top with a count of days. No new header icon."],["B","Add a calendar icon to the header","A fourth round button opens the archive directly. Header is already tight at 320 px (buttons shrink to 28 px)."],["C","Both","Calendar icon in the header and the card at the top of history."]],
+ rows:[{b:{t:"Before",html:live({h:{hist:1},over:OVER(histDlg({bottom:`<span class="gold" style="margin:8px 0 2px">Archive · play past puzzles</span>`})),dock:KB()})},
+  a:[{t:"After A",html:live({h:{hist:1},over:OVER(histDlg({title:"History &amp; archive",top:`<span class="gold tall" style="margin:6px 0">▦ Archive · play 2 past puzzles</span>`})),dock:KB()})},
+     {t:"After B",html:live({h:{cal:1},dock:KB(),rows:R("START","SLOT")+R("","")})}]}]},
+{g:"Finding & leaving the archive",id:"P5",sev:"major",eff:"small",rec:1,title:"Archive banner: clearer, bigger tap target, doesn't wrap at 320 px",
+ prob:"“Back to today” is a 74×14 px link at 10.9 px type. At 320 px the banner wraps to two lines and pushes the board down. It also never says that leaving the round restarts it.",
+ fix:"<b>Fix:</b> two-line banner by design: <i>Archive round / Not saved · leaving restarts it</i>, with a 44 px-tall “Today ›” button. The link's <code>href</code> follows the current mode (Classic/Bunker).",
+ rows:[{b:{t:"Before",html:live({h:{n:2,d:13},ban:archBan("before"),hud:{s:1},rows:R("START","FORUM")+R("− DEL","FORM")+R("",""),chip:"✓ CLEAN"})},a:[{t:"After",html:live({h:{n:2,d:13},ban:archBan("v2"),hud:{s:1},rows:R("START","FORUM")+R("− DEL","FORM")+R("",""),chip:"✓ CLEAN"})}]}]},
+{g:"Finding & leaving the archive",id:"P6",sev:"major",eff:"medium",title:"Reloading mid-archive-round throws away progress",
+ prob:"Reload, or tapping another archive day, resets strokes to 0. You asked for nothing saved, so this is partly intended — but it can feel like a bug.",
+ fix:"Pick how to handle it (P5's wording covers A).",
+ opts:[["A","Keep as is, just say it","“Leaving restarts it” in the banner (P5). Zero storage, matches “nothing saved”."],["B","Resume within the tab","Keep the in-progress archive round in <i>sessionStorage</i> only (cleared when the tab closes). Never touches localStorage, stats or today's game."]],
+ rows:[{b:{t:"Before",html:`<pre class="code">archive round, 3 strokes in
+<span class="del">reload → 0 strokes, no warning</span></pre>`},a:[{t:"After A",html:`<pre class="code">banner: “Not saved · leaving restarts it”
+reload → 0 strokes (expected)</pre>`},{t:"After B",html:`<pre class="code">archive round, 3 strokes in
+<span class="add">reload → still 3 strokes (this tab only)</span>
+close tab → gone; nothing in localStorage</pre>`}]}]},
+{g:"Finding & leaving the archive",id:"P7",sev:"minor",eff:"small",rec:1,title:"Archive list: tap targets, month headers, played marks",
+ prob:"Rows are 41 px and the Classic/Bunker links ~28 px tall. With a year of puzzles it's one long list: no month or year headers, and no sign of which days you've already played.",
+ fix:"<b>Fix:</b> 48 px rows with 44 px links, month/year headers, and a quiet ✓ with your score on days you've finished (read from history; never written by archive rounds).",
+ rows:[{b:{t:"Before",html:""},a:[]}]},
+{g:"Share & stats",id:"P8",sev:"major",eff:"small",rec:1,title:"Archive results look like a daily score when shared",
+ prob:"The share text reads “Word Golf #1 · Birdie −1” with the live URL, and the scorecard image says “HOLE #1 · DEC 12” with nothing marking it as practice. (The streak does <i>not</i> leak.)",
+ fix:"<b>Fix:</b> add “· Archive” to the share text and a gold “ARCHIVE” stamp + label on the card image.",
+ rows:[{b:{t:"Before",html:`<pre class="share">⛳ Word Golf #1 · Birdie −1
+🟨🟨🟩🟩🟩
+<span class="del">✓ clean card</span>
+word-golf.example/</pre>`},a:[{t:"After",html:`<pre class="share">⛳ Word Golf #1 <span class="add">(archive)</span> · Birdie −1
+🟨🟨🟩🟩🟩
+✓ clean card
+word-golf.example/</pre>`}]},
+ {label:"Scorecard image",b:{t:"Before",html:`<div class="phone sm" style="height:auto;padding:10px;background:var(--p)"><div class="card"><div class="h">HOLE #1 · DEC 12</div><div class="v">BIRDIE</div><div class="note">4 strokes · par 5</div></div></div>`},a:[{t:"After",html:`<div class="phone sm" style="height:auto;padding:10px;background:var(--p)"><div class="card"><span class="stamp">Archive</span><div class="h">ARCHIVE · HOLE #1 · DEC 12</div><div class="v">BIRDIE</div><div class="note">4 strokes · par 5</div></div></div>`}]}]},
+{g:"Replay",id:"P9",sev:"major",eff:"small",rec:1,title:"A replay that doesn't win is silent, and you can't see the score to beat",
+ prob:"During a replay the HUD shows 0 strokes and only the chip says “Mulligan used”. After a worse replay the board snaps back and the dialog says “Mulligan used · the score stands” without saying the replay failed.",
+ fix:"<b>Fix:</b> show “beat 4” in the HUD while replaying, and a result line “Replay: 6 — your 4 stands” when it doesn't win (“New best: 3!” when it does).",
+ rows:[{label:"While replaying",b:{t:"Before",html:live({h:{n:3,d:14},hud:{tee:"SLOT",pin:"LUNG",s:1,par:5},rows:R("START","SLOT")+R("− DEL","LOT")+R("",""),chip:"MULLIGAN USED"})},a:[{t:"After",html:live({h:{n:3,d:14},hud:{tee:"SLOT",pin:"LUNG",s:1,par:5,beat:4},rows:R("START","SLOT")+R("− DEL","LOT")+R("",""),chip:"MULLIGAN USED"})}]},
+ {label:"Result after a worse replay",b:{t:"Before",html:live({dock:resbar(),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:4,par:5},over:OVER(`<div class="dlg"><div class="lbl">Hole #3 · Dec 14</div><span class="verdict">BIRDIE</span><div class="num">4<small>strokes · par 5</small></div><div class="note">Mulligan Used · the score stands</div><span class="gold">Share</span></div>`)})},
+  a:[{t:"After",html:live({dock:resbar(),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:4,par:5},over:OVER(`<div class="dlg"><div class="lbl">Hole #3 · Dec 14</div><span class="verdict">BIRDIE</span><div class="num">4<small>strokes · par 5</small></div><div class="note warn">Replay: 6 strokes — your 4 stands</div><div class="note">✓ Clean card</div><span class="gold">Share</span></div>`)})}]}]},
+{g:"Replay",id:"P10",sev:"minor",eff:"tiny",title:"Replay is one tap with no confirmation",
+ prob:"One accidental tap on Replay starts a new round; the old card is only recoverable by finishing it (or reloading, if best is kept).",
+ fix:"<b>Fix:</b> same two-tap pattern as Undo/Restart: first tap arms the button (“Confirm”, red, 3 s), second tap replays.",
+ rows:[{b:{t:"Before",html:live({dock:resbar(),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:4,par:5}})},a:[{t:"After (armed)",html:live({dock:resbar("Confirm","arm"),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:4,par:5}})}]}]},
+{g:"Polish",id:"P11",sev:"minor",eff:"small",rec:1,title:"Accessibility: labels, roles and focus",
+ prob:"Archive links read just “Classic” / “Bunker” with no date. The banner has no role. Focus lands on the scroll list when the archive opens, and returns to <code>body</code> after closing.",
+ fix:"<b>Fix:</b> <code>aria-label=&quot;Classic, hole 2, Dec 13&quot;</code> on each link, <code>role=&quot;status&quot;</code> on the banner, focus the dialog heading on open, and return focus to the opener when it closes by keyboard.",
+ rows:[{b:{t:"Before → After",html:`<pre class="code"><span class="del">&lt;a href="#classic&amp;date=…"&gt;Classic&lt;/a&gt;</span>
+<span class="add">&lt;a href="#classic&amp;date=…"
+   aria-label="Classic, hole 2, Dec 13"&gt;Classic&lt;/a&gt;</span>
+
+<span class="del">&lt;div id="arch-banner"&gt;</span>
+<span class="add">&lt;div id="arch-banner" role="status"&gt;</span></pre>`},a:[]}]},
+{g:"Polish",id:"P12",sev:"polish",eff:"tiny",title:"An armed Restart/Undo “Confirm” stays armed when a dialog opens",
+ prob:"Pre-existing, not from the archive work: open history or the archive while Restart is armed and it stays red underneath.",
+ fix:"<b>Fix:</b> disarm whenever any dialog opens.",
+ rows:[{b:{t:"Before → After",html:`<pre class="code"><span class="del">Restart armed → open Archive → still armed behind it</span>
+<span class="add">opening any dialog disarms Restart / Undo</span></pre>`},a:[]}]}
+];
+
+/* P7 mocks are built after P so helpers exist */
+P.find(p=>p.id==="P7").rows=[{b:{t:"Before",html:live({h:{hist:1},dock:KB(),rows:"",over:OVER(archList({items:li("#2 · Dec 13")+li("#1 · Dec 12"),back:0}))})},
+ a:[{t:"After",html:live({h:{hist:1},dock:KB(),rows:"",over:OVER(archList({big:1,items:`<li class="mh">December 2026</li>`+li("#2 · Dec 13","Birdie 4")+li("#1 · Dec 12")}))})}]}];
+
+/* ---------- render ---------- */
+const root=document.getElementById("root");let last="";
+const sel=JSON.parse((()=>{try{return localStorage.getItem("wg-audit")||"{}"}catch{return"{}"}})());
+const save=()=>{try{localStorage.setItem("wg-audit",JSON.stringify(sel))}catch{}};
+const phoneHtml=(x)=>x.html||x;
+function card(p){
+ const on=sel[p.id]?.on;
+ const opts=p.opts?`<div class="opts" role="radiogroup" aria-label="Approach for ${p.id}">${p.opts.map(([k,t,d])=>`<label class="opt"><input type="radio" name="o-${p.id}" value="${k}" ${(sel[p.id]?.opt||p.opts[0][0])===k?"checked":""}><span><b>${k}. ${t}</b>${d}</span></label>`).join("")}</div>`:"";
+ const rows=p.rows.map(r=>`<div class="row">${r.label?`<div class="rowlabel">${r.label}</div>`:""}<div class="before"><h4>${r.b.t}</h4>${r.b.html}</div>${(r.a||[]).length?`<div class="afters">${r.a.map(a=>`<div class="after"><h4>${a.t}</h4>${a.html}</div>`).join("")}</div>`:""}</div>`).join("");
+ return `<article class="prop ${on?"on":""}" id="${p.id}"><div class="ph"><input type="checkbox" id="c-${p.id}" ${on?"checked":""} aria-label="Include ${p.id}"><label for="c-${p.id}"><span class="sev ${p.sev}">${p.sev}</span><span class="eff">${p.id} · effort: ${p.eff}${p.rec?" · recommended":""}</span><h3>${p.title}</h3><p class="prob">${p.prob}</p><p class="fix">${p.fix}</p></label></div><div class="body">${opts}${rows}</div></article>`;
+}
+function render(){root.innerHTML=P.map(p=>{const h=p.g!==last?(last=p.g,`<h2 class="grp">${p.g}</h2>`):"";return h+card(p)}).join("");last="";bind();count()}
+function bind(){
+ P.forEach(p=>{
+  document.getElementById("c-"+p.id).addEventListener("change",e=>{(sel[p.id]??={}).on=e.target.checked;document.getElementById(p.id).classList.toggle("on",e.target.checked);save();count()});
+  document.querySelectorAll(`input[name=o-${p.id}]`).forEach(r=>r.addEventListener("change",e=>{(sel[p.id]??={}).opt=e.target.value;save()}));
+ });
+}
+function count(){document.getElementById("cnt").textContent=P.filter(p=>sel[p.id]?.on).length}
+function setAll(f){P.forEach(p=>{(sel[p.id]??={}).on=f(p)});save();render()}
+document.getElementById("rec").onclick=()=>setAll(p=>!!p.rec);
+document.getElementById("all").onclick=()=>setAll(()=>true);
+document.getElementById("none").onclick=()=>setAll(()=>false);
+document.getElementById("mk").onclick=()=>{
+ const picks=P.filter(p=>sel[p.id]?.on);
+ const t=picks.length?"Please implement these Archive/Replay fixes:\n\n"+picks.map(p=>{const o=p.opts?` — approach ${(sel[p.id]?.opt||p.opts[0][0])}: ${p.opts.find(x=>x[0]===(sel[p.id]?.opt||p.opts[0][0]))[1]}`:"";return `- ${p.id} (${p.sev}) ${p.title.replace(/&amp;/g,"&")}${o}`}).join("\n")+"\n\nSkipped: "+(P.filter(p=>!sel[p.id]?.on).map(p=>p.id).join(", ")||"none"):"Nothing selected yet.";
+ const ta=document.getElementById("ta");ta.value=t;document.getElementById("out").style.display="block";ta.focus();ta.select();
+ try{navigator.clipboard.writeText(t)}catch{}
+};
+render();
+</script>
+</body>
+</html>
