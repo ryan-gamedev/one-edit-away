@@ -15,12 +15,16 @@ const tile = (ch, cls = "") => el("span", "t " + cls, ch);
 const DICT = new Set(DICTIONARY);
 const params = new URLSearchParams(location.search);
 // Mode: #bunker / #classic in the URL (the hosted viewer only passes a plain hash) or ?mode=; otherwise the last mode played.
-const asked = location.hash.slice(1) || params.get("mode");   // an explicit click (hash) beats a ?mode= link
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const hashMode = () => location.hash.slice(1).split("&")[0];
+const hashDate = () => location.hash.match(/&date=(\d{4}-\d{2}-\d{2})/)?.[1] ?? null;   // archive rounds: #classic&date=2026-12-13 (the hosted viewer only passes a hash)
+const queryDate = DATE_RE.test(params.get("date") ?? "") ? params.get("date") : null;
+const asked = hashMode() || params.get("mode");   // an explicit click (hash) beats a ?mode= link
 let remembered = null; try { remembered = localStorage.getItem("oea:mode"); } catch {}
 let BUNKER = (asked === "bunker" || asked === "classic" ? asked : remembered) === "bunker";   // Bunker: one tile is stuck and can only be built around. Switchable at runtime (no reload).
 document.body.classList.toggle("bunker", BUNKER);
-const key = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date") : dateKey();
-const LIVE_DAY = !/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "");   // following today's date (not a ?date= link)
+const key = hashDate() ?? queryDate ?? dateKey();
+const LIVE_DAY = !(hashDate() ?? queryDate);   // following today's date (not an archive link)
 const loadedOn = dateKey();
 // ?reset (validation): never restore or save the in-progress game, and clear what was saved, so every load starts from zero.
 const NO_SAVE = params.has("reset") || location.hash === "#reset";   // #reset works where a query string can't be passed (the artifact viewer)
@@ -471,6 +475,7 @@ $("hist-btn").addEventListener("click", () => { fillHistory(); openModal($("hist
 
 // ---- archive: every past puzzle, playable as a throwaway round (?date= reloads the page in archive mode, which saves nothing) ----
 const todayKey = dateKey(), BASE = location.pathname;
+function goToday(e) { e.preventDefault(); if (location.search) location.href = BASE + "#" + modeName(); else { location.hash = modeName(); } }
 function fillArchive() {
   const body = $("arch-body"), days = [];
   for (let d = new Date(todayKey + "T00:00:00"); ; ) {
@@ -480,20 +485,21 @@ function fillArchive() {
     days.push(k);
   }
   body.replaceChildren();
-  if (!LIVE_DAY) { const a = el("a", "gold", "← Back to today's puzzle"); a.href = BASE + "#" + modeName(); body.append(a); }
+  if (!LIVE_DAY) { const a = el("a", "gold", "← Back to today's puzzle"); a.href = "#" + modeName(); a.addEventListener("click", goToday); body.append(a); }
   if (!days.length) return body.append(el("p", "hempty", "Past puzzles will appear here after the first day."));
   const ul = el("ul", "alog");
   for (const k of days) {
     const li = document.createElement("li");
     const when = new Date(k + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
     li.append(el("span", "", `#${puzzleNumber(k)} · ${when}`));
-    for (const [m, name] of [["classic", "Classic"], ["bunker", "Bunker"]]) { const a = el("a", "", name); a.href = `${BASE}?date=${k}#${m}`; li.append(a); }
+    for (const [m, name] of [["classic", "Classic"], ["bunker", "Bunker"]]) { const a = el("a", "", name); a.href = `#${m}&date=${k}`; li.append(a); }
     ul.append(li);
   }
   body.append(ul);
 }
 $("arch-btn").addEventListener("click", () => { closeModal($("history")); fillArchive(); openModal($("archive")); });
-$("to-today").addEventListener("click", () => { location.href = BASE + "#" + modeName(); });
+$("to-today").addEventListener("click", goToday);
+$("arch-home").addEventListener("click", goToday);
 function introHelp() {           // first ever visit: the ? tutorial opens by itself, once; nothing else is added to the board
   let seen = false; try { seen = !!localStorage.getItem("oea:seen-help"); localStorage.setItem("oea:seen-help", "1"); } catch {}
   if (!seen && !BUNKER) setTimeout(() => { if (!modalOpen() && !state.done) openHelp(); }, 400);   // a first visit straight into Bunker gets the Bunker intro instead
@@ -985,7 +991,7 @@ function switchMode(mode) {
   cue(BUNKER ? CUE.MODE_BUNKER : CUE.MODE_CLASSIC);
   document.body.classList.toggle("bunker", BUNKER);                    // header edge colour eases over
   if (LIVE_DAY) try { localStorage.setItem("oea:mode", mode); } catch {}
-  try { history.replaceState(null, "", "#" + mode); } catch { try { location.hash = mode; } catch {} }
+  try { history.replaceState(null, "", "#" + mode + (LIVE_DAY ? "" : "&date=" + key)); } catch { try { location.hash = mode; } catch {} }
   placeThumb(true);
   // out: the board slides away from the new mode's side …
   const outs = parts.map(n => anim(n, [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 16}px)`, opacity: 0 }], { duration: 200, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));   // a gentle nudge; the keyboard stays put
@@ -1011,7 +1017,10 @@ for (const [id, mode] of [["m-classic", "classic"], ["m-bunker", "bunker"]]) {
   const a = $(id); a.href = "#" + mode;
   a.addEventListener("click", e => { e.preventDefault(); switchMode(mode); });
 }
-addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h === "bunker" || h === "classic") switchMode(h); });   // back button / edited URL
+addEventListener("hashchange", () => {
+  const want = hashDate() ?? queryDate, h = hashMode();
+  if ((want ?? null) !== (LIVE_DAY ? null : key)) { location.reload(); return; }   // a different archive day (or back to today) needs a fresh page
+  if (h === "bunker" || h === "classic") switchMode(h); });   // back button / edited URL
 addEventListener("resize", () => placeThumb(false));
 document.fonts?.ready.then(() => placeThumb(false));
 placeThumb(false);
