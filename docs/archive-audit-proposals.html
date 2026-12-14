@@ -159,7 +159,7 @@ const histDlg=(o={})=>`<div class="dlg"><div class="lbl">${o.title||"Your histor
 
 /* ---------- the proposals ---------- */
 const P=[
-{g:"Bugs",id:"P1",sev:"bug",eff:"tiny",rec:1,title:"Classic replay loses the score to beat after a reload",
+{g:"Bugs",id:"P1",sev:"bug",eff:"tiny",rec:1,title:"Classic replay loses the score to beat after a reload (moot if P9 is chosen)",
  prob:"<b>Repro:</b> solve Classic in 4, tap Replay, play one stroke, reload, finish in 6. The worse 6 replaces your 4 and stats/history disagree. Bunker is fine.",
  fix:"<b>Fix:</b> <code>validBest</code> demands one lock entry per path word, but Classic stores none, so the saved best is thrown away on restore. Only require locks in Bunker.",
  rows:[{b:{t:"Before",html:`<pre class="code">solve 4  → replay 1 stroke → reload
@@ -219,13 +219,13 @@ word-golf.example/</pre>`},a:[{t:"After",html:`<pre class="share">⛳ Word Golf 
 ✓ clean card
 word-golf.example/</pre>`}]},
  {label:"Scorecard image",b:{t:"Before",html:`<div class="phone sm" style="height:auto;padding:10px;background:var(--p)"><div class="card"><div class="h">HOLE #1 · DEC 12</div><div class="v">BIRDIE</div><div class="note">4 strokes · par 5</div></div></div>`},a:[{t:"After",html:`<div class="phone sm" style="height:auto;padding:10px;background:var(--p)"><div class="card"><span class="stamp">Archive</span><div class="h">ARCHIVE · HOLE #1 · DEC 12</div><div class="v">BIRDIE</div><div class="note">4 strokes · par 5</div></div></div>`}]}]},
-{g:"Replay",id:"P9",sev:"major",eff:"small",rec:1,title:"A replay that doesn't win is silent, and you can't see the score to beat",
- prob:"During a replay the HUD shows 0 strokes and only the chip says “Mulligan used”. After a worse replay the board snaps back and the dialog says “Mulligan used · the score stands” without saying the replay failed.",
- fix:"<b>Fix:</b> show “beat 4” in the HUD while replaying, and a result line “Replay: 6 — your 4 stands” when it doesn't win (“New best: 3!” when it does).",
- rows:[{label:"While replaying",b:{t:"Before",html:live({h:{n:3,d:14},hud:{tee:"SLOT",pin:"LUNG",s:1,par:5},rows:R("START","SLOT")+R("− DEL","LOT")+R("",""),chip:"MULLIGAN USED"})},a:[{t:"After",html:live({h:{n:3,d:14},hud:{tee:"SLOT",pin:"LUNG",s:1,par:5,beat:4},rows:R("START","SLOT")+R("− DEL","LOT")+R("",""),chip:"MULLIGAN USED"})}]},
- {label:"Result after a worse replay",b:{t:"Before",html:live({dock:resbar(),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:4,par:5},over:OVER(`<div class="dlg"><div class="lbl">Hole #3 · Dec 14</div><span class="verdict">BIRDIE</span><div class="num">4<small>strokes · par 5</small></div><div class="note">Mulligan Used · the score stands</div><span class="gold">Share</span></div>`)})},
-  a:[{t:"After",html:live({dock:resbar(),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:4,par:5},over:OVER(`<div class="dlg"><div class="lbl">Hole #3 · Dec 14</div><span class="verdict">BIRDIE</span><div class="num">4<small>strokes · par 5</small></div><div class="note warn">Replay: 6 strokes — your 4 stands</div><div class="note">✓ Clean card</div><span class="gold">Share</span></div>`)})}]}]},
-{g:"Replay",id:"P10",sev:"minor",eff:"tiny",title:"Replay is one tap with no confirmation",
+{g:"Replay",id:"P9",sev:"major",eff:"medium",rec:1,title:"Make Replay an archive-style round (nothing saved, your score stands)",
+ prob:"Replay currently tries to merge back into your saved score: it tracks a hidden “best”, edits history and birdie counts, and restores after reload. That machinery is what caused P1, and a replay that fails is silent (the board snaps back, the dialog says “Mulligan used”).",
+ fix:"<b>Fix:</b> treat a replay exactly like an archive puzzle: the same throwaway round, nothing written, no hidden best, no history edits. A banner says “Replay · not saved · your score: 4”, and the result shows the replay's own strokes next to your saved score. <i>Open question:</i> this means a replay can never improve your recorded score; say if you'd still like a better replay to update it.",
+ rows:[{label:"While replaying",b:{t:"Before",html:live({h:{n:3,d:14},hud:{tee:"SLOT",pin:"LUNG",s:1,par:5},rows:R("START","SLOT")+R("− DEL","LOT")+R("",""),chip:"MULLIGAN USED"})},a:[{t:"After",html:live({h:{n:3,d:14},ban:`<div class="ban v2"><span class="tx"><b>Replay round</b><small>Not saved · your score: 4</small></span><a class="go big">Done ›</a></div>`,hud:{tee:"SLOT",pin:"LUNG",s:1,par:5},rows:R("START","SLOT")+R("− DEL","LOT")+R("",""),chip:"✓ CLEAN"})}]},
+ {label:"Result after a replay",b:{t:"Before",html:live({dock:resbar(),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:4,par:5},over:OVER(`<div class="dlg"><div class="lbl">Hole #3 · Dec 14</div><span class="verdict">BIRDIE</span><div class="num">4<small>strokes · par 5</small></div><div class="note">Mulligan Used · the score stands</div><span class="gold">Share</span></div>`)})},
+  a:[{t:"After",html:live({dock:resbar(),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:6,par:5},over:OVER(`<div class="dlg"><div class="lbl">Hole #3 · Dec 14 · Replay</div><span class="verdict">BOGEY</span><div class="num">6<small>strokes · par 5</small></div><div class="note warn">Your saved score: 4 (birdie)</div><span class="gold">Replay again</span><span class="gold alt">Back to my scorecard</span></div>`)})}]}]},
+{g:"Replay",id:"P10",sev:"minor",eff:"tiny",title:"Replay is one tap with no confirmation (still useful with P9)",
  prob:"One accidental tap on Replay starts a new round; the old card is only recoverable by finishing it (or reloading, if best is kept).",
  fix:"<b>Fix:</b> same two-tap pattern as Undo/Restart: first tap arms the button (“Confirm”, red, 3 s), second tap replays.",
  rows:[{b:{t:"Before",html:live({dock:resbar(),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:4,par:5}})},a:[{t:"After (armed)",html:live({dock:resbar("Confirm","arm"),rows:solvedRows,hud:{tee:"SLOT",pin:"LUNG",s:4,par:5}})}]}]},
