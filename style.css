@@ -212,8 +212,9 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 #badge[hidden] { display:none; }
 
 /* ===== BUNKER mode: the stuck tile is sand-coloured, and a small Classic | Bunker switch ===== */
-.t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 5px,#d2b96a 5px 10px); color:var(--ink); border:2px solid var(--bunker-edge); border-bottom-width:4px; box-shadow:3px 3px 0 #8a6d0066; }   /* hatched sand: told apart from gold by texture, not hue */
-.play li.won .t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 5px,#d2b96a 5px 10px); color:var(--ink); border-color:var(--bunker-edge); box-shadow:3px 3px 0 var(--gold); }
+.t.lock { --sw:calc(var(--t) * .184); }   /* stripe width scales with the tile: 4 dark stripes across it at any size */
+.t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:var(--ink); border:2px solid var(--bunker-edge); border-bottom-width:4px; box-shadow:3px 3px 0 #8a6d0066; }   /* hatched sand: told apart from gold by texture, not hue */
+.play li.won .t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:var(--ink); border-color:var(--bunker-edge); box-shadow:3px 3px 0 var(--gold); }
 .slide .big .t.lock { box-shadow:2px 2px 0 #8a6d0066; }
 #hud .lk { background:repeating-linear-gradient(135deg,#ecdca8 0 4px,#d2b96a 4px 8px); border-radius:5px; padding:0 3px; margin:0 1px; box-shadow:inset 0 0 0 2px var(--bunker-edge); }
 .modes { position:relative; display:flex; gap:2px; padding:3px; border-radius:999px; background:#ffffff1f; flex:none; }
@@ -288,7 +289,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   :root[data-theme="dark"] { --paper:#0e1812; --card:#15231a; --tile:#1c3024; --tray:#0a110c; --ink:#eef0e2; --muted:#9fb0a0; --pine:#cfe3b8;
     --sand:#050b07; --bunker-edge:#e0c76a; --bar:#1f5535; --gold:#b8932a; --grid:#ffffff0a; --edge:#000;
     --flash1:#8a4038; --flash2:#4a2a27; --red:#f07062; --ok:#4fbf7a; --div:#8a7a3a; --delfill:#c8402f; }   /* dark = light's tokens, minus the muddy olive: gold/add/del are shared with the light theme, shadows are near-black */
-  :root[data-theme="dark"] .t.lock, :root[data-theme="dark"] .play li.won .t.lock { background:repeating-linear-gradient(135deg,#e6d6a0 0 5px,#c8ae5c 5px 10px); color:#1f2a1f; border-color:#8a6d00; }
+  :root[data-theme="dark"] .t.lock, :root[data-theme="dark"] .play li.won .t.lock { background:repeating-linear-gradient(135deg,#e6d6a0 0 var(--sw),#c8ae5c var(--sw) calc(var(--sw) * 2)); color:#1f2a1f; border-color:#8a6d00; }
   :root[data-theme="dark"] .t.chg.add, :root[data-theme="dark"] .lab.add { color:#fff; }
   :root[data-theme="dark"] .t.ghost { background:#e0584a33; }
   :root[data-theme="dark"] .play li.won .t:not(.ghost) { background:var(--bar); border-color:var(--pine); color:#f4efe0; }
@@ -416,4 +417,4 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 
 /* Bunker: an added tile that could just as well be the stuck one (the same letter added beside it) is half sand (hatched, bottom-left), half add-green (top-right), cut from the top-left corner to the bottom-right */
 .t.lock.chg.add, .play li.won .t.lock.chg.add, :root[data-theme="dark"] .t.lock.chg.add, :root[data-theme="dark"] .play li.won .t.lock.chg.add {
-  background:linear-gradient(to top right,transparent 50%,var(--add) 50%),repeating-linear-gradient(135deg,#ecdca8 0 5px,#d2b96a 5px 10px); color:#fff; text-shadow:0 0 2px #1f2a1f,0 0 2px #1f2a1f,0 1px 3px #1f2a1f; border-color:#14562c #14562c #8a6d00 #8a6d00; }
+  background:linear-gradient(to top right,transparent 50%,var(--add) 50%),repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:#fff; text-shadow:0 0 2px #1f2a1f,0 0 2px #1f2a1f,0 1px 3px #1f2a1f; border-color:#14562c #14562c #8a6d00 #8a6d00; }
