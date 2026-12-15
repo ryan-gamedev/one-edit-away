@@ -14,10 +14,10 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 - `src/data/` – `words.js` (+ hand-written `words.d.ts`), `puzzles.ts`, `bunkers.ts`: **generated, never hand-edit**.
 - `src/state/` – `game-store` (the one store: `game()`, `dispatch`, `subscribe`), `store` (read helpers over it + UI flags `S`), `effects` (saving after actions), `launch` (URL → mode/day/flags), `storage` (localStorage), `stats`.
 - `src/puzzles/` – `PuzzleSource` interface and `local-source` (prebuilt tables, then a live search). A backend would be a second source.
-- `src/ui/` – DOM. One file per concern: `draft-row` (the row being typed), `stroke` (a move lands + celebration), `keyboard`, `mount`/`mode-switch` (boot and switching),
+- `src/ui/` – DOM. One file per concern: `draft-row` (the row being typed), `stroke` (a move lands + celebration), `keyboard`, `mount`/`mode-switch` (boot and switching), `render` (game → screen subscriber), `panels`/`banner` (hud, tray, banner), `sound-effects` (game → cues),
   `result`, `share` + `card`, `card-kit`, `card-route` (scorecard image), `load` (puzzle loading + error view), `dom-ids` (generated), `help`, `history`, `archive`, `settings`, `tray` (restart/undo), `modal`, `hud`, `row`, `dom` (`$`, `el`).
 - `src/feedback/` – `cues` (event → sound + haptic table), `sounds`, `haptics`, `fx` (animation helpers).
-- `src/main.ts` – wires the modules together; modules register their own listeners when imported.
+- `src/main.ts` – wires the modules together; calls each module's `initX()` and the three `start…` subscribers.
 - `scripts/` – `build-words.ts`, `build-daily.ts` (run with tsx; they regenerate `src/data/`).
 - `test/` – `unit/` (Vitest), `golden/` (frozen puzzle output + time-zone checks), `e2e/` (Playwright against the built file), `fixtures/` (saved-data samples).
 
@@ -44,4 +44,4 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 - `localStorage` can throw (private mode); every access is wrapped.
 - The build is one self-contained file (font inlined, no external requests); a Vite plugin fails the build otherwise.
 - Importing a module never touches the page. Each `ui/` module with listeners exports an `initX()`; `main.ts` calls them, so a new one must be called there. `startEffects`, `startFeedback` and `startViews` subscribe to the game, in that order: saving and stats first, then sounds, then the screen.
-- Handlers only `dispatch`. The screen change for each action is in `ui/render.ts`, the sound in `feedback/effects.ts`, saving and the address bar in `state/effects.ts`.
+- Handlers only `dispatch`. The screen change for each action is in `ui/render.ts`, the sound in `ui/sound-effects.ts`, saving and the address bar in `state/effects.ts`.

@@ -2,7 +2,8 @@
 import { CH, CW, INK, EDIT_STYLE, drawBall, drawFlag, kindOf, rr, type Ctx, type EditStyle, type Pt } from "./card-kit";
 
 /** Word as a row of letter tiles, centered on cx, top at y. `lock` marks the stuck bunker tile. */
-export function wordTiles(c: Ctx, word: string, cx: number, y: number, cell: number, strong: boolean, sand: boolean) {
+export function wordTiles(c: Ctx, word: string, [cx, y]: Pt, look: { cell: number; strong: boolean; sand: boolean }) {
+  const { cell, strong, sand } = look;
   const gap = Math.max(3, cell * 0.08),
     w = word.length * cell + (word.length - 1) * gap;
   c.save();
@@ -12,10 +13,10 @@ export function wordTiles(c: Ctx, word: string, cx: number, y: number, cell: num
   [...word].forEach((ch, k) => {
     const x = cx - w / 2 + k * (cell + gap);
     c.fillStyle = sand ? "rgba(74,56,12,.4)" : "rgba(0,0,0,.35)";
-    rr(c, x, y + 5, cell, cell, cell * 0.2);
+    rr(c, [x, y + 5, cell, cell], cell * 0.2);
     c.fill();
     c.fillStyle = strong ? "#fff7d6" : "#fffdf3";
-    rr(c, x, y, cell, cell, cell * 0.2);
+    rr(c, [x, y, cell, cell], cell * 0.2);
     c.fill();
     c.lineWidth = 3;
     c.strokeStyle = sand ? "#7a6224" : "#1f4a2c";
@@ -119,9 +120,9 @@ export function drawRoute(c: Ctx, path: string[], lock: number, area: { ground: 
   c.lineTo(p0[0], p0[1] + 22);
   c.fill();
   c.restore();
-  for (let i = 0; i < n - 1; i++) drawBall(c, P(i)[0], P(i)[1] - 12, 13, i === 0 ? "#ffffff" : null);
+  for (let i = 0; i < n - 1; i++) drawBall(c, [P(i)[0], P(i)[1] - 12], 13, i === 0 ? "#ffffff" : null);
   drawFlag(c, pn[0], pn[1] + 2, 1);
-  drawBall(c, pn[0] - 4, pn[1] - 10, 13, "#fff3b0");
+  drawBall(c, [pn[0] - 4, pn[1] - 10], 13, "#fff3b0");
 
   // Only the tee and pin words (public, same as the text recap). The words in between are never drawn: that would hand out the route.
   // They are the hero of the card: as big as fits (up to 76px) so they read in a chat thumbnail; both words share one size.
@@ -130,7 +131,7 @@ export function drawRoute(c: Ctx, path: string[], lock: number, area: { ground: 
     cell = Math.min(76, Math.floor((CW - 168 - 40) / 2 / (longest + (longest - 1) * 0.08)));
   const half = (w: string) => (w.length * cell + (w.length - 1) * Math.max(3, cell * 0.08)) / 2;
   const at = (w: string, px: number) => Math.min(CW - 84 - half(w), Math.max(84 + half(w), px));
-  wordTiles(c, first, at(first, p0[0]), ty, cell, false, lock >= 0);
-  wordTiles(c, last, at(last, pn[0]), ty, cell, true, lock >= 0);
+  wordTiles(c, first, [at(first, p0[0]), ty], { cell, strong: false, sand: lock >= 0 });
+  wordTiles(c, last, [at(last, pn[0]), ty], { cell, strong: true, sand: lock >= 0 });
   return ty + cell;
 }

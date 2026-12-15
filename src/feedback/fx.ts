@@ -85,7 +85,12 @@ export function glide(nodes: Element[], first: Map<Element, DOMRect>, opts?: Key
 }
 
 /** A short burst of paper-confetti from a point; ~28 transform/opacity-only particles in a fixed overlay, removed when done. */
-export function confetti(x: number, y: number, colors: string[], count = 28, power = 1, z = 4): void {
+export function confetti(
+  x: number,
+  y: number,
+  colors: string[],
+  { count = 28, power = 1, z = 4 }: { count?: number; power?: number; z?: number } = {},
+): void {
   // z 4 sits under the sticky header/HUD (z 5), so it never washes over the stroke counter
   if (calm.matches) return;
   const host = document.createElement("div");
@@ -128,7 +133,11 @@ export function confetti(x: number, y: number, colors: string[], count = 28, pow
 }
 
 /** Count a number up from `from` (default 0), eased. Writes text, so keep it to a handful of small nodes. */
-export function countUp(node: Element, to: number, ms = 650, delay = 0, from = 0): void {
+export function countUp(
+  node: Element,
+  to: number,
+  { ms = 650, delay = 0, from = 0 }: { ms?: number; delay?: number; from?: number } = {},
+): void {
   if (calm.matches || to === from) {
     node.textContent = String(to);
     return;

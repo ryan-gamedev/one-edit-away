@@ -121,7 +121,7 @@ export function playStats() {
   const s = finalStats();
   if (!s || S.counted) return;
   S.counted = true;
-  countUp($("r-num"), path().length - 1, 450, 60);
+  countUp($("r-num"), path().length - 1, { ms: 450, delay: 60 });
   [...$("r-pips").children].forEach((p, i) => pop(p, { duration: 220, delay: 100 + i * 45 }));
   anim(
     $("result-title"),
@@ -137,7 +137,7 @@ export function playStats() {
   if (!calm.matches) setTimeout(() => vd.classList.add("sheen"), 480); // foil glint after the stamp lands
   document.querySelectorAll<HTMLElement>("#stats [data-s]").forEach((n, i) => {
     const f = n.dataset.s as keyof Stats;
-    countUp(n, s[f] as number, 500, 300 + i * 60, (s.was?.[f] ?? s[f]) as number);
+    countUp(n, s[f] as number, { ms: 500, delay: 300 + i * 60, from: (s.was?.[f] ?? s[f]) as number });
   }); // old total -> new total
   cue(CUE.RESULT_STAMP, { delay: 0.16 }); // the verdict lands
   cue(CUE.RESULT_GLINT, { tier: gradeOf(path().length - 1), delay: 0.48 }); // the foil glint

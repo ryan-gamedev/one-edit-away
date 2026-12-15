@@ -32,9 +32,12 @@ export const TIERS: Record<"birdie" | "par" | "bogey" | "worse", Tier> = {
   worse: { name: "", stops: ["#b9c9bd", "#8fa093", "#566b5c", "#a5b6a9"], foil: false },
 };
 export const kindOf = (a: string, b: string) => (a.length === b.length ? "~" : a.length < b.length ? "+" : "-");
-export const rr = (c: Ctx, x: number, y: number, w: number, h: number, r: number) => {
+/** A rectangle as [x, y, width, height]. */
+export type Box = [number, number, number, number];
+
+export const rr = (c: Ctx, box: Box, r: number) => {
   c.beginPath();
-  c.roundRect(x, y, w, h, r);
+  c.roundRect(...box, r);
 };
 
 export function tierFor(strokes: number, par: number): Tier {
@@ -43,7 +46,7 @@ export function tierFor(strokes: number, par: number): Tier {
   if (d > 1) t.name = d === 2 ? "DOUBLE BOGEY" : d === 3 ? "TRIPLE BOGEY" : "IN THE ROUGH";
   return t;
 }
-export function foil(c: Ctx, stops: string[], x0: number, y0: number, x1: number, y1: number): CanvasGradient {
+export function foil(c: Ctx, stops: string[], [x0, y0, x1, y1]: Box): CanvasGradient {
   const g = c.createLinearGradient(x0, y0, x1, y1);
   stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
   return g;
@@ -52,11 +55,10 @@ export function foil(c: Ctx, stops: string[], x0: number, y0: number, x1: number
 export function spaced(
   c: Ctx,
   text: string,
-  x: number,
-  y: number,
-  sp: number,
-  align: "left" | "center" | "right" = "center",
+  [x, y]: Pt,
+  style: { sp: number; align?: "left" | "center" | "right" },
 ): number {
+  const { sp, align = "center" } = style;
   const ws = [...text].map((ch) => c.measureText(ch).width);
   const total = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
   let cx = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
@@ -86,13 +88,13 @@ export function drawBackground(c: Ctx) {
 
 export function drawFrame(c: Ctx, tier: Tier) {
   c.save();
-  rr(c, 30, 30, CW - 60, CH - 60, 54);
+  rr(c, [30, 30, CW - 60, CH - 60], 54);
   c.lineWidth = 12;
-  c.strokeStyle = foil(c, tier.stops, 0, 0, CW, CH);
+  c.strokeStyle = foil(c, tier.stops, [0, 0, CW, CH]);
   c.stroke();
   if (tier.foil) {
     // a diagonal sheen across the frame
-    rr(c, 30, 30, CW - 60, CH - 60, 54);
+    rr(c, [30, 30, CW - 60, CH - 60], 54);
     c.lineWidth = 12;
     c.save();
     c.clip();
@@ -132,7 +134,7 @@ export function drawFlag(c: Ctx, x: number, y: number, s = 1) {
   c.fill();
   c.restore();
 }
-export function drawBall(c: Ctx, x: number, y: number, r: number, glow: string | null) {
+export function drawBall(c: Ctx, [x, y]: Pt, r: number, glow: string | null) {
   c.save();
   c.fillStyle = "rgba(0,0,0,.4)";
   c.beginPath();
@@ -162,7 +164,7 @@ export const shade = (hex: string, k: number) =>
         .padStart(2, "0"),
     )
     .join("");
-export function drawPip(c: Ctx, x: number, y: number, r: number, color: string) {
+export function drawPip(c: Ctx, [x, y]: Pt, r: number, color: string) {
   c.save();
   const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
   g.addColorStop(0, "#ffffff");

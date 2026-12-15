@@ -57,7 +57,7 @@ export async function renderCard(
   c.fillStyle = "#0a1f12";
   c.fillRect(0, 0, CW, CH); // opaque ground: chat apps paint nothing in the corners
   c.save();
-  rr(c, 34, 34, CW - 68, CH - 68, 50);
+  rr(c, [34, 34, CW - 68, CH - 68], 50);
   c.clip(); // nothing may spill past the rounded frame
   drawBackground(c);
 
@@ -65,17 +65,15 @@ export async function renderCard(
   c.textBaseline = "alphabetic";
   c.fillStyle = CREAM;
   c.font = "700 50px Fredoka, system-ui, sans-serif";
-  spaced(c, "WORD GOLF", 100, 140, 10, "left");
+  spaced(c, "WORD GOLF", [100, 140], { sp: 10, align: "left" });
   // mode + hole number + date, right-aligned at full contrast
   c.font = "600 34px Fredoka, system-ui, sans-serif";
   c.fillStyle = CREAM;
   spaced(
     c,
     `${puzzle.bunker ? "BUNKER" : "HOLE"} #${puzzle.number}${opts.date ? "  ·  " + opts.date.toUpperCase() : ""}`,
-    CW - 100,
-    138,
-    3,
-    "right",
+    [CW - 100, 138],
+    { sp: 3, align: "right" },
   );
 
   if (opts.tag) {
@@ -84,10 +82,10 @@ export async function renderCard(
     const t = opts.tag.toUpperCase() + " ROUND",
       w = c.measureText(t).width + t.length * 4 + 56;
     c.fillStyle = "#c9a227";
-    rr(c, CW / 2 - w / 2, 160, w, 48, 24);
+    rr(c, [CW / 2 - w / 2, 160, w, 48], 24);
     c.fill();
     c.fillStyle = "#1f2a1f";
-    spaced(c, t, CW / 2, 195, 4);
+    spaced(c, t, [CW / 2, 195], { sp: 4 });
   }
   // verdict
   const label = tier.name;
@@ -101,17 +99,17 @@ export async function renderCard(
   c.shadowColor = "rgba(0,0,0,.5)";
   c.shadowOffsetY = 8;
   c.shadowBlur = 0;
-  c.fillStyle = foil(c, tier.stops, 200, 230, 880, 230 + fs);
-  spaced(c, label, CW / 2, 215 + fs * 0.78, 6);
+  c.fillStyle = foil(c, tier.stops, [200, 230, 880, 230 + fs]);
+  spaced(c, label, [CW / 2, 215 + fs * 0.78], { sp: 6 });
   c.restore();
   const vy = 215 + fs * 0.78;
   c.font = "600 46px Fredoka, system-ui, sans-serif";
   c.fillStyle = CREAM;
   const sc = diff < 0 ? `−${-diff}` : diff === 0 ? "±0" : `+${diff}`;
-  spaced(c, `${sc}   ·   ${strokes} STROKES   ·   PAR ${par}`, CW / 2, vy + 78, 3);
+  spaced(c, `${sc}   ·   ${strokes} STROKES   ·   PAR ${par}`, [CW / 2, vy + 78], { sp: 3 });
   if (opts.mulligan) {
     c.font = "600 34px Fredoka, system-ui, sans-serif";
-    spaced(c, "MULLIGAN USED", CW / 2, vy + 128, 4);
+    spaced(c, "MULLIGAN USED", [CW / 2, vy + 128], { sp: 4 });
   } // with the score info; clean runs add nothing
   // route
   const top = vy + 90;
@@ -134,7 +132,7 @@ export async function renderCard(
     const x = CW / 2 - pw / 2 + pr + i * (pr * 2 + pg);
     if (i < strokes) {
       const k = EDIT_STYLE[kindOf(path[i] as string, path[i + 1] as string)];
-      drawPip(c, x, py, pr, k.color);
+      drawPip(c, [x, py], pr, k.color);
     } else {
       c.beginPath();
       c.arc(x, py, pr, 0, 7);
@@ -148,7 +146,7 @@ export async function renderCard(
   c.textBaseline = "alphabetic";
   c.fillStyle = puzzle.bunker ? "#2b2411" : "rgba(244,239,224,.9)";
   c.font = "500 34px Fredoka, system-ui, sans-serif"; // dark on sand
-  if ((opts.streak ?? 0) >= 2) spaced(c, `${opts.streak}-DAY STREAK`, CW / 2, py + pr + 40, 4);
+  if ((opts.streak ?? 0) >= 2) spaced(c, `${opts.streak}-DAY STREAK`, [CW / 2, py + pr + 40], { sp: 4 });
   if (opts.url) {
     // the link: a solid pill (deep green, or dark bark on sand) so it reads as the call to action
     let fs2 = 42;
@@ -162,7 +160,7 @@ export async function renderCard(
       h = 76,
       x = CW / 2 - w / 2,
       y = CH - 160;
-    rr(c, x, y, w, h, h / 2);
+    rr(c, [x, y, w, h], h / 2);
     c.fillStyle = puzzle.bunker ? "#4a3a12" : "#0d2a18";
     c.fill();
     c.lineWidth = 5;

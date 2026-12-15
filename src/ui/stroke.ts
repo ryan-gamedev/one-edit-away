@@ -135,12 +135,12 @@ export function celebrate(row: HTMLElement, moves: number): void {
   if (tier === "par") {
     const gold = ["#c9a227", "#e6c34a", "#1f7a40", "#c0392b", "#d9c27a", "#f4efe0"];
     setTimeout(() => {
-      confetti(r.left + r.width / 2, cy, gold, 40, 1.05);
+      confetti(r.left + r.width / 2, cy, gold, { count: 40, power: 1.05 });
       cue(CUE.CONFETTI, { tier: grade });
     }, peak); // one burst, launched from the finished word
   } else if (tier === "bogey") {
     setTimeout(() => {
-      confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], 16, 0.8);
+      confetti(r.left + r.width / 2, cy, ["#d9c27a", "#c9a227", "#f4efe0"], { count: 16, power: 0.8 });
       cue(CUE.CONFETTI, { tier: grade });
     }, peak); // a small, muted pop
   }
