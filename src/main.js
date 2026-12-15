@@ -903,7 +903,7 @@ const puzzleFor = mode => {
 };
 function computePuzzle(mode) {  // date outside the pre-built tables: ~1s graph search
   const f = new WordGraph(FRIENDLY), full = new WordGraph(DICTIONARY), known = new WordGraph(KNOWN);
-  return mode === "bunker" ? dailyBunker(key, f, COMMON, full, new Set(), known) : { ...dailyPuzzle(key, f, COMMON, full, known), lock: -1, bunker: false };
+  return mode === "bunker" ? dailyBunker(key, { friendly: f, common: COMMON, full, known }) : { ...dailyPuzzle(key, { friendly: f, common: COMMON, full, known }), lock: -1, bunker: false };
 }
 
 /** The pin: the goal word, planted at the bottom of the chain so the player always sees where the hole is. */

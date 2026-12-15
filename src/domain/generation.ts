@@ -12,7 +12,23 @@ export const MIN_ENDS = 2,
   MAX_HARD_ROUTES = 2;
 const goodEnd = (known: WordGraph, w: Word) => knownDegree(known, w) >= MIN_ENDS;
 
-type Uses = Map<Word, number>;
+/** The word graphs a puzzle is built from. `known` (everyday words) turns on the quality rules; without it only the basics apply. */
+export interface WordLists {
+  friendly: WordGraph;
+  common: Word[];
+  full: WordGraph;
+  known?: WordGraph | null;
+}
+
+/** What the daily builder remembers across days. All optional: the browser builds a puzzle with none of it. */
+export interface Scheduling {
+  /** How often each word has been a start/goal so far (no word dominates the calendar). */
+  uses?: Map<Word, number> | null;
+  /** Recent history: which words are blocked and what the last days looked like. */
+  ctx?: ScheduleContext | null;
+  /** Bunker only: start+goal pairs already used, in either order. */
+  taken?: Set<string>;
+}
 
 /**
  * Deterministic daily puzzle: same date => same puzzle for everyone.
@@ -20,15 +36,9 @@ type Uses = Map<Word, number>;
  * everyday words (`friendly` graph); `par` is the true minimum over the full
  * dictionary (4-6 edits); `par` is that minimum + PAR_SLACK, so the optimal route scores a birdie.
  */
-export function dailyPuzzle(
-  key: DayKey,
-  friendly: WordGraph,
-  common: Word[],
-  full: WordGraph,
-  known: WordGraph | null = null,
-  uses: Uses | null = null,
-  ctx: ScheduleContext | null = null,
-): Puzzle {
+export function dailyPuzzle(key: DayKey, words: WordLists, scheduling: Scheduling = {}): Puzzle {
+  const { friendly, common, full, known = null } = words;
+  const { uses = null, ctx = null } = scheduling;
   const rng = mulberry32(hashString("one-edit-away:" + key)),
     found: Puzzle[] = [],
     fresh = (w: Word) => !ctx || !ctx.blocked.has(stem(w));
@@ -86,16 +96,9 @@ export function dailyPuzzle(
  * The locked route is 3-5 edits over everyday words and verified over the full dictionary; `par` is that + PAR_SLACK.
  * Early attempts insist the bunker actually changes the route (locked distance > unlocked distance).
  */
-export function dailyBunker(
-  key: DayKey,
-  friendly: WordGraph,
-  common: Word[],
-  full: WordGraph,
-  taken: Set<string> = new Set(),
-  known: WordGraph | null = null,
-  uses: Uses | null = null,
-  ctx: ScheduleContext | null = null,
-): Puzzle {
+export function dailyBunker(key: DayKey, words: WordLists, scheduling: Scheduling = {}): Puzzle {
+  const { friendly, common, full, known = null } = words;
+  const { uses = null, ctx = null, taken = new Set<string>() } = scheduling;
   const rng = mulberry32(hashString("one-edit-away:bunker:" + key)),
     found: Puzzle[] = [],
     fresh = (w: Word) => !ctx || !ctx.blocked.has(stem(w));

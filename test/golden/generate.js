@@ -28,14 +28,15 @@ export function generate() {
   const full = new WordGraph(DICTIONARY),
     friendly = new WordGraph(FRIENDLY),
     known = new WordGraph(KNOWN),
-    rank = knownRank(known);
+    rank = knownRank(known),
+    words = { friendly, common: COMMON, full, known };
 
   const runtime = {};
   for (let i = 0; i < RUNTIME_DAYS; i++) {
     const key = dayAfter("2027-02-01", i * 3);
     runtime[key] = {
-      classic: dailyPuzzle(key, friendly, COMMON, full, known),
-      bunker: dailyBunker(key, friendly, COMMON, full, new Set(), known),
+      classic: dailyPuzzle(key, words),
+      bunker: dailyBunker(key, words),
     };
   }
 
@@ -49,10 +50,10 @@ export function generate() {
   for (let i = 0; i < REPLAY_DAYS; i++) {
     const key = dayAfter(EPOCH, i),
       day = puzzleNumber(key);
-    const c = dailyPuzzle(key, friendly, COMMON, full, known, uses, contextFor(hist, day));
+    const c = dailyPuzzle(key, words, { uses, ctx: contextFor(hist, day) });
     hist.push(c.profile);
     bump(c.start, c.goal);
-    const b = dailyBunker(key, friendly, COMMON, full, taken, known, uses, contextFor(hist, day));
+    const b = dailyBunker(key, words, { taken, uses, ctx: contextFor(hist, day) });
     hist.push(b.profile);
     bump(b.start, b.goal);
     taken.add(b.start + b.goal);

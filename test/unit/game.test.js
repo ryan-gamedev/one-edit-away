@@ -29,6 +29,8 @@ import {
 const graph = new WordGraph(DICTIONARY);
 const friendly = new WordGraph(FRIENDLY),
   known = new WordGraph(KNOWN);
+const plain = { friendly, common: COMMON, full: graph };
+const withKnown = { ...plain, known };
 
 test("isOneEdit", () => {
   assert.ok(isOneEdit("cat", "bat"));
@@ -57,8 +59,8 @@ test("shortest path is valid", () => {
 
 test("daily puzzle is deterministic, solvable, par 5-7", () => {
   for (const key of ["2026-12-12", "2026-12-13", "2027-02-28", "2028-02-29"]) {
-    const a = dailyPuzzle(key, friendly, COMMON, graph),
-      b = dailyPuzzle(key, friendly, COMMON, graph);
+    const a = dailyPuzzle(key, plain),
+      b = dailyPuzzle(key, plain);
     assert.deepEqual(a, b);
     assert.ok(a.par >= 4 + PAR_SLACK && a.par <= 6 + PAR_SLACK, `${key} par ${a.par}`);
     assert.ok(a.solution.length - 1 >= a.par - PAR_SLACK); // nothing beats par - slack
@@ -126,8 +128,8 @@ test("lockedSearch honours the lock and is never shorter than the free search", 
 
 test("daily bunker puzzles are deterministic, solvable with the stuck tile, par 4-6", () => {
   for (const key of ["2026-12-12", "2026-12-13", "2027-02-01"]) {
-    const a = dailyBunker(key, friendly, COMMON, graph),
-      b = dailyBunker(key, friendly, COMMON, graph);
+    const a = dailyBunker(key, plain),
+      b = dailyBunker(key, plain);
     assert.deepEqual(a, b);
     assert.ok(a.par >= 3 + PAR_SLACK && a.par <= 5 + PAR_SLACK, `${key} par ${a.par}`);
     const r = lockedSearch(graph, a.start, a.lock, { goal: a.goal });
@@ -230,8 +232,8 @@ test("scheduler: blocked words are never picked, and variety scoring prefers a f
   assert.ok(ctx.blocked.has("slot") && ctx.blocked.has("lung"));
   assert.ok(!contextFor(hist, 10 + REPEAT_GAP + 1).blocked.has("slot")); // free again after the window
   for (const key of ["2027-03-01", "2027-03-02"]) {
-    const p = dailyPuzzle(key, friendly, COMMON, graph, known, null, ctx),
-      q = dailyPuzzle(key, friendly, COMMON, graph, known, null, ctx);
+    const p = dailyPuzzle(key, withKnown, { ctx }),
+      q = dailyPuzzle(key, withKnown, { ctx });
     assert.deepEqual(p, q); // still deterministic
     for (const w of [p.start, p.goal]) assert.ok(!ctx.blocked.has(stem(w)), `${key}: ${w} is blocked`);
   }

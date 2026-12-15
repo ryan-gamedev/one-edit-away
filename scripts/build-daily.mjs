@@ -22,9 +22,9 @@ for (let i = 0; i < days; i++, d.setUTCDate(d.getUTCDate() + 1)) {
     bump(cs, cg); bump(bs, bg); taken.add(cs + cg); taken.add(bs + bg);
     continue;
   }
-  const c = dailyPuzzle(key, friendly, COMMON, full, known, uses, contextFor(hist, day));
+  const c = dailyPuzzle(key, { friendly, common: COMMON, full, known }, { uses, ctx: contextFor(hist, day) });
   classic[key] = [c.start, c.goal, c.par]; hist.push(c.profile); bump(c.start, c.goal);
-  const b = dailyBunker(key, friendly, COMMON, full, taken, known, uses, contextFor(hist, day));   // sees today's Classic words too
+  const b = dailyBunker(key, { friendly, common: COMMON, full, known }, { taken, uses, ctx: contextFor(hist, day) });   // sees today's Classic words too
   bunker[key] = [b.start, b.goal, b.par, b.lock]; hist.push(b.profile); bump(b.start, b.goal); taken.add(b.start + b.goal);
   if (i % 20 === 0) console.error(i, key, classic[key].join(","), "|", bunker[key].join(","));
 }
