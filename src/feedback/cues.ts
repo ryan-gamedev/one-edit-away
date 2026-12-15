@@ -112,6 +112,11 @@ export const CUES: Record<string, CueRow> = {
   [CUE.RESTART_GO]: { sound: SOUND.RESTART_GO, haptic: HAPTIC.MEDIUM },
 };
 
+const STROKE_CUE = { "~": CUE.STROKE_SWAP, "+": CUE.STROKE_ADD, "-": CUE.STROKE_REMOVE } as const;
+
+/** The cue for each kind of edit (swap, add, remove). */
+export const strokeCue = (kind: "~" | "+" | "-"): string => STROKE_CUE[kind];
+
 /** Fire a cue: its sound and its haptic. Unknown names do nothing. */
 export function cue(name: string, opts: CueOptions = {}): void {
   const c = CUES[name];

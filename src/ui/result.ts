@@ -163,14 +163,21 @@ export function tickCountdown() {
 }
 export function checkNewDay() {
   if (LIVE_DAY && dateKey() !== loadedOn) location.reload();
-} // the game is saved, so a reload at midnight loses nothing
-setInterval(() => {
-  if (done()) tickCountdown();
-  checkNewDay();
-}, 1000);
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) checkNewDay();
-});
-new MutationObserver(() => {
-  if ($("result").open) playStats();
-}).observe($("result"), { attributes: true, attributeFilter: ["open"] });
+}
+
+/** Attach this module's listeners to the page. Call once, at boot. */
+export function initResult(): void {
+  // the game is saved, so a reload at midnight loses nothing
+  setInterval(() => {
+    if (done()) tickCountdown();
+    checkNewDay();
+  }, 1000);
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkNewDay();
+  });
+
+  new MutationObserver(() => {
+    if ($("result").open) playStats();
+  }).observe($("result"), { attributes: true, attributeFilter: ["open"] });
+}

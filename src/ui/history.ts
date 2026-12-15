@@ -53,7 +53,10 @@ export function fillHistory() {
   }
 }
 
-$("hist-btn").addEventListener("click", () => {
-  fillHistory();
-  openModal($("history"));
-});
+/** Attach this module's listeners to the page. Call once, at boot. */
+export function initHistory(): void {
+  $("hist-btn").addEventListener("click", () => {
+    fillHistory();
+    openModal($("history"));
+  });
+}

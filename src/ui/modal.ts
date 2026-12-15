@@ -52,35 +52,43 @@ export function closeModal(d: HTMLDialogElement): void {
     b?.cancel();
   }; // cancel the backdrop's fill too, or its opacity:0 sticks and dims nothing on the next open
 }
-for (const d of document.querySelectorAll("dialog")) {
-  d.addEventListener("cancel", (e) => {
-    e.preventDefault();
-    closeModal(d);
-  }); // Esc
-  d.addEventListener("click", (e) => {
-    if (e.target === d || (e.target as Element).closest("[data-close]")) closeModal(d);
-  }); // backdrop / ✕ / buttons
-}
 export const modalOpen = () => !!document.querySelector("dialog[open]");
 // Mouse/touch users: a clicked header button (theme, history, ?) or the button a closed dialog hands focus back to must not keep focus,
 // or letters and Enter would be swallowed by it. Keyboard (Tab) users keep their focus ring and native Enter/Space on buttons.
 export let pointerNav = false;
-addEventListener(
-  "pointerdown",
-  () => {
-    pointerNav = true;
-  },
-  true,
-);
-addEventListener(
-  "keydown",
-  (e) => {
-    if (e.key === "Tab") pointerNav = false;
-  },
-  true,
-);
 export const dropFocus = () => {
   if (pointerNav) document.activeElement?.closest<HTMLElement>("button, summary")?.blur();
 };
-for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", dropFocus);
-document.querySelector(".top")?.addEventListener("click", () => setTimeout(dropFocus, 0));
+
+/** Attach this module's listeners to the page. Call once, at boot. */
+export function initModal(): void {
+  for (const d of document.querySelectorAll("dialog")) {
+    d.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      closeModal(d);
+    }); // Esc
+    d.addEventListener("click", (e) => {
+      if (e.target === d || (e.target as Element).closest("[data-close]")) closeModal(d);
+    }); // backdrop / ✕ / buttons
+  }
+
+  addEventListener(
+    "pointerdown",
+    () => {
+      pointerNav = true;
+    },
+    true,
+  );
+
+  addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Tab") pointerNav = false;
+    },
+    true,
+  );
+
+  for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", dropFocus);
+
+  document.querySelector(".top")?.addEventListener("click", () => setTimeout(dropFocus, 0));
+}

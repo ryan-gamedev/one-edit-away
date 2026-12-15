@@ -19,7 +19,8 @@ for (const f of files("src")) {
     if (ts.isAsExpression(n) && !(ts.isTypeReferenceNode(n.type) && n.type.typeName.getText() === "const")) {
       counts.as++;
       if (n.expression.getText().endsWith("as unknown") || ts.isAsExpression(n.expression)) counts.asUnknown++;
-      if (list) console.log(`${f}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}  ${n.getText().slice(0, 90)}`);
+      if (list)
+        console.log(`${f}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}  ${n.getText().slice(0, 90)}`);
     }
     if (ts.isNonNullExpression(n)) counts.nonNull++;
     ts.forEachChild(n, visit);

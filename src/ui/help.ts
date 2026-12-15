@@ -1,8 +1,8 @@
-import { $, el, tile, must } from "./dom";
+import { $, el, tile, must, nth } from "./dom";
 import { lockStep, editKind, type Puzzle, type Mode } from "../domain";
 import type { CueOptions } from "../feedback/sounds";
 import { calm, EASE, anim, pop, bump } from "../feedback/fx";
-import { cue, CUE } from "../feedback/cues";
+import { cue, CUE, strokeCue } from "../feedback/cues";
 import { modeName } from "../state/store";
 import { closeModal, openModal } from "./modal";
 import { KIND, firstDiff, kindHtml, rowEl } from "./row";
@@ -36,7 +36,6 @@ export let demoN = 1; // words on the demo board (1 = just the start); DEMO.leng
 export const onDemo = () => SLIDES[slideN]?.[5] === "demo";
 export let demoTimers: ReturnType<typeof setTimeout>[] = [];
 export let demoHeard = false; // the demo makes sound on its first run only; the 10 s replay loop stays quiet
-export const STROKE_CUE: Record<string, string> = { "~": CUE.STROKE_SWAP, "+": CUE.STROKE_ADD, "-": CUE.STROKE_REMOVE };
 export const demoCue = (name: string, o?: CueOptions) => {
   if (!demoHeard) cue(name, { v: 0.5, ...o });
 };
@@ -96,8 +95,7 @@ export function demoShow(n: number, instant?: boolean): void {
     const li = rowEl(i === 1 ? null : (DEMO[i - 2] as string), DEMO[i - 1] as string, DEMO_LOCKS[i - 1]);
     ol.append(li);
     if (!instant && !calm.matches) pop(li, { duration: 480, easing: EASE.out });
-    if (!instant && i === n && i > 1)
-      demoCue(STROKE_CUE[editKind(DEMO[i - 2] as string, DEMO[i - 1] as string)] as string); // only the last row added: "Skip" must not stack every stroke
+    if (!instant && i === n && i > 1) demoCue(strokeCue(editKind(nth(DEMO, i - 2), nth(DEMO, i - 1)))); // only the last row added: "Skip" must not stack every stroke
   }
   for (const li of ol.children) li.classList.remove("won");
   const done = n === DEMO.length;
@@ -240,23 +238,6 @@ export function goSlide(d: number, instant?: boolean): void {
       );
   }
 }
-$("h-next").addEventListener("click", helpNext);
-$("h-prev").addEventListener("click", helpPrev);
-$("help").addEventListener("close", demoCancel);
-$("help").addEventListener("keydown", (e) => {
-  // Enter / → play the next step, ← goes back (Enter on Back keeps its native meaning)
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === "Enter" && e.target !== $("h-prev")) {
-    e.preventDefault();
-    helpNext();
-  } else if (e.key === "ArrowRight") {
-    e.preventDefault();
-    helpNext();
-  } else if (e.key === "ArrowLeft") {
-    e.preventDefault();
-    helpPrev();
-  }
-});
 {
   // swipe
   let x0: number | null = null;
@@ -283,4 +264,29 @@ export function openHelp(at = 0) {
   sl.style.transition = "";
   openModal($("help"));
 }
-$("help-btn").addEventListener("click", () => openHelp());
+
+/** Attach this module's listeners to the page. Call once, at boot. */
+export function initHelp(): void {
+  $("h-next").addEventListener("click", helpNext);
+
+  $("h-prev").addEventListener("click", helpPrev);
+
+  $("help").addEventListener("close", demoCancel);
+
+  $("help").addEventListener("keydown", (e) => {
+    // Enter / → play the next step, ← goes back (Enter on Back keeps its native meaning)
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Enter" && e.target !== $("h-prev")) {
+      e.preventDefault();
+      helpNext();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      helpNext();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      helpPrev();
+    }
+  });
+
+  $("help-btn").addEventListener("click", () => openHelp());
+}

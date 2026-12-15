@@ -1,11 +1,10 @@
 import { $, el, parentOf, kids, lastChild, firstChild } from "./dom";
 import { DICT, done, puzzle, ready } from "../state/store";
-import { editKind, tryMove, currentLocks, currentWord, strokes, type Live } from "../domain";
+import { tryMove, currentLocks, currentWord, strokes, type Live } from "../domain";
 import { calm, EASE, anim, bump, confetti } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 
 import { D, resetDraft, prompt, rejectDraft, renderSlot, word } from "./draft-row";
-import { STROKE_CUE } from "./help";
 import { flash } from "./keyboard";
 import { openModal } from "./modal";
 
@@ -178,13 +177,6 @@ export function retireKeyboard() {
     };
   else swap();
 }
-
-$("prompt").addEventListener("click", () => {
-  if ($("prompt").classList.contains("ok")) {
-    flash("go");
-    submit();
-  }
-});
 /** Judge the typed word. A legal move is only dispatched; the board follows from the state change (see `landStroke`). */
 export function submit() {
   if (!ready() || done()) return;
@@ -204,9 +196,7 @@ export function landStroke(before: Live, after: Live): void {
   const row = rowEl(prev, word, currentLocks(after), true);
   li.before(row);
   morphInto(row, li);
-  cue(STROKE_CUE[editKind(prev, word)] as string);
   if (after.phase === "finished") {
-    cue(CUE.HOLED_OUT, { delay: 0.09 }); // the ball drops in the cup, just after the stroke lands
     li.remove();
     prompt("");
     if (goal) {
@@ -231,7 +221,6 @@ export function landStroke(before: Live, after: Live): void {
     retireKeyboard();
     return;
   }
-  if (strokes(after) === after.puzzle.par + 1) cue(CUE.OVER_PAR, { delay: 0.12 }); // the stroke that goes past par
   // the (now empty) draft row drops one line; start it where it was and let it slide
   anim(li, [{ transform: `translateY(${top0 - li.getBoundingClientRect().top}px)` }, { transform: "none" }], {
     duration: 300,
@@ -250,4 +239,14 @@ export function landStroke(before: Live, after: Live): void {
   renderSlot();
   enter(row);
   keepVisible(li);
+}
+
+/** Attach this module's listeners to the page. Call once, at boot. */
+export function initStroke(): void {
+  $("prompt").addEventListener("click", () => {
+    if ($("prompt").classList.contains("ok")) {
+      flash("go");
+      submit();
+    }
+  });
 }

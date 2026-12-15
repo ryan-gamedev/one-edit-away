@@ -40,13 +40,11 @@ export function restart() {
   // back to the tee word
   if (!canMulligan() || !confirmed("t-restart")) return;
   dispatch({ type: "restart" });
-  cue(CUE.RESTART_GO);
 }
 // Undo: take back the last stroke. Same solve behaviour as Restart: the score stands and the hole counts as a mulligan.
 export function undo() {
   if (!canMulligan() || !confirmed("t-undo")) return;
   dispatch({ type: "undo" });
-  cue(CUE.RESTART_GO);
 }
 export function renderTray() {
   const can = isReady() && !done() && path().length > 1,
@@ -60,7 +58,14 @@ export function renderTray() {
       : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
   if (c.innerHTML !== html) c.innerHTML = html;
 }
-$("t-restart").addEventListener("pointerdown", (e) => e.preventDefault()); // keep focus off the button so the hardware keyboard keeps typing
-$("t-restart").addEventListener("click", restart);
-$("t-undo").addEventListener("pointerdown", (e) => e.preventDefault());
-$("t-undo").addEventListener("click", undo);
+
+/** Attach this module's listeners to the page. Call once, at boot. */
+export function initTray(): void {
+  $("t-restart").addEventListener("pointerdown", (e) => e.preventDefault());
+  // keep focus off the button so the hardware keyboard keeps typing
+  $("t-restart").addEventListener("click", restart);
+
+  $("t-undo").addEventListener("pointerdown", (e) => e.preventDefault());
+
+  $("t-undo").addEventListener("click", undo);
+}

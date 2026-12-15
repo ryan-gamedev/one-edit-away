@@ -43,4 +43,5 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 - Mode and date come from the URL **hash** (`#classic&date=2026-12-13`) because the hosted viewer passes only a hash. `?reset` / `#reset` turn saving off. Keep hash routing and the single-file build.
 - `localStorage` can throw (private mode); every access is wrapped.
 - The build is one self-contained file (font inlined, no external requests); a Vite plugin fails the build otherwise.
-- Importing a `ui/` module runs its listeners; `main.ts` imports each one for that reason.
+- Importing a module never touches the page. Each `ui/` module with listeners exports an `initX()`; `main.ts` calls them, so a new one must be called there. `startEffects`, `startFeedback` and `startViews` subscribe to the game, in that order: saving and stats first, then sounds, then the screen.
+- Handlers only `dispatch`. The screen change for each action is in `ui/render.ts`, the sound in `feedback/effects.ts`, saving and the address bar in `state/effects.ts`.

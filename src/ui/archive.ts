@@ -78,19 +78,26 @@ export function fillArchive() {
   }
   body.append(wrap);
 }
-$("arch-btn").addEventListener("click", () => {
-  closeModal($("history"));
-  fillArchive();
-  openModal($("archive"));
-  $("arch-t").focus();
-});
-$("archive").addEventListener("close", () => {
-  if (!pointerNav) $("hist-btn").focus();
-}); // keyboard users land back on the button that opened it
-$("to-today").addEventListener("click", goToday);
-$("arch-home").addEventListener("click", (e) => {
-  if (replaying()) {
-    e.preventDefault();
-    endReplay();
-  } else goToday(e);
-});
+
+/** Attach this module's listeners to the page. Call once, at boot. */
+export function initArchive(): void {
+  $("arch-btn").addEventListener("click", () => {
+    closeModal($("history"));
+    fillArchive();
+    openModal($("archive"));
+    $("arch-t").focus();
+  });
+
+  $("archive").addEventListener("close", () => {
+    if (!pointerNav) $("hist-btn").focus();
+  });
+  // keyboard users land back on the button that opened it
+  $("to-today").addEventListener("click", goToday);
+
+  $("arch-home").addEventListener("click", (e) => {
+    if (replaying()) {
+      e.preventDefault();
+      endReplay();
+    } else goToday(e);
+  });
+}

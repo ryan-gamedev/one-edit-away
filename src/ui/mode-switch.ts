@@ -1,9 +1,9 @@
 import { $, nth } from "./dom";
 import { EASE, anim, pop } from "../feedback/fx";
-import { cue, CUE } from "../feedback/cues";
-import type { Mode } from "../domain";
+
+import { RULES, type Mode } from "../domain";
 import { dispatch, isReady } from "../state/game-store";
-import { LIVE_DAY, key } from "../state/launch";
+import { key } from "../state/launch";
 import { S, modeName } from "../state/store";
 import { introMode } from "./intro";
 import { ensureLoaded } from "./load";
@@ -37,11 +37,9 @@ export function placeThumb(animate: boolean): void {
   }
 }
 
-const MODE_CUE: Record<Mode, string> = { classic: CUE.MODE_CLASSIC, bunker: CUE.MODE_BUNKER };
-
 /** Paint the page for the mode on screen (the header edge colour eases over). */
 export function paintMode(): void {
-  for (const m of Object.keys(MODE_CUE) as Mode[]) document.body.classList.toggle(m, m === modeName());
+  for (const r of Object.values(RULES)) document.body.classList.toggle(r.id, r.id === modeName());
 }
 
 export function switchMode(mode: Mode): void {
@@ -57,19 +55,7 @@ export function switchMode(mode: Mode): void {
     parts = [$("hud"), $("chain")];
   dispatch({ type: "load", mode, day: key }); // parks this mode's game, brings the other one back (or starts loading it)
   const resumed = isReady();
-  cue(MODE_CUE[mode]);
   paintMode();
-  if (LIVE_DAY)
-    try {
-      localStorage.setItem("oea:mode", mode);
-    } catch {}
-  try {
-    history.replaceState(null, "", "#" + mode + (LIVE_DAY ? "" : "&date=" + key));
-  } catch {
-    try {
-      location.hash = mode;
-    } catch {}
-  }
   placeThumb(true);
   // out: the board slides away from the new mode's side …
   const outs = parts.map((n) =>

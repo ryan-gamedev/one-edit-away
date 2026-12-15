@@ -15,33 +15,42 @@ export function applyTheme(t: "light" | "dark", saved: boolean): void {
     } catch {}
   }
 }
-applyTheme(
-  document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && osDark.matches)
-    ? "dark"
-    : "light",
-  false,
-);
-$("sw-dark").addEventListener("click", () => {
-  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
-  cue(document.documentElement.dataset.theme === "dark" ? CUE.THEME_DARK : CUE.THEME_LIGHT);
-});
-osDark.addEventListener?.("change", (e) => {
-  let s: string | null = null;
-  try {
-    s = localStorage.getItem("oea:theme");
-  } catch {}
-  if (!s) applyTheme(e.matches ? "dark" : "light", false);
-});
 
 // ---- settings: sound and dark mode as switches (the sounds themselves live in src/sounds.js; haptics are unaffected) ----
 export const syncSoundSwitch = () => $("sw-sound").setAttribute("aria-checked", String(sounds.enabled));
-syncSoundSwitch();
-$("sw-sound").addEventListener("click", () => {
-  sounds.setEnabled(!sounds.enabled);
+
+/** Attach this module's listeners to the page. Call once, at boot. */
+export function initSettings(): void {
+  applyTheme(
+    document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && osDark.matches)
+      ? "dark"
+      : "light",
+    false,
+  );
+
+  $("sw-dark").addEventListener("click", () => {
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+    cue(document.documentElement.dataset.theme === "dark" ? CUE.THEME_DARK : CUE.THEME_LIGHT);
+  });
+
+  osDark.addEventListener?.("change", (e) => {
+    let s: string | null = null;
+    try {
+      s = localStorage.getItem("oea:theme");
+    } catch {}
+    if (!s) applyTheme(e.matches ? "dark" : "light", false);
+  });
+
   syncSoundSwitch();
-  cue(CUE.SOUND_ON);
-});
-$("settings-btn").addEventListener("click", () => {
-  syncSoundSwitch();
-  openModal($("settings"));
-});
+
+  $("sw-sound").addEventListener("click", () => {
+    sounds.setEnabled(!sounds.enabled);
+    syncSoundSwitch();
+    cue(CUE.SOUND_ON);
+  });
+
+  $("settings-btn").addEventListener("click", () => {
+    syncSoundSwitch();
+    openModal($("settings"));
+  });
+}

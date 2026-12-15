@@ -45,37 +45,41 @@ export async function cardFile(): Promise<File> {
   }
   return cardCache.file;
 }
-$("share").addEventListener("click", async () => {
-  const b = $("share"),
-    was = "Share";
-  b.disabled = true;
-  b.textContent = "Drawing…";
-  cue(CUE.SHARE_TAP);
-  try {
-    const file = await cardFile();
-    // files only: pairing a file with text makes the share sheet's Copy put the image on the clipboard twice (the card already carries the score and URL)
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] });
-      b.textContent = was;
-      cue(CUE.SHARE_OK);
-    } else if (navigator.clipboard?.write && window.ClipboardItem) {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]);
-      b.textContent = was;
-      cue(CUE.SHARE_OK);
-      showCard(file, true);
-    } else showCard(file);
-  } catch (e) {
-    const name = (e as { name?: string } | null)?.name;
-    if (name === "AbortError")
-      b.textContent = was; // the user closed the share sheet
-    else if (name === "NotAllowedError" || name === "SecurityError") {
-      b.textContent = was;
-      showCard(await cardFile());
-    } // embedded/sandboxed: no share or clipboard, so show the image to save by hand
-    else {
-      flashLabel(b, "Couldn't share", was, true);
-      cue(CUE.SHARE_FAIL, { v: 0.6 });
+
+/** Attach this module's listeners to the page. Call once, at boot. */
+export function initShare(): void {
+  $("share").addEventListener("click", async () => {
+    const b = $("share"),
+      was = "Share";
+    b.disabled = true;
+    b.textContent = "Drawing…";
+    cue(CUE.SHARE_TAP);
+    try {
+      const file = await cardFile();
+      // files only: pairing a file with text makes the share sheet's Copy put the image on the clipboard twice (the card already carries the score and URL)
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        b.textContent = was;
+        cue(CUE.SHARE_OK);
+      } else if (navigator.clipboard?.write && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]);
+        b.textContent = was;
+        cue(CUE.SHARE_OK);
+        showCard(file, true);
+      } else showCard(file);
+    } catch (e) {
+      const name = (e as { name?: string } | null)?.name;
+      if (name === "AbortError")
+        b.textContent = was; // the user closed the share sheet
+      else if (name === "NotAllowedError" || name === "SecurityError") {
+        b.textContent = was;
+        showCard(await cardFile());
+      } // embedded/sandboxed: no share or clipboard, so show the image to save by hand
+      else {
+        flashLabel(b, "Couldn't share", was, true);
+        cue(CUE.SHARE_FAIL, { v: 0.6 });
+      }
     }
-  }
-  b.disabled = false;
-});
+    b.disabled = false;
+  });
+}
