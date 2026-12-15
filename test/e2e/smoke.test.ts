@@ -30,7 +30,15 @@ afterAll(async () => {
 });
 
 /** A fresh browser context on a fixed day (2026-12-16 noon, UTC), with the first-visit tutorials already seen. */
-async function open(path = "", storage: Record<string, unknown> = {}) {
+interface OpenOptions {
+  /** The clock's day (default: the fixed test day). */
+  day?: string;
+  /** Wait for the board (default) or let the caller wait for something else. */
+  board?: boolean;
+  /** A script run in the page before anything else. */
+  init?: string;
+}
+async function open(path = "", storage: Record<string, unknown> = {}, opts: OpenOptions = {}) {
   context = await browser.newContext({
     timezoneId: "UTC",
     locale: "en-US",
@@ -50,14 +58,15 @@ async function open(path = "", storage: Record<string, unknown> = {}) {
     [storage],
   );
   const errors: string[] = [];
+  if (opts.init) await context.addInitScript(opts.init);
   page = Object.assign(await context.newPage(), { errors });
   page.on("pageerror", (e: Error) => errors.push(String(e)));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await page.clock.setFixedTime(new Date(`${DAY}T12:00:00Z`));
+  await page.clock.setFixedTime(new Date(`${opts.day ?? DAY}T12:00:00Z`));
   await page.goto(server.url + path);
-  await page.waitForSelector("#hud:not(.loading)");
+  if (opts.board !== false) await page.waitForSelector("#hud:not(.loading)");
   return page;
 }
 afterEach(async () => {
@@ -208,4 +217,17 @@ test("theme switch persists, and the saved theme is applied before first paint",
   await page.locator("#settings-btn").click();
   await page.locator("#sw-dark").click();
   expect(await page.evaluate(() => localStorage.getItem("oea:theme"))).toBe("light");
+});
+
+test("a puzzle that cannot be loaded shows an error with a retry, not a skeleton forever", async () => {
+  // 2035 is beyond the prebuilt tables, so the puzzle is computed after a paint; the seeded RNG is broken here so the search throws
+  await open(
+    "#reset",
+    {},
+    { day: "2035-01-10", board: false, init: "Math.imul = () => { throw new Error('search blew up') };" },
+  );
+  await page.waitForSelector(".load-error");
+  expect(await page.locator(".load-error").textContent()).toContain("Couldn't load this puzzle");
+  expect(await page.locator(".load-error .retry").count()).toBe(1);
+  expect(await page.locator("#h-tee").textContent()).not.toBe("");
 });

@@ -27,9 +27,20 @@ function compute(day: DayKey, mode: Mode): PuzzleRow {
 
 export const localSource: PuzzleSource = {
   peekRow,
-  // Resolve after a paint so a skeleton can show first (the search blocks the main thread).
-  getPuzzleRow: (day, mode) =>
-    peekRow(day, mode)
-      ? Promise.resolve(peekRow(day, mode) as PuzzleRow)
-      : new Promise((resolve) => requestAnimationFrame(() => setTimeout(() => resolve(compute(day, mode)), 0))),
+  // Resolve after a paint so a skeleton can show first (the search blocks the main thread). Anything that throws rejects.
+  getPuzzleRow: (day, mode) => {
+    const hit = peekRow(day, mode);
+    if (hit) return Promise.resolve(hit);
+    return new Promise<PuzzleRow>((resolve, reject) =>
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          try {
+            resolve(compute(day, mode));
+          } catch (err) {
+            reject(err);
+          }
+        }, 0),
+      ),
+    );
+  },
 };

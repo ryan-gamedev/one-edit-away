@@ -10,12 +10,12 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 
 - `src/domain/` – pure game logic, no DOM, no storage. Import from `./domain` (the barrel), not the files.
   `types` (Word, DayKey, Mode, Puzzle…), `graph` (WordGraph), `calendar` (dateKey, puzzleNumber), `rng`, `moves` (checkMove, lockStep),
-  `search` (bestPath, lockedSearch), `scheduling` (variety, no-repeat), `generation` (dailyPuzzle, dailyBunker), `scoring` (scoreName, shareText), `rules` (RuleSet, PuzzleRow).
+  `search` (bestPath, lockedSearch), `scheduling` (variety, no-repeat), `generation` (dailyPuzzle, dailyBunker), `scoring` (scoreName, shareText), `rules` (`Rules` per mode: classic, bunker; PuzzleRow), `game` (the `Game` union, `Action`, pure `reduce`, `tryMove`).
 - `src/data/` – `words.js` (+ hand-written `words.d.ts`), `puzzles.ts`, `bunkers.ts`: **generated, never hand-edit**.
-- `src/state/` – `launch` (URL → mode/day/flags), `store` (the shared mutable game state `S`), `storage` (localStorage), `stats`.
+- `src/state/` – `game-store` (the one store: `game()`, `dispatch`, `subscribe`), `store` (read helpers over it + UI flags `S`), `effects` (saving after actions), `launch` (URL → mode/day/flags), `storage` (localStorage), `stats`.
 - `src/puzzles/` – `PuzzleSource` interface and `local-source` (prebuilt tables, then a live search). A backend would be a second source.
 - `src/ui/` – DOM. One file per concern: `draft-row` (the row being typed), `stroke` (a move lands + celebration), `keyboard`, `mount`/`mode-switch` (boot and switching),
-  `result`, `share` + `card` (scorecard image), `help`, `history`, `archive`, `settings`, `tray` (restart/undo), `modal`, `hud`, `row`, `dom` (`$`, `el`).
+  `result`, `share` + `card`, `card-kit`, `card-route` (scorecard image), `load` (puzzle loading + error view), `dom-ids` (generated), `help`, `history`, `archive`, `settings`, `tray` (restart/undo), `modal`, `hud`, `row`, `dom` (`$`, `el`).
 - `src/feedback/` – `cues` (event → sound + haptic table), `sounds`, `haptics`, `fx` (animation helpers).
 - `src/main.ts` – wires the modules together; modules register their own listeners when imported.
 - `scripts/` – `build-words.ts`, `build-daily.ts` (run with tsx; they regenerate `src/data/`).
@@ -31,7 +31,10 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 - Puzzle generation must stay deterministic, including the order the seeded RNG is consumed. `test/golden/golden.json` freezes it; regenerate only on purpose (`npx tsx test/golden/generate.ts --write`) because it changes shipped puzzles.
 - No DOM, `localStorage` or `Date.now()` in `src/domain/`.
 - Named exports only. No `any`. Files under 300 lines, lines under 120 columns (Prettier formats; ESLint warns).
-- Shared mutable game state goes in `state/store.ts`. State used by one UI module stays private to it.
+- Game state changes only through `dispatch(action)` into the reducer in `domain/game.ts`. Views read it (`game()`, `live()`, helpers in `state/store.ts`) and never assign to it. State used by one UI module stays private to it.
+- Never ask which mode it is. Put the difference on the `Rules` object (`domain/rules.ts`) and call it (`rules().tracksLock`, `rules().checkMove`). A `Record<Mode, …>` is fine where a table is needed: the compiler lists missing modes.
+- Element ids are typed: `$("id")` only accepts ids in `index.html` (or created at runtime). After changing an id run `npm run build:ids`; a test fails if `src/ui/dom-ids.ts` is stale.
+- Tests are TypeScript. `npm run typecheck` checks `src` and `test/` (the latter with `noUncheckedIndexedAccess` off).
 - Saved-game format changes must stay readable by old saves (see `test/fixtures/storage.ts`); saves are written with `v: 1`.
 - Never hand-edit `src/data/`.
 
