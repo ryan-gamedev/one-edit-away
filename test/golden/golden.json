@@ -1,0 +1,892 @@
+{
+ "runtime": {
+  "2027-02-01": {
+   "classic": {
+    "key": "2027-02-01",
+    "number": 52,
+    "start": "mills",
+    "goal": "page",
+    "par": 6,
+    "solution": [
+     "mills",
+     "miles",
+     "males",
+     "male",
+     "pale",
+     "page"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-01",
+    "number": 52,
+    "start": "beer",
+    "goal": "then",
+    "lock": 1,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-02-04": {
+   "classic": {
+    "key": "2027-02-04",
+    "number": 55,
+    "start": "cats",
+    "goal": "smile",
+    "par": 6,
+    "solution": [
+     "cats",
+     "mats",
+     "mate",
+     "male",
+     "mile",
+     "smile"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-04",
+    "number": 55,
+    "start": "breed",
+    "goal": "beads",
+    "lock": 3,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-02-07": {
+   "classic": {
+    "key": "2027-02-07",
+    "number": 58,
+    "start": "belts",
+    "goal": "skill",
+    "par": 6,
+    "solution": [
+     "belts",
+     "belt",
+     "bell",
+     "tell",
+     "till",
+     "still",
+     "skill"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-07",
+    "number": 58,
+    "start": "slot",
+    "goal": "alike",
+    "lock": 1,
+    "par": 6,
+    "bunker": true
+   }
+  },
+  "2027-02-10": {
+   "classic": {
+    "key": "2027-02-10",
+    "number": 61,
+    "start": "oven",
+    "goal": "pork",
+    "par": 6,
+    "solution": [
+     "oven",
+     "open",
+     "pen",
+     "pan",
+     "par",
+     "park",
+     "pork"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-10",
+    "number": 61,
+    "start": "kind",
+    "goal": "songs",
+    "lock": 2,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-02-13": {
+   "classic": {
+    "key": "2027-02-13",
+    "number": 64,
+    "start": "dive",
+    "goal": "gray",
+    "par": 6,
+    "solution": [
+     "dive",
+     "give",
+     "gave",
+     "grave",
+     "grade",
+     "grad",
+     "gray"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-13",
+    "number": 64,
+    "start": "break",
+    "goal": "year",
+    "lock": 3,
+    "par": 4,
+    "bunker": true
+   }
+  },
+  "2027-02-16": {
+   "classic": {
+    "key": "2027-02-16",
+    "number": 67,
+    "start": "coast",
+    "goal": "dark",
+    "par": 5,
+    "solution": [
+     "coast",
+     "cast",
+     "past",
+     "part",
+     "park",
+     "dark"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-16",
+    "number": 67,
+    "start": "poems",
+    "goal": "went",
+    "lock": 2,
+    "par": 6,
+    "bunker": true
+   }
+  },
+  "2027-02-19": {
+   "classic": {
+    "key": "2027-02-19",
+    "number": 70,
+    "start": "cast",
+    "goal": "given",
+    "par": 6,
+    "solution": [
+     "cast",
+     "case",
+     "cave",
+     "gave",
+     "give",
+     "given"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-19",
+    "number": 70,
+    "start": "solid",
+    "goal": "come",
+    "lock": 1,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-02-22": {
+   "classic": {
+    "key": "2027-02-22",
+    "number": 73,
+    "start": "those",
+    "goal": "cake",
+    "par": 5,
+    "solution": [
+     "those",
+     "chose",
+     "chase",
+     "case",
+     "cake"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-22",
+    "number": 73,
+    "start": "seed",
+    "goal": "reads",
+    "lock": 2,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-02-25": {
+   "classic": {
+    "key": "2027-02-25",
+    "number": 76,
+    "start": "glen",
+    "goal": "ports",
+    "par": 7,
+    "solution": [
+     "glen",
+     "gen",
+     "pen",
+     "pet",
+     "pot",
+     "port",
+     "ports"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-25",
+    "number": 76,
+    "start": "peer",
+    "goal": "them",
+    "lock": 1,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-02-28": {
+   "classic": {
+    "key": "2027-02-28",
+    "number": 79,
+    "start": "iron",
+    "goal": "scan",
+    "par": 5,
+    "solution": [
+     "iron",
+     "ion",
+     "son",
+     "san",
+     "scan"
+    ]
+   },
+   "bunker": {
+    "key": "2027-02-28",
+    "number": 79,
+    "start": "pack",
+    "goal": "wants",
+    "lock": 1,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-03-03": {
+   "classic": {
+    "key": "2027-03-03",
+    "number": 82,
+    "start": "hill",
+    "goal": "tires",
+    "par": 5,
+    "solution": [
+     "hill",
+     "till",
+     "tile",
+     "tire",
+     "tires"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-03",
+    "number": 82,
+    "start": "chain",
+    "goal": "what",
+    "lock": 1,
+    "par": 4,
+    "bunker": true
+   }
+  },
+  "2027-03-06": {
+   "classic": {
+    "key": "2027-03-06",
+    "number": 85,
+    "start": "most",
+    "goal": "beats",
+    "par": 5,
+    "solution": [
+     "most",
+     "post",
+     "pest",
+     "best",
+     "beat",
+     "beats"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-06",
+    "number": 85,
+    "start": "buses",
+    "goal": "yeast",
+    "lock": 2,
+    "par": 6,
+    "bunker": true
+   }
+  },
+  "2027-03-09": {
+   "classic": {
+    "key": "2027-03-09",
+    "number": 88,
+    "start": "quite",
+    "goal": "hire",
+    "par": 5,
+    "solution": [
+     "quite",
+     "suite",
+     "site",
+     "side",
+     "hide",
+     "hire"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-09",
+    "number": 88,
+    "start": "taxes",
+    "goal": "cast",
+    "lock": 1,
+    "par": 6,
+    "bunker": true
+   }
+  },
+  "2027-03-12": {
+   "classic": {
+    "key": "2027-03-12",
+    "number": 91,
+    "start": "whose",
+    "goal": "poll",
+    "par": 5,
+    "solution": [
+     "whose",
+     "hose",
+     "pose",
+     "pole",
+     "poll"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-12",
+    "number": 91,
+    "start": "skins",
+    "goal": "swing",
+    "lock": 3,
+    "par": 4,
+    "bunker": true
+   }
+  },
+  "2027-03-15": {
+   "classic": {
+    "key": "2027-03-15",
+    "number": 94,
+    "start": "share",
+    "goal": "worm",
+    "par": 5,
+    "solution": [
+     "share",
+     "shore",
+     "score",
+     "core",
+     "cord",
+     "word",
+     "worm"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-15",
+    "number": 94,
+    "start": "meat",
+    "goal": "fuel",
+    "lock": 1,
+    "par": 6,
+    "bunker": true
+   }
+  },
+  "2027-03-18": {
+   "classic": {
+    "key": "2027-03-18",
+    "number": 97,
+    "start": "live",
+    "goal": "males",
+    "par": 6,
+    "solution": [
+     "live",
+     "give",
+     "gave",
+     "gale",
+     "male",
+     "males"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-18",
+    "number": 97,
+    "start": "goods",
+    "goal": "mold",
+    "lock": 2,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-03-21": {
+   "classic": {
+    "key": "2027-03-21",
+    "number": 100,
+    "start": "shade",
+    "goal": "core",
+    "par": 5,
+    "solution": [
+     "shade",
+     "share",
+     "shore",
+     "score",
+     "core"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-21",
+    "number": 100,
+    "start": "takes",
+    "goal": "snake",
+    "lock": 2,
+    "par": 4,
+    "bunker": true
+   }
+  },
+  "2027-03-24": {
+   "classic": {
+    "key": "2027-03-24",
+    "number": 103,
+    "start": "kick",
+    "goal": "thing",
+    "par": 5,
+    "solution": [
+     "kick",
+     "pick",
+     "pink",
+     "pin",
+     "tin",
+     "thin",
+     "thing"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-24",
+    "number": 103,
+    "start": "boxes",
+    "goal": "noon",
+    "lock": 1,
+    "par": 6,
+    "bunker": true
+   }
+  },
+  "2027-03-27": {
+   "classic": {
+    "key": "2027-03-27",
+    "number": 106,
+    "start": "plots",
+    "goal": "shut",
+    "par": 5,
+    "solution": [
+     "plots",
+     "slots",
+     "shots",
+     "shot",
+     "shut"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-27",
+    "number": 106,
+    "start": "floor",
+    "goal": "mold",
+    "lock": 3,
+    "par": 6,
+    "bunker": true
+   }
+  },
+  "2027-03-30": {
+   "classic": {
+    "key": "2027-03-30",
+    "number": 109,
+    "start": "harm",
+    "goal": "timer",
+    "par": 6,
+    "solution": [
+     "harm",
+     "farm",
+     "firm",
+     "fire",
+     "tire",
+     "time",
+     "timer"
+    ]
+   },
+   "bunker": {
+    "key": "2027-03-30",
+    "number": 109,
+    "start": "hits",
+    "goal": "said",
+    "lock": 1,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-04-02": {
+   "classic": {
+    "key": "2027-04-02",
+    "number": 112,
+    "start": "curve",
+    "goal": "shape",
+    "par": 6,
+    "solution": [
+     "curve",
+     "cure",
+     "care",
+     "came",
+     "same",
+     "shame",
+     "shape"
+    ]
+   },
+   "bunker": {
+    "key": "2027-04-02",
+    "number": 112,
+    "start": "rides",
+    "goal": "drain",
+    "lock": 1,
+    "par": 6,
+    "bunker": true
+   }
+  },
+  "2027-04-05": {
+   "classic": {
+    "key": "2027-04-05",
+    "number": 115,
+    "start": "tire",
+    "goal": "feat",
+    "par": 6,
+    "solution": [
+     "tire",
+     "fire",
+     "fare",
+     "fate",
+     "fat",
+     "feat"
+    ]
+   },
+   "bunker": {
+    "key": "2027-04-05",
+    "number": 115,
+    "start": "snow",
+    "goal": "notes",
+    "lock": 2,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-04-08": {
+   "classic": {
+    "key": "2027-04-08",
+    "number": 118,
+    "start": "heart",
+    "goal": "mate",
+    "par": 5,
+    "solution": [
+     "heart",
+     "heat",
+     "meat",
+     "mat",
+     "mate"
+    ]
+   },
+   "bunker": {
+    "key": "2027-04-08",
+    "number": 118,
+    "start": "foot",
+    "goal": "cord",
+    "lock": 2,
+    "par": 5,
+    "bunker": true
+   }
+  },
+  "2027-04-11": {
+   "classic": {
+    "key": "2027-04-11",
+    "number": 121,
+    "start": "prize",
+    "goal": "rover",
+    "par": 6,
+    "solution": [
+     "prize",
+     "pride",
+     "ride",
+     "rider",
+     "river",
+     "rover"
+    ]
+   },
+   "bunker": {
+    "key": "2027-04-11",
+    "number": 121,
+    "start": "floor",
+    "goal": "mold",
+    "lock": 3,
+    "par": 6,
+    "bunker": true
+   }
+  }
+ },
+ "replay": {
+  "2026-12-12": {
+   "classic": {
+    "key": "2026-12-12",
+    "number": 1,
+    "start": "faced",
+    "goal": "pain",
+    "par": 6,
+    "solution": [
+     "faced",
+     "face",
+     "pace",
+     "pale",
+     "pal",
+     "pan",
+     "pain"
+    ],
+    "profile": {
+     "day": 1,
+     "mode": "classic",
+     "start": "faced",
+     "goal": "pain",
+     "par": 6,
+     "lock": -1,
+     "kinds": {
+      "s": 2,
+      "a": 1,
+      "r": 2
+     }
+    }
+   },
+   "bunker": {
+    "key": "2026-12-12",
+    "number": 1,
+    "start": "wheat",
+    "goal": "card",
+    "lock": 3,
+    "par": 6,
+    "bunker": true,
+    "profile": {
+     "day": 1,
+     "mode": "bunker",
+     "start": "wheat",
+     "goal": "card",
+     "par": 6,
+     "lock": 3,
+     "kinds": {
+      "s": 2,
+      "a": 1,
+      "r": 2
+     }
+    }
+   }
+  },
+  "2026-12-13": {
+   "classic": {
+    "key": "2026-12-13",
+    "number": 2,
+    "start": "shell",
+    "goal": "blast",
+    "par": 7,
+    "solution": [
+     "shell",
+     "sell",
+     "bell",
+     "belt",
+     "best",
+     "beast",
+     "blast"
+    ],
+    "profile": {
+     "day": 2,
+     "mode": "classic",
+     "start": "shell",
+     "goal": "blast",
+     "par": 7,
+     "lock": -1,
+     "kinds": {
+      "s": 4,
+      "a": 1,
+      "r": 1
+     }
+    }
+   },
+   "bunker": {
+    "key": "2026-12-13",
+    "number": 2,
+    "start": "rail",
+    "goal": "aside",
+    "lock": 2,
+    "par": 5,
+    "bunker": true,
+    "profile": {
+     "day": 2,
+     "mode": "bunker",
+     "start": "rail",
+     "goal": "aside",
+     "par": 5,
+     "lock": 2,
+     "kinds": {
+      "s": 1,
+      "a": 2,
+      "r": 1
+     }
+    }
+   }
+  },
+  "2026-12-14": {
+   "classic": {
+    "key": "2026-12-14",
+    "number": 3,
+    "start": "slot",
+    "goal": "latex",
+    "par": 5,
+    "solution": [
+     "slot",
+     "lot",
+     "lat",
+     "late",
+     "latex"
+    ],
+    "profile": {
+     "day": 3,
+     "mode": "classic",
+     "start": "slot",
+     "goal": "latex",
+     "par": 5,
+     "lock": -1,
+     "kinds": {
+      "s": 1,
+      "a": 2,
+      "r": 1
+     }
+    }
+   },
+   "bunker": {
+    "key": "2026-12-14",
+    "number": 3,
+    "start": "mills",
+    "goal": "live",
+    "lock": 1,
+    "par": 6,
+    "bunker": true,
+    "profile": {
+     "day": 3,
+     "mode": "bunker",
+     "start": "mills",
+     "goal": "live",
+     "par": 6,
+     "lock": 1,
+     "kinds": {
+      "s": 4,
+      "a": 0,
+      "r": 1
+     }
+    }
+   }
+  }
+ },
+ "routes": {
+  "classic:slot>lung": {
+   "path": [
+    "slot",
+    "lot",
+    "log",
+    "long",
+    "lung"
+   ],
+   "locks": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
+  "classic:swim>fits": {
+   "path": [
+    "swim",
+    "swims",
+    "sims",
+    "sits",
+    "fits"
+   ],
+   "locks": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
+  "classic:forum>tired": {
+   "path": [
+    "forum",
+    "form",
+    "firm",
+    "fire",
+    "fired",
+    "tired"
+   ],
+   "locks": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
+  "classic:modem>farm": {
+   "path": [
+    "modem",
+    "mode",
+    "more",
+    "fore",
+    "form",
+    "farm"
+   ],
+   "locks": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
+  "classic:think>stop": {
+   "path": [
+    "think",
+    "thin",
+    "tin",
+    "tip",
+    "top",
+    "stop"
+   ],
+   "locks": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
+  "bunker:picks>track@2": {
+   "path": [
+    "picks",
+    "pick",
+    "tick",
+    "trick",
+    "track"
+   ],
+   "locks": [
+    2,
+    2,
+    2,
+    3,
+    3
+   ]
+  }
+ }
+}

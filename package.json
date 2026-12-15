@@ -6,10 +6,18 @@
   "private": true,
   "scripts": {
     "start": "python3 -m http.server 8000",
-    "test": "node --test test/game.test.mjs test/feedback.test.mjs",
+    "test": "node --test test/game.test.mjs test/feedback.test.mjs && vitest run",
     "bundle": "node scripts/bundle.mjs",
     "build:words": "node scripts/build-words.mjs",
-    "build:daily": "node scripts/build-daily.mjs"
+    "build:daily": "node scripts/build-daily.mjs",
+    "test:e2e": "vitest run --config vitest.e2e.config.js"
   },
-  "devDependencies": { "word-list": "^4.1.0", "profane-words": "^2.1.0", "@stdlib/datasets-male-first-names-en": "^0.2.3", "@stdlib/datasets-female-first-names-en": "^0.2.3" }
+  "devDependencies": {
+    "@stdlib/datasets-female-first-names-en": "^0.2.3",
+    "@stdlib/datasets-male-first-names-en": "^0.2.3",
+    "playwright": "1.63.0",
+    "profane-words": "^2.1.0",
+    "vitest": "^5.1.2",
+    "word-list": "^4.1.0"
+  }
 }

@@ -1,0 +1,163 @@
+// Browser smoke test: drives the real page the way a player does. E2E_ROOT selects the page (default: the repo root, i.e. the source page).
+import { test, expect, beforeAll, afterAll, beforeEach, afterEach } from "vitest";
+import { chromium } from "playwright";
+import { serve } from "./serve.js";
+import { route } from "./solve.js";
+import { DAY, savedClassicMid, savedClassicMulligan, savedStaleDay, savedCorrupt, statsOld, history } from "../fixtures/storage.js";
+
+const ROOT = process.env.E2E_ROOT ?? new URL("../../", import.meta.url).pathname;
+let server, browser, context, page;
+
+beforeAll(async () => { server = await serve(ROOT); browser = await chromium.launch(); });
+afterAll(async () => { await browser?.close(); await server?.close(); });
+
+/** A fresh browser context on a fixed day (2026-12-16 noon, UTC), with the first-visit tutorials already seen. */
+async function open(path = "", storage = {}) {
+  context = await browser.newContext({ timezoneId: "UTC", locale: "en-US", viewport: { width: 420, height: 900 }, reducedMotion: "reduce" });
+  await context.addInitScript(([store]) => {
+    if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("oea:seen-help", "1"); localStorage.setItem("oea:seen-bunker", "1"); for (const [k, v] of Object.entries(store)) localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); }
+  }, [storage]);
+  page = await context.newPage();
+  const errors = []; page.on("pageerror", e => errors.push(String(e))); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  page.errors = errors;
+  await page.clock.setFixedTime(new Date(`${DAY}T12:00:00Z`));
+  await page.goto(server.url + path);
+  await page.waitForSelector("#hud:not(.loading)");
+  return page;
+}
+afterEach(async () => { await context?.close(); });
+
+const strokes = () => page.locator("#h-strokes").textContent();
+const rows = () => page.locator("#chain li:not(.draft):not(.goal)").count();
+async function play(word) { await page.keyboard.type(word); await page.keyboard.press("Enter"); }
+async function playRoute(words) { for (const [i, w] of words.entries()) { await play(w); await expect.poll(strokes).toBe(String(i + 1)); } }
+
+test("loads today's Classic puzzle and plays a move, undo and restart", async () => {
+  await open("#reset");
+  expect(await page.locator("#h-tee").textContent()).toBe("ones");
+  expect(await page.locator("#h-pin").textContent()).toBe("band");
+  expect(await page.locator("#h-par").textContent()).toBe("5");
+  expect(await page.locator("#hole").textContent()).toBe("5");
+
+  await play("one");
+  await expect.poll(strokes).toBe("1");
+  expect(await rows()).toBe(2);
+  await play("bone");
+  await expect.poll(strokes).toBe("2");
+
+  await page.locator("#t-undo").click();                      // first tap arms, second does it
+  await page.locator("#t-undo").click();
+  await expect.poll(strokes).toBe("1");
+  expect(await page.locator("#t-chip").textContent()).toContain("Mulligan");
+
+  await page.locator("#t-restart").click();
+  await page.locator("#t-restart").click();
+  await expect.poll(strokes).toBe("0");
+  expect(await rows()).toBe(1);
+  expect(page.errors).toEqual([]);
+});
+
+test("rejects a move that is not one edit away, with a message", async () => {
+  await open("#reset");
+  await play("bone");
+  await expect.poll(() => page.locator("#prompt").textContent()).toContain("one edit");
+  expect(await strokes()).toBe("0");
+});
+
+test("switches to Bunker without reloading, and back", async () => {
+  await open("#reset");
+  await page.locator("#m-bunker").click();
+  await expect.poll(() => page.evaluate(() => document.body.classList.contains("bunker"))).toBe(true);
+  expect(await page.evaluate(() => location.hash)).toBe("#bunker");
+  expect(await page.locator("#h-tee").textContent()).not.toBe("ones");
+  await page.locator("#m-classic").click();
+  await expect.poll(() => page.locator("#h-tee").textContent()).toBe("ones");
+  expect(page.errors).toEqual([]);
+});
+
+test("an archive link opens that past day as an unsaved round", async () => {
+  await open("#classic&date=2026-12-13");
+  expect(await page.locator("#h-tee").textContent()).toBe("forum");
+  expect(await page.locator("#arch-banner").isVisible()).toBe(true);
+  expect(await page.locator("#ab-t").textContent()).toBe("Archive round");
+  expect(await page.locator("#hole").textContent()).toBe("2");
+});
+
+test("a date that is today or later is ignored: the link just opens today", async () => {
+  await open("#classic&date=2026-12-20");
+  expect(await page.locator("#h-tee").textContent()).toBe("ones");
+  expect(await page.locator("#arch-banner").isVisible()).toBe(false);
+});
+
+test("finishing the hole opens the scorecard and the share card renders", async () => {
+  await open("#reset");
+  await playRoute(route("ones", "band").slice(1));
+  await expect.poll(() => page.locator("#result").evaluate(d => d.open)).toBe(true);
+  expect(await page.locator("#result-title").textContent()).toMatch(/BIRDIE|PAR|BOGEY|ROUGH|EAGLE/i);
+  expect(await page.locator("#share-text").textContent()).toContain("ONES");
+  await page.locator("#share").click();
+  await expect.poll(() => page.locator("#cardview").evaluate(d => d.open), { timeout: 20_000 }).toBe(true);
+  expect(await page.locator("#card-img").evaluate(i => i.src.startsWith("blob:"))).toBe(true);
+  expect(page.errors).toEqual([]);
+});
+
+test("a finished game is saved: stats, history and the scorecard survive a reload", async () => {
+  await open("");
+  await playRoute(route("ones", "band").slice(1));
+  await expect.poll(() => page.locator("#result").evaluate(d => d.open)).toBe(true);
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem("oea:stats")));
+  expect(stats).toMatchObject({ played: 1, streak: 1, lastDay: DAY });
+  const log = await page.evaluate(() => JSON.parse(localStorage.getItem("oea:history")));
+  expect(log).toHaveLength(1);
+  expect(log[0]).toMatchObject({ d: DAY, m: "c", n: 5, p: 5 });
+  await page.reload(); await page.waitForSelector("#hud:not(.loading)");
+  expect(await page.locator("#resbar").isVisible()).toBe(true);        // "Show scorecard" bar instead of the keyboard
+  expect(await page.locator("#draft").count()).toBe(0);
+});
+
+test("restores an in-progress game from saved data", async () => {
+  await open("", { "oea:game:classic": savedClassicMid });
+  expect(await strokes()).toBe("2");
+  expect(await rows()).toBe(3);
+  expect(await page.locator("#t-chip").textContent()).toContain("Clean");
+});
+
+test("restores the mulligan count, and tolerates a missing locks array", async () => {
+  await open("", { "oea:game:classic": savedClassicMulligan });
+  expect(await strokes()).toBe("1");
+  expect(await page.locator("#t-chip").textContent()).toContain("Mulligan");
+});
+
+test("ignores a save from another day, and a corrupt save", async () => {
+  await open("", { "oea:game:classic": savedStaleDay });
+  expect(await strokes()).toBe("0");
+  await context.close();
+  await open("", { "oea:game:classic": savedCorrupt });
+  expect(await strokes()).toBe("0");
+  expect(page.errors).toEqual([]);
+});
+
+test("#reset never restores a save and clears what was stored", async () => {
+  await open("#reset", { "oea:game:classic": savedClassicMid });
+  expect(await strokes()).toBe("0");
+  expect(await page.evaluate(() => localStorage.getItem("oea:game:classic"))).toBeNull();
+});
+
+test("history dialog reads old stats (no birdies/perfect keys) and the log", async () => {
+  await open("", { "oea:stats": statsOld, "oea:history": history });
+  await page.locator("#hist-btn").click();
+  await expect.poll(() => page.locator("#history").evaluate(d => d.open)).toBe(true);
+  const text = await page.locator("#hist-body").textContent();
+  expect(text).toContain("Classic");
+  expect(text).toContain("#4 · 2026-12-15");
+  expect(text).toContain("mulligan");
+  expect(page.errors).toEqual([]);
+});
+
+test("theme switch persists, and the saved theme is applied before first paint", async () => {
+  await open("", { "oea:theme": "dark" });
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
+  await page.locator("#settings-btn").click();
+  await page.locator("#sw-dark").click();
+  expect(await page.evaluate(() => localStorage.getItem("oea:theme"))).toBe("light");
+});
