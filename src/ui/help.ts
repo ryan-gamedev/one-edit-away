@@ -1,9 +1,9 @@
 import { $, el, tile } from "./dom";
-import { lockStep, editKind, type Puzzle } from "../domain";
+import { lockStep, editKind, type Puzzle, type Mode } from "../domain";
 import type { CueOptions } from "../feedback/sounds";
 import { calm, EASE, anim, pop, bump } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
-import { S } from "../state/store";
+import { modeName } from "../state/store";
 import { closeModal, openModal } from "./modal";
 import { KIND, firstDiff, kindHtml, rowEl } from "./row";
 
@@ -137,13 +137,22 @@ export const BUNKER_SLIDE: Slide = [
   "bunker",
 ];
 export const BUNKER_DEMO_SLIDE: Slide = ["k-demo", "Bunker demo", "", "", "", "demo"];
+/** Each mode's slide sequence and demo board. Bunker: the goal, the sand tile, then a demo with a stuck tile. */
+const SEQUENCE: Record<Mode, () => Slide[]> = {
+  classic: () => {
+    demoSet(CLASSIC_DEMO);
+    return [...BASE_SLIDES];
+  },
+  bunker: () => {
+    demoSet(BUNKER_DEMO, BUNKER_DEMO_LOCK);
+    return [BASE_SLIDES[0] as Slide, BUNKER_SLIDE, BUNKER_DEMO_SLIDE];
+  },
+};
 export let SLIDES: Slide[] = [],
   slideN = 0;
 export function buildSlides() {
   // rebuilt whenever the mode changes: Bunker gets an extra slide
-  SLIDES = S.bunker ? [BASE_SLIDES[0] as Slide, BUNKER_SLIDE, BUNKER_DEMO_SLIDE] : [...BASE_SLIDES]; // Bunker has its own sequence: goal, the sand tile, a demo with a stuck tile
-  if (S.bunker) demoSet(BUNKER_DEMO, BUNKER_DEMO_LOCK);
-  else demoSet(CLASSIC_DEMO);
+  SLIDES = SEQUENCE[modeName()]();
   $("slides").replaceChildren();
   $("dots").replaceChildren();
   slideN = 0;

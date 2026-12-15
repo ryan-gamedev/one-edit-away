@@ -2,16 +2,17 @@ import { $ } from "./dom";
 import { EASE, anim } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 import { persist } from "../state/storage";
-import { S, path } from "../state/store";
+import { S, path, done, mulligans, ready } from "../state/store";
 import { modalOpen } from "./modal";
 import { mount } from "./mount";
 import { keepVisible } from "./scroll";
+import { dispatch, isReady } from "../state/game-store";
 
 // ---- restart: one button back to the tee word. The score is never touched; a hole with no restarts earns a "clean card", otherwise the card says Mulligan Used. ----
 export function remount() {
   const d0 = $("draft")?.getBoundingClientRect().top,
     g0 = $("chain").querySelector(".goal")?.getBoundingClientRect().top; // where the rows below the strokes were
-  const m = mount(S.puzzle, S.state, { finalStats: S.finalStats });
+  const m = mount();
   persist();
   // the draft and flag rows glide to their new spots (as they do when a stroke lands), instead of jumping; the strokes above don't move
   if (d0 != null)
@@ -55,28 +56,24 @@ export function confirmed(id: string): boolean {
   cue(CUE.RESTART_ARM);
   return false;
 }
-export const canMulligan = () => S.ready && !S.switching && !S.state.done && path().length >= 2 && !modalOpen();
+export const canMulligan = () => ready() && !S.switching && !done() && path().length >= 2 && !modalOpen();
 export function restart() {
   // back to the tee word
   if (!canMulligan() || !confirmed("t-restart")) return;
-  S.state.tb++;
-  S.state.path = [S.puzzle.start];
-  S.state.locks = [[S.puzzle.lock as number]];
+  dispatch({ type: "restart" });
   remount();
   cue(CUE.RESTART_GO);
 }
 // Undo: take back the last stroke. Same solve behaviour as Restart: the score stands and the hole counts as a mulligan.
 export function undo() {
   if (!canMulligan() || !confirmed("t-undo")) return;
-  S.state.tb++;
-  S.state.path.pop();
-  S.state.locks.pop();
+  dispatch({ type: "undo" });
   remount();
   cue(CUE.RESTART_GO);
 }
 export function syncTray() {
-  const can = S.ready && !S.state.done && path().length > 1,
-    tb = S.state.tb;
+  const can = isReady() && !done() && path().length > 1,
+    tb = mulligans();
   disarm(); // any board change (a stroke, a mode flip) cancels an armed button
   $<HTMLButtonElement>("t-restart").disabled = !can;
   $<HTMLButtonElement>("t-undo").disabled = !can;

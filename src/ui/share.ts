@@ -2,7 +2,7 @@ import { $ } from "./dom";
 import { bump, wobble } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 import { LIVE_DAY, key } from "../state/launch";
-import { S, modeName, path } from "../state/store";
+import { modeName, path, finalStats, mulligans, replaying, puzzle } from "../state/store";
 import { cardBlob, renderCard } from "./card";
 import { openModal } from "./modal";
 import { shareUrl } from "./result";
@@ -29,16 +29,16 @@ export function showCard(file: File, copied?: boolean): void {
 export async function cardFile(): Promise<File> {
   const id = `${modeName()}:${key}:${path().join(",")}`;
   if (cardCache?.id !== id || !cardCache) {
-    const cv = await renderCard(S.puzzle, path(), {
+    const cv = await renderCard(puzzle(), path(), {
       date: $("date").textContent ?? "",
-      mulligan: S.state.tb > 0,
-      streak: S.state.replay || !LIVE_DAY ? 0 : (S.finalStats?.streak ?? 0),
-      tag: S.state.replay ? "replay" : LIVE_DAY ? "" : "archive",
+      mulligan: mulligans() > 0,
+      streak: replaying() || !LIVE_DAY ? 0 : (finalStats()?.streak ?? 0),
+      tag: replaying() ? "replay" : LIVE_DAY ? "" : "archive",
       url: shareUrl().replace(/^https?:\/\/(www\.)?/, ""),
     });
     cardCache = {
       id,
-      file: new File([(await cardBlob(cv)) as Blob], `word-golf-${modeName()}-${S.puzzle.number}.png`, {
+      file: new File([(await cardBlob(cv)) as Blob], `word-golf-${modeName()}-${puzzle().number}.png`, {
         type: "image/png",
       }),
     };

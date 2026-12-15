@@ -9,3 +9,4 @@ export * from "./scheduling";
 export * from "./generation";
 export * from "./scoring";
 export * from "./rules";
+export * from "./game";

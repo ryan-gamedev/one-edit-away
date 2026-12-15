@@ -1,11 +1,11 @@
 import { $, el } from "./dom";
-import { DICT } from "../state/store";
-import { checkMove, checkBunkerMove, editKind } from "../domain";
+import { DICT, done, replaying, puzzle, ready } from "../state/store";
+import { editKind, tryMove } from "../domain";
 import { calm, EASE, anim, bump, confetti } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 import { recordStats } from "../state/stats";
 import { persist } from "../state/storage";
-import { S, current, lockIdx, path } from "../state/store";
+import { current, path } from "../state/store";
 import { D, resetDraft, prompt, rejectDraft, renderSlot, word } from "./draft-row";
 import { STROKE_CUE } from "./help";
 import { updateHud } from "./hud";
@@ -14,6 +14,7 @@ import { openModal } from "./modal";
 import { fillResult } from "./result";
 import { rowEl } from "./row";
 import { keepVisible } from "./scroll";
+import { dispatch, game, live } from "../state/game-store";
 
 // ---- a stroke lands. The draft's own tiles + label are moved into the committed row (same elements, same spot), so they
 //      visibly *become* the stroke: dashed → solid, a little hop, label stamps on. ----
@@ -108,11 +109,11 @@ export function morphInto(row: HTMLElement, li: HTMLElement): void {
 
 /** The score as a name the sound library understands. */
 export const gradeOf = (moves: number) =>
-  moves < S.puzzle.par ? "birdie" : moves === S.puzzle.par ? "par" : moves === S.puzzle.par + 1 ? "bogey" : "rough";
+  moves < puzzle().par ? "birdie" : moves === puzzle().par ? "par" : moves === puzzle().par + 1 ? "bogey" : "rough";
 
 export function celebrate(row: HTMLElement, moves: number): void {
-  const st = S.state; // the player may flip modes before the scorecard opens
-  const over = moves - S.puzzle.par,
+  const g0 = game(); // the player may flip modes before the scorecard opens
+  const over = moves - puzzle().par,
     tier = over <= 0 ? "par" : over === 1 ? "bogey" : "rest";
   const ts = [...row.querySelectorAll(".t:not(.ghost)")];
   const lagMs = lag.get(row) ?? 0,
@@ -149,7 +150,7 @@ export function celebrate(row: HTMLElement, moves: number): void {
   }
   setTimeout(
     () => {
-      if (S.state === st && st.done) openModal($("result"));
+      if (game() === g0) openModal($("result"));
     },
     calm.matches ? 250 : lagMs + (tier === "par" ? 700 : 550),
   ); // let the player see the finished word land   // wait for the removed-letter gap, then the wave
@@ -188,26 +189,24 @@ $("prompt").addEventListener("click", () => {
   }
 });
 export function submit() {
-  if (!S.ready || S.state.done) return;
-  const r = S.bunker ? checkBunkerMove(current(), lockIdx(), word(), DICT) : checkMove(current(), word(), DICT);
+  if (!ready() || done()) return;
+  const r = tryMove(live(), word(), DICT);
   if (!r.ok) return rejectDraft(r.reason, r.lockAt);
   const li = $("draft"),
     goal = $("chain").querySelector(".goal"),
     top0 = li.getBoundingClientRect().top,
     goal0 = goal?.getBoundingClientRect().top,
     prev = current();
-  S.state.path.push(r.word);
-  if (S.bunker) S.state.locks.push(r.locks as number[]);
+  dispatch({ type: "step", word: r.word, locks: r.locks });
   persist();
-  const row = rowEl(prev, r.word, S.bunker ? (r.locks as number[]) : [], true);
+  const row = rowEl(prev, r.word, r.locks ?? [], true);
   li.before(row);
   morphInto(row, li);
   updateHud(true);
   cue(STROKE_CUE[editKind(prev, r.word)] as string);
-  if (r.word === S.puzzle.goal) {
+  if (r.word === puzzle().goal) {
     cue(CUE.HOLED_OUT, { delay: 0.09 }); // the ball drops in the cup, just after the stroke lands
-    S.state.done = true;
-    if (!S.state.replay) S.finalStats = recordStats(); // a replay is a throwaway round: it never touches stats, history or the saved game
+    if (!replaying()) dispatch({ type: "stats", stats: recordStats() }); // a replay is a throwaway round: it never touches stats, history or the saved game
     persist();
     li.remove();
     prompt("");
@@ -234,7 +233,7 @@ export function submit() {
     retireKeyboard();
     return;
   }
-  if (path().length - 1 === S.puzzle.par + 1) cue(CUE.OVER_PAR, { delay: 0.12 }); // the stroke that goes past par
+  if (path().length - 1 === puzzle().par + 1) cue(CUE.OVER_PAR, { delay: 0.12 }); // the stroke that goes past par
   // the (now empty) draft row drops one line; start it where it was and let it slide
   anim(li, [{ transform: `translateY(${top0 - li.getBoundingClientRect().top}px)` }, { transform: "none" }], {
     duration: 300,

@@ -1,5 +1,5 @@
 import { editKind } from "./moves";
-import { ruleSetOf } from "./rules";
+import { rulesOfPuzzle } from "./rules";
 import type { Puzzle, Word } from "./types";
 
 /** Par is one stroke over the true minimum, so finding the shortest route beats par (a birdie). */
@@ -46,13 +46,12 @@ export function shareText(
     .map((w, i) => icon[editKind(path[i] as Word, w)])
     .join("");
   const verdict = scoreName(strokes, p.par) + (d && d < 4 ? ` ${d < 0 ? "−" : "+"}${Math.abs(d)}` : "");
-  const head = `${p.bunker ? "🏖️ Word Golf Bunker" : "⛳ Word Golf"} #${p.number}${tag ? ` (${tag})` : ""} · ${verdict}`;
+  const rules = rulesOfPuzzle(p);
+  const head = `${rules.shareTitle} #${p.number}${tag ? ` (${tag})` : ""} · ${verdict}`;
   const stats = `${strokes} strokes · par ${p.par}${streak >= 2 ? ` · 🔥 ${streak}-day streak` : ""}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
-  const rules = ruleSetOf(p);
-  const stuck = rules.kind === "bunker" ? ` · stuck ${(p.start[rules.lock] as string).toUpperCase()}` : "";
   return [
     head,
-    `${p.start.toUpperCase()} → ${p.goal.toUpperCase()}${stuck}`,
+    `${p.start.toUpperCase()} → ${p.goal.toUpperCase()}${rules.shareDetail(p)}`,
     icons,
     stats,
     tb ? "Mulligan Used" : "✓ clean card",

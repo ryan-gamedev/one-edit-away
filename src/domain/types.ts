@@ -65,3 +65,16 @@ export interface BestRoute {
 
 export type MoveResult =
   { ok: true; word: Word; locks?: number[] } | { ok: false; reason: string; lock?: true; lockAt?: number[] };
+
+/** Lifetime stats for one mode. */
+export interface Stats {
+  played: number;
+  streak: number;
+  best: number;
+  lastDay: string | null;
+  birdies: number;
+  perfect: number;
+}
+
+/** Lifetime stats after a game, plus the totals before it (so the scorecard can roll old → new). */
+export type FinalStats = Stats & { was?: Partial<Stats> };

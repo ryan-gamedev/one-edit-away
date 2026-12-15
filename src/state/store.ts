@@ -1,56 +1,44 @@
-// The one place shared, mutable game state lives. UI-local state stays private to the ui module that owns it.
+// What the UI still needs besides the game: transient flags, and the dictionary. The game itself is in `game-store.ts`.
 import { DICTIONARY } from "../data/words";
-import { startMode } from "./launch";
 import type { Mode, Puzzle, Word } from "../domain";
-import type { Stats } from "./stats";
-
-export interface GameState {
-  path: Word[];
-  /** locks[i] = indices the stuck tile could be at in path[i] (Bunker only; [] in Classic). */
-  locks: number[][];
-  done: boolean;
-  /** Mulligans (restarts + undos) this hole: the score stands, but the card is marked. */
-  tb: number;
-  /** Set while replaying a finished hole as a throwaway round. */
-  replay?: { orig: GameState; origStats: FinalStats | null };
-}
-
-/** Lifetime stats after this game, plus the totals before it (so the scorecard can roll old → new). */
-export type FinalStats = Stats & { was?: Partial<Stats> };
-
-/** One mode's game, parked while the other mode is on screen. */
-export interface Session {
-  puzzle: Puzzle;
-  state: GameState;
-  finalStats: FinalStats | null;
-}
-
-/** What `mount` needs from a parked or restored game. */
-export interface Loaded {
-  finalStats: FinalStats | null;
-}
+import { currentLocks, currentWord } from "../domain";
+import { game, isReady, live, state } from "./game-store";
+import type { FinalStats, Rules, Saved } from "../domain";
+import { rulesFor } from "../domain";
 
 export const S = {
-  /** The puzzle on screen. Only valid once `ready`; before that it is a placeholder. */
-  puzzle: null as unknown as Puzzle,
-  ready: false,
-  state: { path: [], locks: [], done: false, tb: 0 } as GameState,
-  finalStats: null as FinalStats | null,
   /** The scorecard's numbers have rolled up (they do it once per game). */
   counted: false,
-  bunker: startMode() === "bunker",
   switching: false,
   /** A tap during a mode switch is queued, so the last tap wins. */
   pendingMode: null as Mode | null,
-  /** Each mode keeps its own game while you play the other. */
-  sessions: {} as Partial<Record<Mode, Session>>,
 };
 
-export const modeName = (): Mode => (S.bunker ? "bunker" : "classic");
-export const path = (): Word[] => S.state.path;
-export const current = (): Word => S.state.path.at(-1) as Word;
+/** A puzzle is on the board and no mode switch is under way. */
+export const ready = (): boolean => isReady() && !S.switching;
+
+export const modeName = (): Mode => game().mode;
+export const puzzle = (): Puzzle => live().puzzle;
+export const path = (): Word[] => live().round.path;
+export const current = (): Word => currentWord(live());
 /** Indices the stuck tile could be at in the current word (Bunker). */
-export const lockIdx = (): number[] => (S.bunker ? ((S.state.locks.at(-1) as number[] | undefined) ?? []) : []);
+export const lockIdx = (): number[] => currentLocks(live());
 
 /** Validation only needs set membership. The expensive word graph is built lazily, and only when a puzzle has to be computed. */
 export const DICT = new Set<string>(DICTIONARY);
+
+/** The rules of the mode on screen. */
+export const rules = (): Rules => rulesFor(game().mode);
+export const done = (): boolean => game().phase === "finished";
+/** Mulligans used this round. */
+export const mulligans = (): number => live().round.tb;
+export const replaying = (): boolean => isReady() && live().replay !== null;
+/** Lifetime stats after the game on screen (the saved game's, while it is replayed). */
+export function finalStats(): FinalStats | null {
+  const g = game();
+  return g.phase === "finished" ? g.stats : g.phase === "playing" ? (g.replay?.stats ?? null) : null;
+}
+/** The saved round a replay will return to (null when not replaying). */
+export const replay = (): Saved | null => (isReady() ? live().replay : null);
+/** The other mode's game is parked and finished. */
+export const parkedDone = (mode: Mode): boolean => state().parked[mode]?.phase === "finished";

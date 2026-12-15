@@ -1,14 +1,14 @@
 import { $, el } from "./dom";
 import { EASE, anim, wobble, snap, glide } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
-import { S } from "../state/store";
+import { ready, done } from "../state/store";
 import { D, MAXLEN, insertTile, removeAtStop, renderSlot, setTile, wipe } from "./draft-row";
 import { modalOpen } from "./modal";
 import { submit } from "./stroke";
 
 export function press(k: string, repeat?: boolean): void {
   // repeat: a held backspace
-  if (!S.ready || S.state.done) return;
+  if (!ready() || done()) return;
   if (k === "go") return submit();
   const first = snap(D.dEls),
     n0 = D.draft.length,
@@ -45,7 +45,7 @@ export function press(k: string, repeat?: boolean): void {
 // tap a typed letter to select it (typing replaces it); tap its left edge to insert before it; tap a selected letter again to insert after it
 $("chain").addEventListener("click", (e) => {
   const t = (e.target as Element).closest<HTMLElement>("#draft .t:not(.gone)");
-  if (!t || S.state.done) return;
+  if (!t || done()) return;
   const i = Number(t.dataset.i),
     r = t.getBoundingClientRect();
   D.stop = e.clientX < r.left + r.width * 0.35 ? i * 2 : D.stop === i * 2 + 1 ? i * 2 + 2 : i * 2 + 1;
@@ -155,7 +155,7 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     return press(nav);
   }
-  if (e.key.length === 1 && !/[a-zA-Z]/.test(e.key) && e.key !== " " && S.ready && !S.state.done) {
+  if (e.key.length === 1 && !/[a-zA-Z]/.test(e.key) && e.key !== " " && ready() && !done()) {
     wobble($("draft"));
     cue(CUE.KEY_REJECTED);
     return renderSlot("Letters only, please");

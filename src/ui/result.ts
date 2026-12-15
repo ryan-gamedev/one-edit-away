@@ -1,12 +1,22 @@
 import { $, el } from "./dom";
-import { WordGraph, bestPath, dateKey, editKind, shareText, scoreName, type BestRoute, type Puzzle } from "../domain";
+import {
+  WordGraph,
+  bestPath,
+  dateKey,
+  editKind,
+  shareText,
+  scoreName,
+  type BestRoute,
+  type Puzzle,
+  rulesFor,
+} from "../domain";
 import { calm, EASE, anim, pop, countUp } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 import { DICTIONARY, KNOWN } from "../data/words";
 import { LIVE_DAY, key, loadedOn } from "../state/launch";
 import { gameKey, load, type SavedGame } from "../state/storage";
 import type { Stats } from "../state/stats";
-import { S, path } from "../state/store";
+import { S, path, mulligans, parkedDone, rules, done, replaying, puzzle, finalStats, replay } from "../state/store";
 import { gradeOf } from "./stroke";
 
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
@@ -15,10 +25,10 @@ export const RANK = new Map(KNOWN.map((w, i): [string, number] => [w, i]));
 export let fullGraph: WordGraph | null = null;
 export const bests = new WeakMap<Puzzle, BestRoute>();
 export function fillBest() {
-  const p = S.puzzle,
+  const p = puzzle(),
     ol = $("best-path");
   const show = (b: BestRoute) => {
-    if (S.puzzle !== p) return; // the player flipped modes meanwhile
+    if (puzzle() !== p) return; // the player flipped modes meanwhile
     const n = b.path.length - 1,
       mine = path().length - 1;
     $("best-lbl").textContent = `Best path · ${n} stroke${n > 1 ? "s" : ""}${mine === n ? " · you found it" : ""}`;
@@ -26,7 +36,7 @@ export function fillBest() {
       ...b.path.map((w, i) => {
         const li = el("li", i ? { "~": "sub", "+": "add", "-": "del" }[editKind(b.path[i - 1] as string, w)] : "end");
         [...w].forEach((c, k) =>
-          li.append(p.bunker && k === b.locks[i] ? el("span", "lk", c) : document.createTextNode(c)),
+          li.append(rules().tracksLock && k === b.locks[i] ? el("span", "lk", c) : document.createTextNode(c)),
         );
         return li;
       }),
@@ -47,50 +57,50 @@ export function fillBest() {
 }
 
 /** The link that goes out with a share: this page (plus #bunker in Bunker mode), no query, so a practice ?date= link never leaks. */
-export const shareUrl = () =>
-  location.origin + location.pathname.replace(/index\.html$/, "") + (S.bunker ? "#bunker" : "");
+export const shareUrl = () => location.origin + location.pathname.replace(/index\.html$/, "") + rules().shareHash;
 export function fillResult() {
   const moves = path().length - 1;
   $("r-lbl").textContent =
-    `${S.bunker ? "Bunker" : "Hole"} #${S.puzzle.number} · ${$("date").textContent}${S.state.replay ? " · Replay" : LIVE_DAY ? "" : " · Archive"}`;
+    `${rules().noun} #${puzzle().number} · ${$("date").textContent}${replaying() ? " · Replay" : LIVE_DAY ? "" : " · Archive"}`;
   $("r-num").textContent = String(moves);
-  $("r-par").textContent = `strokes · par ${S.puzzle.par}`;
+  $("r-par").textContent = `strokes · par ${puzzle().par}`;
   $("r-pips").replaceChildren(
-    ...Array.from({ length: Math.max(S.puzzle.par, moves) }, (_, i) =>
+    ...Array.from({ length: Math.max(puzzle().par, moves) }, (_, i) =>
       el(
         "i",
         i < moves
           ? { "~": "s", "+": "p", "-": "m" }[editKind(path()[i] as string, path()[i + 1] as string)] +
-              (i >= S.puzzle.par ? " over" : "")
+              (i >= puzzle().par ? " over" : "")
           : "left",
       ),
     ),
   ); // one pip per stroke in that edit's colour (gold swap, green add, red remove: the share card's pips and emoji match); a ring marks strokes past par; hollow = under par
-  $("result-title").textContent = scoreName(moves, S.puzzle.par).toUpperCase(); // same names as the share card
-  const tb = S.state.tb,
+  $("result-title").textContent = scoreName(moves, puzzle().par).toUpperCase(); // same names as the share card
+  const tb = mulligans(),
     note = $("tk-note");
   note.className = tb ? "pencil" : "seal";
   note.innerHTML = tb
     ? `Mulligan Used <small>· the score stands</small>`
     : "✓ Clean card <small>· no mulligans</small>";
-  const tag = S.state.replay ? "replay" : LIVE_DAY ? "" : "archive",
+  const tag = replaying() ? "replay" : LIVE_DAY ? "" : "archive",
     practice = !!tag;
-  if (S.state.replay) {
+  const saved = replay();
+  if (saved) {
     // the saved score, so a worse replay never reads as a failure of the real one
-    const o = S.state.replay.orig.path.length - 1;
+    const o = saved.round.path.length - 1;
     note.className = "pencil";
-    note.innerHTML = `Your saved score: ${o} (${scoreName(o, S.puzzle.par).toLowerCase()}) <small>· replays aren't saved</small>`;
+    note.innerHTML = `Your saved score: ${o} (${scoreName(o, puzzle().par).toLowerCase()}) <small>· replays aren't saved</small>`;
   }
-  $("share-text").textContent = shareText(S.puzzle, path(), {
+  $("share-text").textContent = shareText(puzzle(), path(), {
     url: shareUrl(),
-    streak: practice ? 0 : (S.finalStats?.streak ?? 0),
+    streak: practice ? 0 : (finalStats()?.streak ?? 0),
     tb,
     tag,
   });
   for (const id of ["stats", "badge", "countdown"]) $(id).hidden = practice; // archive plays and replays leave no trace: no stats, streak or countdown
   $("to-today").hidden = LIVE_DAY;
-  $("to-card").hidden = !S.state.replay;
-  const s = S.finalStats,
+  $("to-card").hidden = !saved;
+  const s = finalStats(),
     b = $("badge");
   document.querySelectorAll<HTMLElement>("#stats [data-s]").forEach((n) => {
     const f = n.dataset.s as keyof Stats;
@@ -100,20 +110,15 @@ export function fillResult() {
   if (!b.hidden && s) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
   fillBest();
   tickCountdown();
-  const other = S.bunker ? "classic" : "bunker",
-    g = load<SavedGame | null>(gameKey(other), null),
-    nm = other === "bunker" ? "Bunker" : "Classic";
-  const otherDone = S.sessions[other]?.state.done || (LIVE_DAY && g && g.d === key && g.path?.at?.(-1) === g.goal);
-  $("othermode").textContent = otherDone
-    ? `See today's ${nm} result`
-    : other === "bunker"
-      ? "Now try Bunker: one tile is stuck"
-      : "Now try Classic";
-  $("othermode").dataset.mode = other;
+  const other = rulesFor(rules().other),
+    g = load<SavedGame | null>(gameKey(other.id), null);
+  const otherDone = parkedDone(other.id) || (LIVE_DAY && g && g.d === key && g.path?.at?.(-1) === g.goal);
+  $("othermode").textContent = otherDone ? `See today's ${other.name} result` : other.invite;
+  $("othermode").dataset.mode = other.id;
 }
 export function playStats() {
   // numbers roll up the first time the scorecard opens; afterwards they just sit there
-  const s = S.finalStats;
+  const s = finalStats();
   if (!s || S.counted) return;
   S.counted = true;
   countUp($("r-num"), path().length - 1, 450, 60);
@@ -160,7 +165,7 @@ export function checkNewDay() {
   if (LIVE_DAY && dateKey() !== loadedOn) location.reload();
 } // the game is saved, so a reload at midnight loses nothing
 setInterval(() => {
-  if (S.state.done) tickCountdown();
+  if (done()) tickCountdown();
   checkNewDay();
 }, 1000);
 document.addEventListener("visibilitychange", () => {

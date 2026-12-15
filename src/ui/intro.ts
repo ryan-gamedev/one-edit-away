@@ -1,28 +1,34 @@
-import { S } from "../state/store";
+import { done, rules } from "../state/store";
 import { openHelp } from "./help";
 import { modalOpen } from "./modal";
 
+/** First ever visit: the ? tutorial opens by itself, once; nothing else is added to the board. */
 export function introHelp() {
-  // first ever visit: the ? tutorial opens by itself, once; nothing else is added to the board
   let seen = false;
   try {
     seen = !!localStorage.getItem("oea:seen-help");
     localStorage.setItem("oea:seen-help", "1");
   } catch {}
-  if (!seen && !S.bunker)
+  // a mode with its own first-visit slide gets that instead
+  if (!seen && rules().introSlide === null)
     setTimeout(() => {
-      if (!modalOpen() && !S.state.done) openHelp();
-    }, 400); // a first visit straight into Bunker gets the Bunker intro instead
+      if (!modalOpen() && !done()) openHelp();
+    }, 400);
 }
-export function introBunker() {
-  // first time in Bunker: show how the bunker tile works
+
+/** First time in a mode that has its own intro (Bunker): show how its twist works. */
+export function introMode() {
+  const slide = rules().introSlide;
+  if (slide === null) return;
+  const id = rules().id,
+    seenKey = "oea:seen-" + id;
   let seen = false;
   try {
-    seen = !!localStorage.getItem("oea:seen-bunker");
-    localStorage.setItem("oea:seen-bunker", "1");
+    seen = !!localStorage.getItem(seenKey);
+    localStorage.setItem(seenKey, "1");
   } catch {}
   if (!seen)
     setTimeout(() => {
-      if (S.bunker) openHelp(1);
+      if (rules().id === id) openHelp(slide);
     }, 500);
 }

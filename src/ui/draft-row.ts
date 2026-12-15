@@ -1,10 +1,11 @@
-import { DICT } from "../state/store";
+import { DICT, done, rules } from "../state/store";
 import { $, $opt, tile } from "./dom";
-import { isOneEdit, checkMove, checkBunkerMove, lockStep, editKind } from "../domain";
+import { isOneEdit, lockStep, editKind, tryMove } from "../domain";
 import { calm, anim, pop, bump, wobble } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
-import { S, current, lockIdx } from "../state/store";
+import { current, lockIdx } from "../state/store";
 import { KIND, KIND_NAME, firstDiff, kindHtml } from "./row";
+import { live } from "../state/game-store";
 
 // The last row of the chain is the one being typed. `draft` holds letters, `dEls` the tile elements (kept in step, so tiles keep their
 // identity and can glide when neighbours are inserted/removed). `stop` walks caret positions:
@@ -46,7 +47,7 @@ export function status(): DraftStatus {
   if (!w) return { msg: `One edit from <b>${cur}</b>: swap, add or remove a letter` };
   if (w === cur)
     return { msg: "Tap a letter to <b>swap</b> it, or the gap between letters to <b>add</b> one. ⌫ <b>removes</b>." };
-  const r = S.bunker ? checkBunkerMove(cur, lockIdx(), w, DICT) : checkMove(cur, w, DICT);
+  const r = tryMove(live(), w, DICT);
   if (r.ok) return { ok: true, kind: editKind(cur, w), msg: "", at: firstDiff(cur, w) };
   const one = isOneEdit(cur, w);
   return {
@@ -176,7 +177,7 @@ addEventListener("resize", () => placePrompt());
  *  is guessed at the tile where it could be (same spot, or one either side), so the sand tile stays visible the whole way. */
 export function lockMarks() {
   const marks = new Set();
-  if (!S.bunker || !D.draft.length) return marks;
+  if (!rules().tracksLock || !D.draft.length) return marks;
   const cur = current(),
     w = word(),
     Ls = lockIdx();
@@ -192,7 +193,7 @@ export function lockMarks() {
 }
 export function renderSlot(errMsg?: string): void {
   const li = $opt("draft");
-  if (!li || S.state.done) return;
+  if (!li || done()) return;
   if (errMsg == null) D.dEls.forEach((t) => t.classList.remove("bad"));
   const st = status(),
     cur = current(),
@@ -266,7 +267,7 @@ export function rejectDraft(msg: string, lockAt?: number[]): void {
     jolt(culprit);
     wobble($("draft").firstElementChild);
   } else wobble($("draft")); // unknown culprit (not one edit away) → whole row
-  if (S.bunker && lockAt) {
+  if (lockAt) {
     // the stuck tile is in the row above: point at it
     const rows = [...$("chain").querySelectorAll<HTMLElement>("li:not(.draft):not(.goal)")],
       at = rows.at(-1)?.querySelectorAll<HTMLElement>(".t");
@@ -281,5 +282,5 @@ export function rejectDraft(msg: string, lockAt?: number[]): void {
       }
     }
   }
-  cue(S.bunker && lockAt ? CUE.MOVE_REJECTED_LOCK : CUE.MOVE_REJECTED);
+  cue(lockAt ? CUE.MOVE_REJECTED_LOCK : CUE.MOVE_REJECTED);
 }

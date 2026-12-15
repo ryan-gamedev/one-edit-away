@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { puzzleFromRow, rowOf, ruleSetOf, shareText, puzzleNumber } from "../../src/domain";
+import { puzzleFromRow, rowOf, rulesOfPuzzle, shareText, puzzleNumber } from "../../src/domain";
 import { localSource } from "../../src/puzzles/local-source";
 import { PUZZLES } from "../../src/data/puzzles";
 import { BUNKERS } from "../../src/data/bunkers";
@@ -8,11 +8,11 @@ import { BUNKERS } from "../../src/data/bunkers";
 test("rows round-trip through puzzles and name their rule set", () => {
   const c = puzzleFromRow("2026-12-12", "classic", { start: "swim", goal: "fits", par: 5 });
   assert.deepEqual(rowOf(c), { start: "swim", goal: "fits", par: 5 });
-  assert.deepEqual(ruleSetOf(c), { kind: "classic" });
+  assert.equal(rulesOfPuzzle(c).id, "classic");
   assert.equal(c.lock, -1);
   const b = puzzleFromRow("2026-12-12", "bunker", { start: "race", goal: "plan", par: 5, lock: 1 });
   assert.deepEqual(rowOf(b), { start: "race", goal: "plan", par: 5, lock: 1 });
-  assert.deepEqual(ruleSetOf(b), { kind: "bunker", lock: 1 });
+  assert.equal(rulesOfPuzzle(b).id, "bunker");
   assert.equal(b.number, puzzleNumber("2026-12-12"));
   assert.match(shareText(b, ["race", "pace", "place", "plane", "plan"]), /stuck A/);
 });

@@ -3,7 +3,7 @@ import { $, el } from "./dom";
 import { dateKey, puzzleNumber } from "../domain";
 import { LIVE_DAY } from "../state/launch";
 import { load } from "../state/storage";
-import { S, modeName } from "../state/store";
+import { modeName, replaying } from "../state/store";
 import { closeModal, openModal, pointerNav } from "./modal";
 import { endReplay } from "./replay";
 
@@ -89,7 +89,7 @@ $("archive").addEventListener("close", () => {
 }); // keyboard users land back on the button that opened it
 $("to-today").addEventListener("click", goToday);
 $("arch-home").addEventListener("click", (e) => {
-  if (S.state.replay) {
+  if (replaying()) {
     e.preventDefault();
     endReplay();
   } else goToday(e);
