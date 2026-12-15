@@ -2,8 +2,14 @@
 import { initialApp, isLive, reduce, type Action, type AppState, type Game, type Live } from "../domain";
 import { key, startMode } from "./launch";
 
+/** What a subscriber hears: the new state, the action that made it, and the state before. */
+export type Listener = (next: AppState, action: Action, prev: AppState) => void;
+
 let app: AppState = initialApp(startMode(), key);
-const listeners = new Set<(a: AppState, action: Action) => void>();
+const listeners = new Set<Listener>();
+/** Actions dispatched while subscribers are still running wait here, so every subscriber sees every action in order. */
+const queue: Action[] = [];
+let draining = false;
 
 export const state = (): AppState => app;
 export const game = (): Game => app.game;
@@ -17,14 +23,24 @@ export function live(): Live {
 export const isReady = (): boolean => isLive(app.game);
 
 export function dispatch(action: Action): void {
-  const next = reduce(app, action);
-  if (next === app) return;
-  app = next;
-  for (const fn of listeners) fn(app, action);
+  queue.push(action);
+  if (draining) return;
+  draining = true;
+  try {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const prev = app;
+      const after = reduce(prev, next);
+      if (after === prev) continue;
+      app = after;
+      for (const fn of listeners) fn(after, next, prev);
+    }
+  } finally {
+    draining = false;
+  }
 }
 
-/** Call `fn` after every change. Returns the way to stop. */
-export function subscribe(fn: (a: AppState, action: Action) => void): () => void {
+/** Call `fn` after every change, in the order subscribers were added. Returns the way to stop. */
+export function subscribe(fn: Listener): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }

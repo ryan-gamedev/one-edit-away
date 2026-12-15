@@ -1,5 +1,5 @@
 import { DICT, done, rules } from "../state/store";
-import { $, $opt, tile } from "./dom";
+import { $, $opt, tile, lastChild, nth, firstChild } from "./dom";
 import { isOneEdit, lockStep, editKind, tryMove } from "../domain";
 import { calm, anim, pop, bump, wobble } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
@@ -29,7 +29,7 @@ export function resetDraft(): void {
 export const MAXLEN = 6; // dictionary words are 3–6 letters, so every row fits the 6-column grid (--cols)
 export const word = () => D.draft.join("");
 
-export const box = (): HTMLElement => $("draft").lastElementChild as HTMLElement;
+export const box = (): HTMLElement => lastChild($("draft"));
 
 /** Live read-out of what the draft would do: {ok, kind, at, msg}. */
 /** What the draft would do right now. `ok` = a legal move; `kind`/`at` locate the edit; `msg` is the hint or the reason it is refused. */
@@ -94,7 +94,7 @@ export function insertTile(i: number, ch: string): void {
 }
 export function setTile(i: number, ch: string): void {
   D.draft[i] = ch;
-  const t = D.dEls[i] as HTMLElement;
+  const t = nth(D.dEls, i);
   t.textContent = ch;
   pop(t, { duration: 130 });
 }
@@ -105,7 +105,8 @@ export function dropTile(i: number): void {
 }
 export function wipe(silent: boolean): void {
   while (D.dEls.length) {
-    const t = D.dEls.pop() as HTMLElement;
+    const t = nth(D.dEls, -1);
+    D.dEls.pop();
     D.draft.pop();
     silent ? t.remove() : ghostOut(t);
   }
@@ -197,7 +198,7 @@ export function renderSlot(errMsg?: string): void {
   if (errMsg == null) D.dEls.forEach((t) => t.classList.remove("bad"));
   const st = status(),
     cur = current(),
-    lab = li.firstElementChild as HTMLElement;
+    lab = firstChild(li);
   const k = st.kind ? KIND[st.kind] : null,
     want = k ? k[0] : "wait";
   if (lab.dataset.k !== want) {
@@ -252,7 +253,7 @@ export function jolt(t: Element): void {
 }
 export function rejectDraft(msg: string, lockAt?: number[]): void {
   const st = status(),
-    culprit = st.at !== undefined && st.at >= 0 && st.at < D.dEls.length ? (D.dEls[st.at] as HTMLElement) : null;
+    culprit = st.at !== undefined && st.at >= 0 && st.at < D.dEls.length ? nth(D.dEls, st.at) : null;
   renderSlot(msg);
   D.dEls.forEach((t) => t.classList.remove("bad"));
   culprit?.classList.add("bad"); // stays marked until the next keystroke

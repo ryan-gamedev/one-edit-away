@@ -1,4 +1,4 @@
-import { $, el, tile } from "./dom";
+import { $, el, tile, must } from "./dom";
 import { lockStep, editKind, type Puzzle, type Mode } from "../domain";
 import type { CueOptions } from "../feedback/sounds";
 import { calm, EASE, anim, pop, bump } from "../feedback/fx";
@@ -260,7 +260,7 @@ $("help").addEventListener("keydown", (e) => {
 {
   // swipe
   let x0: number | null = null;
-  const vp = document.querySelector("#help .vp") as HTMLElement;
+  const vp = must(document, "#help .vp");
   vp.addEventListener("pointerdown", (e: PointerEvent) => {
     x0 = e.clientX;
   });

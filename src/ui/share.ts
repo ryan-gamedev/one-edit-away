@@ -23,7 +23,7 @@ export function showCard(file: File, copied?: boolean): void {
       : "Press and hold the card (or right-click it) to save or copy it.";
   if (cardUrl) URL.revokeObjectURL(cardUrl);
   cardUrl = URL.createObjectURL(file);
-  $<HTMLImageElement>("card-img").src = cardUrl;
+  $("card-img").src = cardUrl;
   openModal($("cardview"));
 }
 export async function cardFile(): Promise<File> {
@@ -46,7 +46,7 @@ export async function cardFile(): Promise<File> {
   return cardCache.file;
 }
 $("share").addEventListener("click", async () => {
-  const b = $<HTMLButtonElement>("share"),
+  const b = $("share"),
     was = "Share";
   b.disabled = true;
   b.textContent = "Drawing…";

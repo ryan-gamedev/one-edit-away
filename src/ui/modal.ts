@@ -4,8 +4,7 @@ import { disarm } from "./tray";
 
 // ---- modals: native <dialog> (focus trap, Esc, inert page) with animated open/close ----
 /** Open a `<dialog>` (passed as the element `$` returns). */
-export function openModal(node: HTMLElement): void {
-  const d = node as HTMLDialogElement;
+export function openModal(d: HTMLDialogElement): void {
   if (d.open) return;
   disarm(); // an armed Restart / Undo must not stay armed behind a dialog
   cue(CUE.DIALOG_OPEN);
@@ -27,8 +26,7 @@ export function openModal(node: HTMLElement): void {
 /** Dialogs that are animating shut (a second close must not start another animation). */
 const closing = new WeakSet<HTMLDialogElement>();
 
-export function closeModal(node: HTMLElement): void {
-  const d = node as HTMLDialogElement;
+export function closeModal(d: HTMLDialogElement): void {
   if (!d.open || closing.has(d)) return;
   cue(CUE.DIALOG_CLOSE);
   const done = () => {
@@ -82,7 +80,7 @@ addEventListener(
   true,
 );
 export const dropFocus = () => {
-  if (pointerNav) (document.activeElement?.closest?.("button, summary") as HTMLElement | null)?.blur();
+  if (pointerNav) document.activeElement?.closest<HTMLElement>("button, summary")?.blur();
 };
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", dropFocus);
 document.querySelector(".top")?.addEventListener("click", () => setTimeout(dropFocus, 0));

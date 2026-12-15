@@ -3,6 +3,7 @@ import { puzzleNumber } from "./domain";
 import { LIVE_DAY, hashDate, hashMode, key, queryDate } from "./state/launch";
 
 import { startEffects } from "./state/effects";
+import { startViews } from "./ui/render";
 import { introHelp, introMode } from "./ui/intro";
 import { ensureLoaded } from "./ui/load";
 import { paintMode, placeThumb, switchMode } from "./ui/mode-switch";
@@ -27,7 +28,7 @@ for (const [id, mode] of [
   ["m-classic", "classic"],
   ["m-bunker", "bunker"],
 ] as const) {
-  const a = $<HTMLAnchorElement>(id);
+  const a = $(id);
   a.href = "#" + mode;
   a.addEventListener("click", (e) => {
     e.preventDefault();
@@ -47,6 +48,7 @@ addEventListener("resize", () => placeThumb(false));
 document.fonts?.ready.then(() => placeThumb(false));
 placeThumb(false);
 startEffects();
+startViews();
 ensureLoaded(() => {
   intro(mount());
   introMode();

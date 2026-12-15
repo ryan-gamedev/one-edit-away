@@ -1,33 +1,12 @@
 import { $ } from "./dom";
-import { EASE, anim } from "../feedback/fx";
+
 import { cue, CUE } from "../feedback/cues";
 
 import { S, path, done, mulligans, ready } from "../state/store";
 import { modalOpen } from "./modal";
-import { mount } from "./mount";
-import { keepVisible } from "./scroll";
+
 import { dispatch, isReady } from "../state/game-store";
 
-// ---- restart: one button back to the tee word. The score is never touched; a hole with no restarts earns a "clean card", otherwise the card says Mulligan Used. ----
-export function remount() {
-  const d0 = $("draft")?.getBoundingClientRect().top,
-    g0 = $("chain").querySelector(".goal")?.getBoundingClientRect().top; // where the rows below the strokes were
-  const m = mount();
-  // the draft and flag rows glide to their new spots (as they do when a stroke lands), instead of jumping; the strokes above don't move
-  if (d0 != null)
-    anim(m.draft, [{ transform: `translateY(${d0 - m.draft.getBoundingClientRect().top}px)` }, { transform: "none" }], {
-      duration: 300,
-      easing: EASE.out,
-    });
-  const goal = $("chain").querySelector(".goal");
-  if (goal && g0 != null)
-    anim(goal, [{ transform: `translateY(${g0 - goal.getBoundingClientRect().top}px)` }, { transform: "none" }], {
-      duration: 300,
-      delay: 40,
-      easing: EASE.out,
-    });
-  keepVisible(m.draft);
-}
 // Both buttons are two-tap: the first tap arms the button ("Confirm", red, 3 s), the second does it. A stroke, a mode flip or arming the other button cancels it.
 export let armT: ReturnType<typeof setTimeout> | undefined,
   armed: HTMLElement | null = null;
@@ -61,22 +40,20 @@ export function restart() {
   // back to the tee word
   if (!canMulligan() || !confirmed("t-restart")) return;
   dispatch({ type: "restart" });
-  remount();
   cue(CUE.RESTART_GO);
 }
 // Undo: take back the last stroke. Same solve behaviour as Restart: the score stands and the hole counts as a mulligan.
 export function undo() {
   if (!canMulligan() || !confirmed("t-undo")) return;
   dispatch({ type: "undo" });
-  remount();
   cue(CUE.RESTART_GO);
 }
-export function syncTray() {
+export function renderTray() {
   const can = isReady() && !done() && path().length > 1,
     tb = mulligans();
   disarm(); // any board change (a stroke, a mode flip) cancels an armed button
-  $<HTMLButtonElement>("t-restart").disabled = !can;
-  $<HTMLButtonElement>("t-undo").disabled = !can;
+  $("t-restart").disabled = !can;
+  $("t-undo").disabled = !can;
   const c = $("t-chip"),
     html = tb
       ? `<b class="pencil">Mulligan</b><small>used</small>`

@@ -1,4 +1,4 @@
-import { $ } from "./dom";
+import { $, nth } from "./dom";
 import { EASE, anim, pop } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 import type { Mode } from "../domain";
@@ -98,7 +98,7 @@ export function switchMode(mode: Mode): void {
         ),
       );
       if (!resumed) {
-        const first = m.rows[0] as HTMLElement;
+        const first = nth(m.rows, 0);
         pop(first.firstElementChild, { duration: 260 });
         [...first.querySelectorAll(".t")].forEach((t, i) => pop(t, { duration: 260, delay: 140 + i * 40 }));
       }

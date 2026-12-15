@@ -1,4 +1,4 @@
-import { $ } from "./dom";
+import { $, must } from "./dom";
 import { cue, CUE } from "../feedback/cues";
 import { sounds } from "../feedback/sounds";
 import { openModal } from "./modal";
@@ -7,7 +7,7 @@ import { openModal } from "./modal";
 export const osDark = matchMedia("(prefers-color-scheme:dark)");
 export function applyTheme(t: "light" | "dark", saved: boolean): void {
   document.documentElement.dataset.theme = t;
-  (document.querySelector("meta[name=theme-color]") as HTMLMetaElement).content = t === "dark" ? "#0b2314" : "#f4efe0";
+  must<HTMLMetaElement>(document, "meta[name=theme-color]").content = t === "dark" ? "#0b2314" : "#f4efe0";
   $("sw-dark").setAttribute("aria-checked", String(t === "dark"));
   if (saved) {
     try {

@@ -1,15 +1,14 @@
-import { $, el, tile } from "./dom";
+import { $, el, tile, nth } from "./dom";
 import { EASE, anim, pop } from "../feedback/fx";
-import { LIVE_DAY } from "../state/launch";
+
 import type { Puzzle } from "../domain";
 import { live } from "../state/game-store";
-import { S, modeName, replay, rules } from "../state/store";
+import { S, rules } from "../state/store";
 import { D, prompt, renderSlot } from "./draft-row";
 import { buildSlides, fillGoal } from "./help";
-import { updateHud } from "./hud";
 import { fillResult } from "./result";
+import { renderPanels } from "./panels";
 import { rowEl } from "./row";
-import { syncTray } from "./tray";
 
 /** The pin: the goal word, planted at the bottom of the chain so the player always sees where the hole is. */
 export function goalRow(p: Puzzle): HTMLElement {
@@ -25,21 +24,6 @@ export function goalRow(p: Puzzle): HTMLElement {
   });
   li.append(lab, tiles);
   return li;
-}
-
-/** The gold strip that says this round is not saved: an archive day, or a replay of today's hole. */
-export function syncBanner() {
-  const r = replay(),
-    on = !!r || !LIVE_DAY,
-    b = $("arch-banner");
-  b.hidden = !on;
-  if (!on) return;
-  $("ab-t").textContent = r ? "Replay round" : "Archive round";
-  $("ab-s").textContent = r ? `Not saved · your score: ${r.round.path.length - 1}` : "Not saved · leaving restarts it";
-  const a = $<HTMLAnchorElement>("arch-home");
-  a.textContent = r ? "Done ›" : "Today ›";
-  a.href = "#" + modeName();
-  a.setAttribute("aria-label", r ? "Done: back to my saved scorecard" : "Back to today's puzzle");
 }
 
 /** Put a puzzle + game state on screen (HUD, every played row, the draft, and the keyboard or "show scorecard" bar). */
@@ -72,7 +56,6 @@ export function mount(): Mounted {
   $("chain").replaceChildren(...rows, ...(isDone ? [] : [d, goalRow(p)]));
   $("pips").replaceChildren();
   $("h-strokes").textContent = "";
-  updateHud(false);
   const dock = $("dock");
   dock.classList.toggle("done", isDone);
   $("resbar").hidden = !isDone;
@@ -82,8 +65,7 @@ export function mount(): Mounted {
   } else renderSlot();
   buildSlides();
   fillGoal(p);
-  syncBanner();
-  syncTray();
+  renderPanels();
   return { rows, draft: d };
 }
 
@@ -103,7 +85,7 @@ export function intro({ rows, draft: d }: Mounted): void {
       ],
       { duration: 320, delay: id === "h-pin" ? 90 : 0 },
     );
-  const first = rows[0] as HTMLElement;
+  const first = nth(rows, 0);
   pop(first.firstElementChild, { duration: 260 });
   [...first.querySelectorAll(".t")].forEach((t, i) => pop(t, { duration: 300, delay: 90 + i * 45 }));
   anim(

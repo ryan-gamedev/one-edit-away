@@ -1,15 +1,14 @@
 import { $, el } from "./dom";
 import { EASE, pop, bump, tick } from "../feedback/fx";
+import { isReady } from "../state/game-store";
 import { path, puzzle } from "../state/store";
-import { syncTray } from "./tray";
 
 // ---- HUD: updated in place; numbers roll, new pips pop ----
 export const tiny = matchMedia("(max-width:360px)");
 tiny.addEventListener?.("change", () => {
-  if (puzzle()) updateHud(false);
+  if (isReady()) renderHud(false);
 });
-export function updateHud(animate: boolean) {
-  syncTray();
+export function renderHud(animate: boolean) {
   const strokes = path().length - 1,
     s = $("h-strokes");
   const wasOver = s.classList.contains("over"),

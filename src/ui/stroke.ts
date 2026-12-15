@@ -1,20 +1,17 @@
-import { $, el } from "./dom";
-import { DICT, done, replaying, puzzle, ready } from "../state/store";
-import { editKind, tryMove } from "../domain";
+import { $, el, parentOf, kids, lastChild, firstChild } from "./dom";
+import { DICT, done, puzzle, ready } from "../state/store";
+import { editKind, tryMove, currentLocks, currentWord, strokes, type Live } from "../domain";
 import { calm, EASE, anim, bump, confetti } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
-import { recordStats } from "../state/stats";
 
-import { current, path } from "../state/store";
 import { D, resetDraft, prompt, rejectDraft, renderSlot, word } from "./draft-row";
 import { STROKE_CUE } from "./help";
-import { updateHud } from "./hud";
 import { flash } from "./keyboard";
 import { openModal } from "./modal";
-import { fillResult } from "./result";
+
 import { rowEl } from "./row";
 import { keepVisible } from "./scroll";
-import { dispatch, game, live } from "../state/game-store";
+import { dispatch, isReady, live } from "../state/game-store";
 
 // ---- a stroke lands. The draft's own tiles + label are moved into the committed row (same elements, same spot), so they
 //      visibly *become* the stroke: dashed → solid, a little hop, label stamps on. ----
@@ -38,7 +35,7 @@ export function enter(row: HTMLElement): void {
   if (ghost) {
     // old word shows with the removed letter in red, then the tiles to its right slide left over it
     const at = parseInt(ghost.style.gridColumn, 10),
-      tl = ghost.parentElement as HTMLElement;
+      tl = parentOf(ghost);
     const step = ghost.offsetWidth + (parseFloat(getComputedStyle(tl).columnGap) || 0);
     const done = () => ghost.remove();
     lag.set(row, calm.matches ? 0 : GAP_MS + 60);
@@ -52,7 +49,7 @@ export function enter(row: HTMLElement): void {
         { transform: `translateX(${step}px)`, offset: GAP_HOLD, easing: EASE.soft },
         { transform: "translateX(0)" },
       ];
-      ([...tl.children] as HTMLElement[]).forEach((t) => {
+      kids(tl).forEach((t) => {
         if (t !== ghost && parseInt(t.style.gridColumn, 10) >= at) {
           slid.add(t);
           last = anim(t, open, { duration: GAP_MS, delay: 60, easing: "linear" });
@@ -85,8 +82,8 @@ export function enter(row: HTMLElement): void {
   });
 }
 export function morphInto(row: HTMLElement, li: HTMLElement): void {
-  const tiles = row.lastElementChild as HTMLElement;
-  ([...tiles.children] as HTMLElement[])
+  const tiles = lastChild(row);
+  kids(tiles)
     .filter((t) => !t.classList.contains("ghost"))
     .forEach((nt, k) => {
       const t = D.dEls[k];
@@ -97,8 +94,8 @@ export function morphInto(row: HTMLElement, li: HTMLElement): void {
       t.removeAttribute("data-i");
       nt.replaceWith(t);
     });
-  const dl = li.firstElementChild as HTMLElement,
-    rl = row.firstElementChild as HTMLElement;
+  const dl = firstChild(li),
+    rl = firstChild(row);
   dl.className = rl.className;
   dl.innerHTML = rl.innerHTML;
   delete dl.dataset.k;
@@ -112,7 +109,7 @@ export const gradeOf = (moves: number) =>
   moves < puzzle().par ? "birdie" : moves === puzzle().par ? "par" : moves === puzzle().par + 1 ? "bogey" : "rough";
 
 export function celebrate(row: HTMLElement, moves: number): void {
-  const g0 = game(); // the player may flip modes before the scorecard opens
+  const p0 = puzzle(); // the player may flip modes before the scorecard opens
   const over = moves - puzzle().par,
     tier = over <= 0 ? "par" : over === 1 ? "bogey" : "rest";
   const ts = [...row.querySelectorAll(".t:not(.ghost)")];
@@ -150,7 +147,7 @@ export function celebrate(row: HTMLElement, moves: number): void {
   }
   setTimeout(
     () => {
-      if (game() === g0) openModal($("result"));
+      if (isReady() && puzzle() === p0 && done()) openModal($("result"));
     },
     calm.matches ? 250 : lagMs + (tier === "par" ? 700 : 550),
   ); // let the player see the finished word land   // wait for the removed-letter gap, then the wave
@@ -188,24 +185,28 @@ $("prompt").addEventListener("click", () => {
     submit();
   }
 });
+/** Judge the typed word. A legal move is only dispatched; the board follows from the state change (see `landStroke`). */
 export function submit() {
   if (!ready() || done()) return;
   const r = tryMove(live(), word(), DICT);
   if (!r.ok) return rejectDraft(r.reason, r.lockAt);
-  const li = $("draft"),
+  dispatch({ type: "step", word: r.word, locks: r.locks });
+}
+
+/** A stroke has been played: the typed tiles become a row, the board moves on, and a finished hole celebrates. */
+export function landStroke(before: Live, after: Live): void {
+  const prev = currentWord(before),
+    word = currentWord(after),
+    li = $("draft"),
     goal = $("chain").querySelector(".goal"),
     top0 = li.getBoundingClientRect().top,
-    goal0 = goal?.getBoundingClientRect().top,
-    prev = current();
-  dispatch({ type: "step", word: r.word, locks: r.locks });
-  const row = rowEl(prev, r.word, r.locks ?? [], true);
+    goal0 = goal?.getBoundingClientRect().top;
+  const row = rowEl(prev, word, currentLocks(after), true);
   li.before(row);
   morphInto(row, li);
-  updateHud(true);
-  cue(STROKE_CUE[editKind(prev, r.word)] as string);
-  if (r.word === puzzle().goal) {
+  cue(STROKE_CUE[editKind(prev, word)] as string);
+  if (after.phase === "finished") {
     cue(CUE.HOLED_OUT, { delay: 0.09 }); // the ball drops in the cup, just after the stroke lands
-    if (!replaying()) dispatch({ type: "stats", stats: recordStats() }); // a replay is a throwaway round: it never touches stats, history or the saved game
     li.remove();
     prompt("");
     if (goal) {
@@ -225,13 +226,12 @@ export function submit() {
           )
         : goal.remove();
     }
-    fillResult();
     enter(row);
-    celebrate(row, path().length - 1);
+    celebrate(row, strokes(after));
     retireKeyboard();
     return;
   }
-  if (path().length - 1 === puzzle().par + 1) cue(CUE.OVER_PAR, { delay: 0.12 }); // the stroke that goes past par
+  if (strokes(after) === after.puzzle.par + 1) cue(CUE.OVER_PAR, { delay: 0.12 }); // the stroke that goes past par
   // the (now empty) draft row drops one line; start it where it was and let it slide
   anim(li, [{ transform: `translateY(${top0 - li.getBoundingClientRect().top}px)` }, { transform: "none" }], {
     duration: 300,

@@ -172,5 +172,5 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) checkNewDay();
 });
 new MutationObserver(() => {
-  if (($("result") as HTMLDialogElement).open) playStats();
+  if ($("result").open) playStats();
 }).observe($("result"), { attributes: true, attributeFilter: ["open"] });
