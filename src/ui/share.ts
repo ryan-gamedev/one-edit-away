@@ -1,3 +1,4 @@
+import { need } from "../domain";
 import { $ } from "./dom";
 import { bump, wobble } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
@@ -38,7 +39,7 @@ export async function cardFile(): Promise<File> {
     });
     cardCache = {
       id,
-      file: new File([(await cardBlob(cv)) as Blob], `word-golf-${modeName()}-${puzzle().number}.png`, {
+      file: new File([need(await cardBlob(cv), "card image")], `word-golf-${modeName()}-${puzzle().number}.png`, {
         type: "image/png",
       }),
     };
@@ -68,7 +69,7 @@ export function initShare(): void {
         showCard(file, true);
       } else showCard(file);
     } catch (e) {
-      const name = (e as { name?: string } | null)?.name;
+      const name = e instanceof Error ? e.name : "";
       if (name === "AbortError")
         b.textContent = was; // the user closed the share sheet
       else if (name === "NotAllowedError" || name === "SecurityError") {

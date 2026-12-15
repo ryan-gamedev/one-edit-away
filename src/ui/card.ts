@@ -1,3 +1,4 @@
+import { need, nth } from "../domain";
 // Shareable scorecard image: the route's SHAPE as a golf-shot trace (one arc per edit), drawn on a canvas.
 // Spoiler rule: it shows the tee and pin words and the kind of each edit, never the words in between.
 import {
@@ -13,7 +14,6 @@ import {
   spaced,
   tierFor,
   EDIT_STYLE,
-  type Ctx,
 } from "./card-kit";
 import { drawRoute } from "./card-route";
 
@@ -48,7 +48,7 @@ export async function renderCard(
   const cv = document.createElement("canvas");
   cv.width = CW;
   cv.height = CH;
-  const c = cv.getContext("2d") as Ctx;
+  const c = need(cv.getContext("2d"), "canvas context");
   const strokes = path.length - 1,
     par = puzzle.par;
   const tier = tierFor(strokes, par);
@@ -114,7 +114,7 @@ export async function renderCard(
   // route
   const top = vy + 90;
   const groundY = top + 430;
-  const endY = drawRoute(c, path, puzzle.bunker ? (puzzle.lock as number) : -1, {
+  const endY = drawRoute(c, path, puzzle.bunker ? need(puzzle.lock, "bunker lock") : -1, {
     ground: groundY,
     top: top + 30 + (opts.mulligan ? 50 : 0),
     bottom: CH,
@@ -131,7 +131,7 @@ export async function renderCard(
   for (let i = 0; i < total; i++) {
     const x = CW / 2 - pw / 2 + pr + i * (pr * 2 + pg);
     if (i < strokes) {
-      const k = EDIT_STYLE[kindOf(path[i] as string, path[i + 1] as string)];
+      const k = EDIT_STYLE[kindOf(nth(path, i), nth(path, i + 1))];
       drawPip(c, [x, py], pr, k.color);
     } else {
       c.beginPath();
@@ -164,7 +164,7 @@ export async function renderCard(
     c.fillStyle = puzzle.bunker ? "#4a3a12" : "#0d2a18";
     c.fill();
     c.lineWidth = 5;
-    c.strokeStyle = tier.stops[1] as string;
+    c.strokeStyle = nth(tier.stops, 1);
     c.stroke();
     c.fillStyle = "#fffaf0";
     c.textAlign = "center";

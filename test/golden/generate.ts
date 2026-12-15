@@ -70,10 +70,10 @@ export function generate() {
     ["modem", "farm"],
     ["think", "stop"],
   ];
-  for (const [start, goal] of classicRoutes) routes[`classic:${start}>${goal}`] = bestPath(full, start, goal, rank);
+  for (const [start, goal] of classicRoutes) routes[`classic:${start}>${goal}`] = bestPath(full, start, goal, { rank });
   const bunkerRoutes: [string, string, number][] = [["picks", "track", 2]];
   for (const [start, goal, lock] of bunkerRoutes)
-    routes[`bunker:${start}>${goal}@${lock}`] = bestPath(full, start, goal, rank, lock);
+    routes[`bunker:${start}>${goal}@${lock}`] = bestPath(full, start, goal, { rank, lock });
 
   return JSON.parse(JSON.stringify({ runtime, replay, routes }));
 }

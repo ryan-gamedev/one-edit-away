@@ -1,3 +1,4 @@
+import { nth } from "./util";
 // The whole game as data: one `Game` for the day on screen, the other mode's game parked beside it, and a pure reducer.
 // No DOM, no storage, no clock. Views read this state; only `reduce` produces the next one.
 import type { WordGraph } from "./graph";
@@ -174,7 +175,7 @@ export function reduce(app: AppState, a: Action): AppState {
 
 /** Where the stuck tile can be in the word the player is on. */
 export const currentLocks = (g: Live): number[] => g.round.locks.at(-1) ?? [];
-export const currentWord = (g: Live): Word => g.round.path.at(-1) as Word;
+export const currentWord = (g: Live): Word => nth(g.round.path, -1);
 export const strokes = (g: Live): number => g.round.path.length - 1;
 
 /** Judge a typed word against the game on screen. The only caller of a rule's `checkMove`. */

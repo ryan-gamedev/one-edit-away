@@ -1,3 +1,4 @@
+import { nth } from "./util";
 import { editKind } from "./moves";
 import { rulesOfPuzzle } from "./rules";
 import type { Puzzle, Word } from "./types";
@@ -43,7 +44,7 @@ export function shareText(
   const icon = { "~": "🟡", "+": "🟢", "-": "🔴" }; // the game's own edit colours: swap gold, add green, remove red
   const icons = path
     .slice(1)
-    .map((w, i) => icon[editKind(path[i] as Word, w)])
+    .map((w, i) => icon[editKind(nth(path, i), w)])
     .join("");
   const verdict = scoreName(strokes, p.par) + (d && d < 4 ? ` ${d < 0 ? "−" : "+"}${Math.abs(d)}` : "");
   const rules = rulesOfPuzzle(p);

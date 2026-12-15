@@ -1,4 +1,4 @@
-import { $, el } from "./dom";
+import { $, el, targetEl } from "./dom";
 import { EASE, anim, wobble, snap, glide } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 import { ready, done } from "../state/store";
@@ -93,7 +93,7 @@ export function flash(k: string): void {
 export function initKeyboard(): void {
   // tap a typed letter to select it (typing replaces it); tap its left edge to insert before it; tap a selected letter again to insert after it
   $("chain").addEventListener("click", (e) => {
-    const t = (e.target as Element).closest<HTMLElement>("#draft .t:not(.gone)");
+    const t = targetEl(e).closest<HTMLElement>("#draft .t:not(.gone)");
     if (!t || done()) return;
     const i = Number(t.dataset.i),
       r = t.getBoundingClientRect();
@@ -122,11 +122,11 @@ export function initKeyboard(): void {
   $("kb").append(kpv);
 
   $("kb").addEventListener("pointerdown", (e) => {
-    const b = (e.target as Element).closest<HTMLElement>("button[data-k]");
+    const b = targetEl(e).closest<HTMLElement>("button[data-k]");
     if (!b) return;
     b.classList.add("down");
     downs.set(e.pointerId, b);
-    press(b.dataset.k as string);
+    press(b.dataset.k ?? "");
     if (e.pointerType !== "mouse" && b.dataset.k?.length === 1) preview(b);
     if (b.dataset.k === "back") {
       stopRepeat();
@@ -141,8 +141,8 @@ export function initKeyboard(): void {
   $("kb").addEventListener("mousedown", (e) => e.preventDefault());
   // keep focus off the buttons so the hardware keyboard keeps working
   $("kb").addEventListener("click", (e) => {
-    const b = (e.target as Element).closest<HTMLElement>("button[data-k]");
-    if (b && e.detail === 0) press(b.dataset.k as string);
+    const b = targetEl(e).closest<HTMLElement>("button[data-k]");
+    if (b && e.detail === 0) press(b.dataset.k ?? "");
   });
   // keyboard-activated only
   $("kb").addEventListener("contextmenu", (e) => e.preventDefault());
@@ -151,7 +151,7 @@ export function initKeyboard(): void {
     if (modalOpen()) return; // Esc/Enter/Tab belong to the dialog
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "Enter") {
-      if ((e.target as Element).closest?.("button, summary")) return;
+      if (targetEl(e).closest?.("button, summary")) return;
       e.preventDefault();
       flash("go");
       return submit();
@@ -173,7 +173,7 @@ export function initKeyboard(): void {
       return renderSlot("Letters only, please");
     }
     if (/^[a-zA-Z]$/.test(e.key)) {
-      (e.target as Element).closest?.<HTMLElement>("button, summary")?.blur();
+      targetEl(e).closest?.<HTMLElement>("button, summary")?.blur();
       const k = e.key.toLowerCase();
       flash(k);
       press(k);

@@ -1,3 +1,4 @@
+import { need, nth } from "./util";
 import type { BfsNode, Word } from "./types";
 
 /** True if a and b differ by exactly one insert, delete, or substitution. */
@@ -60,8 +61,8 @@ export class WordGraph {
     const info = new Map<Word, BfsNode>([[start, { d: 0, prev: null }]]);
     const q: Word[] = [start];
     for (let h = 0; h < q.length; h++) {
-      const w = q[h] as Word,
-        d = (info.get(w) as BfsNode).d;
+      const w = nth(q, h),
+        d = need(info.get(w)).d;
       for (const n of this.neighbors(w))
         if (!info.has(n)) {
           info.set(n, { d: d + 1, prev: w });
@@ -76,7 +77,7 @@ export class WordGraph {
     const info = this.bfs(start);
     if (!info.has(goal)) return null;
     const path: Word[] = [];
-    for (let w: Word | null = goal; w; w = (info.get(w) as BfsNode).prev) path.push(w);
+    for (let w: Word | null = goal; w; w = need(info.get(w)).prev) path.push(w);
     return path.reverse();
   }
 }

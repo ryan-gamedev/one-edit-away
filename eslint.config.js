@@ -14,7 +14,7 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
       "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
-      "max-params": ["warn", 3],
+      "max-params": ["warn", 4],
       "no-empty": ["error", { allowEmptyCatch: true }],
       "no-restricted-syntax": [
         "error",

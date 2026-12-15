@@ -1,3 +1,4 @@
+import { nth } from "./dom";
 import { $, el } from "./dom";
 import {
   WordGraph,
@@ -15,12 +16,15 @@ import { cue, CUE } from "../feedback/cues";
 import { DICTIONARY, KNOWN } from "../data/words";
 import { LIVE_DAY, key, loadedOn } from "../state/launch";
 import { gameKey, load, type SavedGame } from "../state/storage";
-import type { Stats } from "../state/stats";
 import { S, path, mulligans, parkedDone, rules, done, replaying, puzzle, finalStats, replay } from "../state/store";
 import { gradeOf } from "./stroke";
 
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
 // so it is built on first win, after the celebration has started, and each puzzle's answer is cached.
+type CountKey = "played" | "streak" | "best" | "birdies" | "perfect";
+const isCount = (k: string | undefined): k is CountKey =>
+  k === "played" || k === "streak" || k === "best" || k === "birdies" || k === "perfect";
+
 export const RANK = new Map(KNOWN.map((w, i): [string, number] => [w, i]));
 export let fullGraph: WordGraph | null = null;
 export const bests = new WeakMap<Puzzle, BestRoute>();
@@ -34,7 +38,7 @@ export function fillBest() {
     $("best-lbl").textContent = `Best path · ${n} stroke${n > 1 ? "s" : ""}${mine === n ? " · you found it" : ""}`;
     ol.replaceChildren(
       ...b.path.map((w, i) => {
-        const li = el("li", i ? { "~": "sub", "+": "add", "-": "del" }[editKind(b.path[i - 1] as string, w)] : "end");
+        const li = el("li", i ? { "~": "sub", "+": "add", "-": "del" }[editKind(nth(b.path, i - 1), w)] : "end");
         [...w].forEach((c, k) =>
           li.append(rules().tracksLock && k === b.locks[i] ? el("span", "lk", c) : document.createTextNode(c)),
         );
@@ -48,7 +52,7 @@ export function fillBest() {
   ol.replaceChildren(el("li", "wait", "•••"));
   setTimeout(() => {
     fullGraph ??= new WordGraph(DICTIONARY);
-    const b = bestPath(fullGraph, p.start, p.goal, RANK, p.bunker ? p.lock : -1);
+    const b = bestPath(fullGraph, p.start, p.goal, { rank: RANK, lock: p.bunker ? p.lock : -1 });
     if (b) {
       bests.set(p, b);
       show(b);
@@ -69,7 +73,7 @@ export function fillResult() {
       el(
         "i",
         i < moves
-          ? { "~": "s", "+": "p", "-": "m" }[editKind(path()[i] as string, path()[i + 1] as string)] +
+          ? { "~": "s", "+": "p", "-": "m" }[editKind(nth(path(), i), nth(path(), i + 1))] +
               (i >= puzzle().par ? " over" : "")
           : "left",
       ),
@@ -103,8 +107,8 @@ export function fillResult() {
   const s = finalStats(),
     b = $("badge");
   document.querySelectorAll<HTMLElement>("#stats [data-s]").forEach((n) => {
-    const f = n.dataset.s as keyof Stats;
-    n.textContent = String(s ? (s.was?.[f] ?? s[f]) : 0);
+    const f = n.dataset.s;
+    if (isCount(f)) n.textContent = String(s ? (s.was?.[f] ?? s[f]) : 0);
   }); // show the old totals first, never a 0 that then jumps
   b.hidden = practice || !(s && s.streak >= 2);
   if (!b.hidden && s) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
@@ -136,8 +140,8 @@ export function playStats() {
   void vd.offsetWidth;
   if (!calm.matches) setTimeout(() => vd.classList.add("sheen"), 480); // foil glint after the stamp lands
   document.querySelectorAll<HTMLElement>("#stats [data-s]").forEach((n, i) => {
-    const f = n.dataset.s as keyof Stats;
-    countUp(n, s[f] as number, { ms: 500, delay: 300 + i * 60, from: (s.was?.[f] ?? s[f]) as number });
+    const f = n.dataset.s;
+    if (isCount(f)) countUp(n, s[f], { ms: 500, delay: 300 + i * 60, from: s.was?.[f] ?? s[f] });
   }); // old total -> new total
   cue(CUE.RESULT_STAMP, { delay: 0.16 }); // the verdict lands
   cue(CUE.RESULT_GLINT, { tier: gradeOf(path().length - 1), delay: 0.48 }); // the foil glint

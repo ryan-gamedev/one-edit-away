@@ -12,14 +12,14 @@ export function dateKey(d: Date = new Date()): DayKey {
 /** `s` as a DayKey if it is a real calendar day, else null. */
 export function parseDayKey(s: string | null | undefined): DayKey | null {
   if (!s || !DAY_RE.test(s)) return null;
-  const [y, m, d] = s.split("-").map(Number) as [number, number, number];
+  const [y = 0, m = 0, d = 0] = s.split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1, d));
   return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? (s as DayKey) : null;
 }
 
 export function puzzleNumber(key: DayKey): number {
   const t = (k: string) => {
-    const [y, m, d] = k.split("-").map(Number) as [number, number, number];
+    const [y = 0, m = 0, d = 0] = k.split("-").map(Number);
     return Date.UTC(y, m - 1, d);
   };
   return Math.round((t(key) - t(EPOCH)) / 864e5) + 1;

@@ -169,15 +169,15 @@ test("bestPath: a true-minimum route, as made of known words as possible", () =>
     ["guns", "horn"],
     ["thin", "seek"],
   ]) {
-    const b = must(bestPath(graph, s, g, rank)),
+    const b = must(bestPath(graph, s, g, { rank })),
       min = shortest(s, g).length;
     assert.equal(b.path.length, min); // never longer than the true minimum
     assert.ok(b.path[0] === s && b.path.at(-1) === g);
     for (let i = 1; i < b.path.length; i++) assert.ok(isOneEdit(b.path[i - 1], b.path[i]) && graph.has(b.path[i]));
     assert.ok(b.path.filter((w) => !rank.has(w)).length <= shortest(s, g).filter((w) => !rank.has(w)).length); // no worse than BFS's arbitrary pick
-    assert.deepEqual(bestPath(graph, s, g, rank), b); // deterministic
+    assert.deepEqual(bestPath(graph, s, g, { rank }), b); // deterministic
   }
-  const b = must(bestPath(graph, "meet", "crest", rank, 3)); // Bunker: matches the locked search and keeps the tile alive
+  const b = must(bestPath(graph, "meet", "crest", { rank, lock: 3 })); // Bunker: matches the locked search and keeps the tile alive
   assert.equal(b.path.length - 1, must(lockedSearch(graph, "meet", 3, { goal: "crest" })).d);
   for (let i = 1; i < b.path.length; i++)
     assert.ok(lockStep(b.path[i - 1], b.locks[i - 1], b.path[i]).includes(b.locks[i]));
@@ -237,7 +237,15 @@ test("prebuilt tables: no start/goal word repeats within 30 days, across both mo
 });
 
 test("scheduler: blocked words are never picked, and variety scoring prefers a fresh shape", () => {
-  const hist = [profileOf(10, "classic", "slot", "lung", 6, ["slot", "slut", "slug", "lug", "lung"])];
+  const hist = [
+    profileOf({ day: 10, mode: "classic", start: "slot", goal: "lung", par: 6 }, [
+      "slot",
+      "slut",
+      "slug",
+      "lug",
+      "lung",
+    ]),
+  ];
   const ctx = contextFor(hist, 11);
   assert.ok(ctx.blocked.has("slot") && ctx.blocked.has("lung"));
   assert.ok(!contextFor(hist, 10 + REPEAT_GAP + 1).blocked.has("slot")); // free again after the window

@@ -43,7 +43,7 @@ export function mount(): Mounted {
     ...[...p.goal].map((c) => (c === lockCh ? el("span", "lk", c) : document.createTextNode(c))),
   ); // the stuck letter, wherever it can land in the goal
   $("h-par").textContent = String(p.par);
-  const rows = st.path.map((w, i) => rowEl(i ? (st.path[i - 1] as string) : null, w, st.locks[i] ?? []));
+  const rows = st.path.map((w, i) => rowEl(i ? nth(st.path, i - 1) : null, w, st.locks[i] ?? []));
   D.dEls = [];
   D.draft = [];
   D.stop = 0;

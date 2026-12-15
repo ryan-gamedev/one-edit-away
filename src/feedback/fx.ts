@@ -1,3 +1,4 @@
+import { nth } from "../domain";
 // Motion layer: small helpers over the Web Animations API.
 // Rules this file follows (and main.js should too):
 //  - animate only transform + opacity: they run on the compositor and never trigger layout;
@@ -100,7 +101,7 @@ export function confetti(
   for (let i = 0; i < count; i++) {
     const p = document.createElement("i");
     const w = 6 + Math.random() * 6;
-    p.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${w * (Math.random() > 0.5 ? 1 : 0.5)}px;background:${colors[i % colors.length] as string};border-radius:${Math.random() > 0.6 ? "50%" : "2px"};will-change:transform`;
+    p.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${w * (Math.random() > 0.5 ? 1 : 0.5)}px;background:${nth(colors, i % colors.length)};border-radius:${Math.random() > 0.6 ? "50%" : "2px"};will-change:transform`;
     host.append(p);
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4,
       v = (140 + Math.random() * 260) * power;

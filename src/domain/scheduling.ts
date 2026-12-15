@@ -1,4 +1,5 @@
-import type { Kinds, Mode, Profile, ScheduleContext, Word } from "./types";
+import { need, nth } from "./util";
+import type { Kinds, Profile, ScheduleContext, Word } from "./types";
 
 /** A start/goal word may not come back within REPEAT_GAP days (either mode; "seed"/"seeds" count as one word). */
 export const REPEAT_GAP = 30,
@@ -8,9 +9,10 @@ export const stem = (w: Word): string => w.replace(/s$/, "");
 /** Count a route's edits: {s: swaps, a: adds, r: removes}. */
 export function kindsOf(path: Word[] | null | undefined): Kinds {
   const k: Kinds = { s: 0, a: 0, r: 0 };
-  for (let i = 1; i < (path?.length ?? 0); i++) {
-    const a = (path as Word[])[i - 1]!.length,
-      b = (path as Word[])[i]!.length;
+  const p = path ?? [];
+  for (let i = 1; i < p.length; i++) {
+    const a = nth(p, i - 1).length,
+      b = nth(p, i).length;
     k[a === b ? "s" : a < b ? "a" : "r"]++;
   }
   return k;
@@ -18,13 +20,8 @@ export function kindsOf(path: Word[] | null | undefined): Kinds {
 
 /** What the scheduler remembers about a built puzzle (`day` = puzzle number). */
 export const profileOf = (
-  day: number,
-  mode: Mode,
-  start: Word,
-  goal: Word,
-  par: number,
+  { day, mode, start, goal, par, lock = -1 }: Omit<Profile, "kinds" | "lock"> & { lock?: number },
   path: Word[] | null | undefined,
-  lock = -1,
 ): Profile => ({ day, mode, start, goal, par, lock, kinds: kindsOf(path) });
 
 /**
@@ -69,11 +66,11 @@ export function pickVariety<T extends { profile?: Profile }>(
   ctx: ScheduleContext | null,
   rng: () => number,
 ): T {
-  if (!ctx || found.length === 1) return found[0] as T;
-  let best = found[0] as T,
+  if (!ctx || found.length === 1) return nth(found, 0);
+  let best = nth(found, 0),
     top = -Infinity;
   for (const f of found) {
-    const v = varietyScore(f.profile as Profile, ctx.recent) + rng() * 0.9;
+    const v = varietyScore(need(f.profile, "profile"), ctx.recent) + rng() * 0.9;
     if (v > top) {
       top = v;
       best = f;

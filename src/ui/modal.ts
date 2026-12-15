@@ -1,5 +1,6 @@
 import { calm, EASE, anim } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
+import { targetEl } from "./dom";
 import { disarm } from "./tray";
 
 // ---- modals: native <dialog> (focus trap, Esc, inert page) with animated open/close ----
@@ -68,7 +69,7 @@ export function initModal(): void {
       closeModal(d);
     }); // Esc
     d.addEventListener("click", (e) => {
-      if (e.target === d || (e.target as Element).closest("[data-close]")) closeModal(d);
+      if (e.target === d || targetEl(e).closest("[data-close]")) closeModal(d);
     }); // backdrop / ✕ / buttons
   }
 

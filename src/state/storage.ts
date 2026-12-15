@@ -8,7 +8,7 @@ import { finalStats, modeName, ready, replaying } from "./store";
 
 export function load<T>(k: string, fallback: T): T {
   try {
-    return (JSON.parse(localStorage.getItem(k) as string) as T | null) ?? fallback;
+    return (JSON.parse(localStorage.getItem(k) ?? "null") as T | null) ?? fallback;
   } catch {
     return fallback;
   }
@@ -68,7 +68,7 @@ export function restore(mode: Mode, p: Puzzle): Saved | null {
     round: {
       path: g.path,
       locks: tracks ? (g.locks ?? []) : [],
-      tb: Number.isInteger(g.tb) && (g.tb as number) > 0 ? (g.tb as number) : 0,
+      tb: typeof g.tb === "number" && Number.isInteger(g.tb) && g.tb > 0 ? g.tb : 0,
     },
     stats: done ? (g.stats ?? null) : null,
   };

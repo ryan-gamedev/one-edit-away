@@ -1,3 +1,4 @@
+import { nth } from "./util";
 import { puzzleNumber } from "./calendar";
 import type { WordGraph } from "./graph";
 import { hashString, mulberry32 } from "./rng";
@@ -44,7 +45,7 @@ export function dailyPuzzle(key: DayKey, words: WordLists, scheduling: Schedulin
     fresh = (w: Word) => !ctx || !ctx.blocked.has(stem(w));
   // with a ctx, gather a few valid puzzles and keep the freshest
   for (let attempt = 0; attempt < 500 && found.length < (ctx ? VARIETY_PICKS : 1); attempt++) {
-    const start = common[Math.floor(rng() * common.length)] as Word;
+    const start = nth(common, Math.floor(rng() * common.length));
     if (!fresh(start)) continue; // no start/goal repeats within REPEAT_GAP days
     if (known && !goodEnd(known, start)) continue; // the first move needs a real choice
     if (uses && (uses.get(start) ?? 0) >= MAX_USES) continue; // builders pass a use-count so no word dominates the calendar
@@ -62,7 +63,7 @@ export function dailyPuzzle(key: DayKey, words: WordLists, scheduling: Schedulin
       );
     });
     if (!cands.length) continue;
-    const goal = cands[Math.floor(rng() * cands.length)] as Word;
+    const goal = nth(cands, Math.floor(rng() * cands.length));
     const best = full.bfs(start).get(goal)?.d;
     if (!best || best < 4) continue;
     if (known && known.bfs(start).get(goal)?.d !== best) continue; // the shortest route must be walkable with words players recognise
@@ -78,12 +79,8 @@ export function dailyPuzzle(key: DayKey, words: WordLists, scheduling: Schedulin
     };
     if (ctx)
       p.profile = profileOf(
-        p.number,
-        "classic",
-        start,
-        goal,
-        p.par,
-        (known && bestPath(full, start, goal, knownRank(known))?.path) || p.solution,
+        { day: p.number, mode: "classic", start, goal, par: p.par },
+        (known && bestPath(full, start, goal, { rank: knownRank(known) })?.path) || p.solution,
       );
     found.push(p);
   }
@@ -103,7 +100,7 @@ export function dailyBunker(key: DayKey, words: WordLists, scheduling: Schedulin
     found: Puzzle[] = [],
     fresh = (w: Word) => !ctx || !ctx.blocked.has(stem(w));
   for (let attempt = 0; attempt < 400 && found.length < (ctx ? VARIETY_PICKS : 1); attempt++) {
-    const start = common[Math.floor(rng() * common.length)] as Word;
+    const start = nth(common, Math.floor(rng() * common.length));
     if (!fresh(start)) continue;
     const lock = Math.floor(rng() * start.length);
     if (known && (lock === 0 || lock === start.length - 1)) continue; // the stuck tile starts inside the word, so it has room to slide both ways
@@ -128,14 +125,14 @@ export function dailyBunker(key: DayKey, words: WordLists, scheduling: Schedulin
       ); // cheap on the everyday graph
     });
     if (!cands.length) continue;
-    const goal = cands[Math.floor(rng() * cands.length)] as Word;
+    const goal = nth(cands, Math.floor(rng() * cands.length));
     const best = lockedSearch(full, start, lock, { goal })?.d;
     if (!best || best < 3 || best > 5) continue;
     if (known && lockedSearch(known, start, lock, { goal })?.d !== best) continue; // as in Classic: a known-words route of minimum length must exist
     let route: Word[] | null = null;
     if (known) {
       // variety, as in Classic, plus: the tile ends inside the goal too
-      const kb = bestPath(full, start, goal, knownRank(known), lock); // the very route the scorecard will show (same graph, same ranking as the app)
+      const kb = bestPath(full, start, goal, { rank: knownRank(known), lock }); // the very route the scorecard will show (same graph, same ranking as the app)
       if (!kb) continue;
       const edge = kb.locks.at(-1) === 0 || kb.locks.at(-1) === goal.length - 1;
       const repeats = new Set(kb.path).size !== kb.path.length; // a route that revisits a word (meet>met>meet) reads like a glitch
@@ -144,13 +141,13 @@ export function dailyBunker(key: DayKey, words: WordLists, scheduling: Schedulin
         edge ||
         repeats ||
         (/s$/.test(start) && /s$/.test(goal)) ||
-        !kb.path.some((w, i) => i && w.length !== (kb.path[i - 1] as Word).length)
+        !kb.path.some((w, i) => i && w.length !== nth(kb.path, i - 1).length)
       )
         continue;
     }
     if (pick && (full.bfs(start).get(goal)?.d ?? 0) >= best) continue; // confirm over the full dictionary
     const p: Puzzle = { key, number: puzzleNumber(key), start, goal, lock, par: best + PAR_SLACK, bunker: true };
-    if (ctx) p.profile = profileOf(p.number, "bunker", start, goal, p.par, route, lock);
+    if (ctx) p.profile = profileOf({ day: p.number, mode: "bunker", start, goal, par: p.par, lock }, route);
     found.push(p);
   }
   if (!found.length) throw new Error("no bunker puzzle found for " + key);

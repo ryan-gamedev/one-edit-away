@@ -45,7 +45,7 @@ export const haptics = (() => {
     if (navigator.vibrate) return navigator.vibrate(p);
     if (typeof document === "undefined" || !(navigator.maxTouchPoints > 0)) return;
     let t = 0;
-    ([] as number[]).concat(p).forEach((ms, i) => {
+    (typeof p === "number" ? [p] : p).forEach((ms, i) => {
       if (i % 2 === 0) {
         t ? setTimeout(tickIOS, t) : tickIOS();
       }

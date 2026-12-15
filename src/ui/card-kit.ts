@@ -1,3 +1,4 @@
+import { nth } from "./dom";
 // Shareable scorecard image: the route's SHAPE as a golf-shot trace (one arc per edit), drawn on a canvas.
 // Spoiler rule: it shows the tee and pin words and the kind of each edit, exactly what the emoji recap shows, never the words in between.
 // Pure drawing, no DOM except the canvas. Fixed palette so every card looks the same in light or dark mode.
@@ -66,7 +67,7 @@ export function spaced(
   c.textAlign = "left";
   [...text].forEach((ch, i) => {
     c.fillText(ch, cx, y);
-    cx += (ws[i] as number) + sp;
+    cx += nth(ws, i) + sp;
   });
   c.textAlign = prev;
   return total;

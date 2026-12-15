@@ -1,3 +1,4 @@
+import { nth } from "./dom";
 // The route drawing of the scorecard: the tee and pin words as tiles, and one arc per edit between them.
 import { CH, CW, INK, EDIT_STYLE, drawBall, drawFlag, kindOf, rr, type Ctx, type EditStyle, type Pt } from "./card-kit";
 
@@ -29,18 +30,18 @@ export function wordTiles(c: Ctx, word: string, [cx, y]: Pt, look: { cell: numbe
 
 export function drawRoute(c: Ctx, path: string[], lock: number, area: { ground: number; top: number; bottom: number }) {
   const n = path.length,
-    kinds = path.slice(1).map((w, i) => kindOf(path[i] as string, w));
+    kinds = path.slice(1).map((w, i) => kindOf(nth(path, i), w));
   const padX = 120,
     step = (CW - 2 * padX) / (n - 1);
   const X = (i: number) => padX + i * step;
   const base = area.ground;
   const Y = (i: number) => base + Math.sin(i * 1.15 + 0.6) * 20 - (i / (n - 1)) * 36; // rolling ground, rising a touch to the green
   const pts = path.map((_, i): Pt => [X(i), Y(i)]);
-  const P = (i: number) => pts[i] as Pt;
+  const P = (i: number) => nth(pts, i);
   const p0 = P(0),
     pn = P(n - 1),
-    first = path[0] as string,
-    last = path[n - 1] as string;
+    first = nth(path, 0),
+    last = nth(path, n - 1);
 
   // the hill under the route
   c.save();
@@ -77,8 +78,8 @@ export function drawRoute(c: Ctx, path: string[], lock: number, area: { ground: 
   for (let i = 0; i < n - 1; i++) {
     const [x0, y0] = P(i),
       [x1, y1] = P(i + 1),
-      k = EDIT_STYLE[kinds[i] as "~" | "+" | "-"];
-    const top = Math.min(y0, y1) - (lifts[i] as number) * fit,
+      k = EDIT_STYLE[nth(kinds, i)];
+    const top = Math.min(y0, y1) - nth(lifts, i) * fit,
       cx = (x0 + x1) / 2,
       cy = 2 * top - (y0 + y1) / 2; // quad control so the apex is at `top`
     c.save();

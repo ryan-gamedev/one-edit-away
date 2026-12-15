@@ -49,8 +49,11 @@ for (let i = 0; i < days; i++, d.setUTCDate(d.getUTCDate() + 1)) {
     const [cs, cg, cp] = (classic[key] = pinnedC),
       [bs, bg, bp, bl] = (bunker[key] = pinnedB);
     hist.push(
-      profileOf(day, "classic", cs, cg, cp, bestPath(full, cs, cg, rank)?.path),
-      profileOf(day, "bunker", bs, bg, bp, bestPath(full, bs, bg, rank, bl)?.path, bl),
+      profileOf({ day, mode: "classic", start: cs, goal: cg, par: cp }, bestPath(full, cs, cg, { rank })?.path),
+      profileOf(
+        { day, mode: "bunker", start: bs, goal: bg, par: bp, lock: bl },
+        bestPath(full, bs, bg, { rank, lock: bl })?.path,
+      ),
     );
     bump(cs, cg);
     bump(bs, bg);

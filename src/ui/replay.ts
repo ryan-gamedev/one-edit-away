@@ -1,4 +1,3 @@
-import type { Mode } from "../domain";
 import { $ } from "./dom";
 
 import { dispatch } from "../state/game-store";
@@ -27,7 +26,8 @@ export function initReplay(): void {
   $("to-card").addEventListener("click", endReplay);
 
   $("othermode").addEventListener("click", () => {
-    const m = $("othermode").dataset.mode as Mode;
+    const m = $("othermode").dataset.mode;
+    if (m !== "classic" && m !== "bunker") return;
     closeModal($("result"));
     switchMode(m);
   });

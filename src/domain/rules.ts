@@ -1,3 +1,4 @@
+import { need, nth } from "./util";
 import { puzzleNumber } from "./calendar";
 import { checkBunkerMove, checkMove } from "./moves";
 import type { WordGraph } from "./graph";
@@ -75,10 +76,10 @@ export const bunker: Rules = {
   noun: "Bunker",
   shareTitle: "🏖️ Word Golf Bunker",
   other: "classic",
-  startLocks: (p) => [[p.lock as number]],
-  stuckIndex: (p) => p.lock as number,
-  stuckLetter: (p) => p.start[p.lock as number] ?? null,
-  shareDetail: (p) => ` · stuck ${(p.start[p.lock as number] as string).toUpperCase()}`,
+  startLocks: (p) => [[lockOf(p)]],
+  stuckIndex: (p) => lockOf(p),
+  stuckLetter: (p) => p.start[lockOf(p)] ?? null,
+  shareDetail: (p) => ` · stuck ${nth(p.start, lockOf(p)).toUpperCase()}`,
   checkMove: (cur, locks, next, dict) => checkBunkerMove(cur, locks, next, dict),
   statsKey: "oea:stats:bunker",
   tracksLock: true,
@@ -102,7 +103,7 @@ export function puzzleFromRow(day: DayKey, mode: Mode, row: PuzzleRow): Puzzle {
     start: row.start,
     goal: row.goal,
     par: row.par,
-    lock: mode === "bunker" ? (row.lock as number) : -1,
+    lock: mode === "bunker" ? need(row.lock, "bunker lock") : -1,
     bunker: mode === "bunker",
   };
 }
@@ -110,6 +111,9 @@ export function puzzleFromRow(day: DayKey, mode: Mode, row: PuzzleRow): Puzzle {
 /** The row for a puzzle (the inverse of `puzzleFromRow`). */
 export function rowOf(p: Puzzle): PuzzleRow {
   return p.bunker
-    ? { start: p.start, goal: p.goal, par: p.par, lock: p.lock as number }
+    ? { start: p.start, goal: p.goal, par: p.par, lock: lockOf(p) }
     : { start: p.start, goal: p.goal, par: p.par };
 }
+
+/** The stuck tile's index in a Bunker puzzle. */
+const lockOf = (p: { lock?: number }): number => need(p.lock, "bunker lock");

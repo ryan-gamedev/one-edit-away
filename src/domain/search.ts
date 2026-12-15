@@ -1,3 +1,4 @@
+import { need, nth } from "./util";
 import type { WordGraph } from "./graph";
 import { lockStep } from "./moves";
 import type { BestRoute, BfsNode, Word } from "./types";
@@ -39,7 +40,7 @@ export function countRoutes(g: WordGraph, start: Word, goal: Word): number {
     b = g.bfs(goal),
     D = a.get(goal)?.d;
   if (D === undefined) return 0;
-  const dist = (m: Map<Word, BfsNode>, w: Word) => (m.get(w) as BfsNode).d;
+  const dist = (m: Map<Word, BfsNode>, w: Word) => need(m.get(w)).d;
   const on = [...a]
     .filter(([w, x]) => b.get(w) && x.d + dist(b, w) === D)
     .map(([w]) => w)
@@ -89,7 +90,7 @@ export function lockedSearch(
     q = [root],
     dist = new Map<Word, number>([[start, 0]]);
   for (let h = 0; h < q.length; h++) {
-    const s = q[h] as LockedState;
+    const s = nth(q, h);
     if (s.d >= maxD) continue;
     for (const n of graph.neighbors(s.w))
       for (const l of lockStep(s.w, s.l, n)) {
@@ -128,8 +129,7 @@ export function bestPath(
   graph: WordGraph,
   start: Word,
   goal: Word,
-  rank: Map<Word, number>,
-  lock = -1,
+  { rank, lock = -1 }: { rank: Map<Word, number>; lock?: number },
 ): BestRoute | null {
   const bunker = lock >= 0,
     sk = (w: Word, l: number) => w + "|" + l;
@@ -145,7 +145,7 @@ export function bestPath(
     limit = Infinity;
   for (let h = 0; h < q.length; h++) {
     // BFS order: every state of layer d is settled before any of layer d+1 expands
-    const s = q[h] as RouteState;
+    const s = nth(q, h);
     if (s.d >= limit) break;
     for (const n of graph.neighbors(s.w))
       for (const l of bunker ? lockStep(s.w, s.l, n) : [-1]) {

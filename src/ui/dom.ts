@@ -1,4 +1,5 @@
 // Tiny DOM helpers shared by every ui module.
+import { nth } from "../domain";
 import type { DomId, ElementMap } from "./dom-ids";
 
 /** The element with this id. Throws if the page does not have it (index.html is the contract). */
@@ -33,13 +34,6 @@ export function must<T extends Element = HTMLElement>(root: ParentNode, selector
   return e;
 }
 
-/** The item at `i` (negative counts from the end). Throws if there is none; use it where the markup or the game guarantees one. */
-export function nth<T>(items: ArrayLike<T>, i: number): T {
-  const item = items[i < 0 ? items.length + i : i];
-  if (item === undefined) throw new Error(`no item at ${i} of ${items.length}`);
-  return item;
-}
-
 /** The children of an element, as elements. */
 export const kids = (e: Element): HTMLElement[] =>
   [...e.children].filter((c): c is HTMLElement => c instanceof HTMLElement);
@@ -48,4 +42,18 @@ export const lastChild = (e: Element): HTMLElement => nth(kids(e), -1);
 export function parentOf(e: Element): HTMLElement {
   if (!(e.parentElement instanceof HTMLElement)) throw new Error("element has no parent");
   return e.parentElement;
+}
+
+export { nth };
+
+/** The element an event came from (a click on text still reports an element for our markup). */
+export function targetEl(e: Event): Element {
+  return e.target instanceof Element ? e.target : document.body;
+}
+
+/** A deep copy of an element. */
+export function cloneEl(e: HTMLElement): HTMLElement {
+  const c = e.cloneNode(true);
+  if (!(c instanceof HTMLElement)) throw new Error("clone failed");
+  return c;
 }

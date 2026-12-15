@@ -1,5 +1,5 @@
 import { DICT, done, rules } from "../state/store";
-import { $, $opt, tile, lastChild, nth, firstChild } from "./dom";
+import { $, $opt, tile, lastChild, nth, firstChild, cloneEl } from "./dom";
 import { isOneEdit, lockStep, editKind, tryMove } from "../domain";
 import { calm, anim, pop, bump, wobble } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
@@ -11,8 +11,8 @@ import { live } from "../state/game-store";
 // identity and can glide when neighbours are inserted/removed). `stop` walks caret positions:
 // even 2c = caret in the gap before tile c (typing inserts), odd 2i+1 = tile i selected (typing replaces).
 export const D = {
-  draft: [] as string[],
-  dEls: [] as HTMLElement[],
+  draft: new Array<string>(),
+  dEls: new Array<HTMLElement>(),
   stop: 0,
   wasOk: false,
   lastPrompt: "",
@@ -68,7 +68,7 @@ export function ghostOut(t: HTMLElement): void {
   if (calm.matches) return void t.remove();
   const r = t.getBoundingClientRect(),
     b = box().getBoundingClientRect(),
-    g = t.cloneNode(true) as HTMLElement;
+    g = cloneEl(t);
   t.remove();
   g.classList.remove("sel");
   g.classList.add("gone");
@@ -206,7 +206,7 @@ export function renderSlot(errMsg?: string): void {
     lab.className = "lab " + want;
     if (k) pop(lab, { duration: 150 });
   }
-  const text = k ? kindHtml(k) : (DOTS[dotN] as string);
+  const text = k ? kindHtml(k) : nth(DOTS, dotN);
   if (lab.innerHTML !== text) lab.innerHTML = text;
   if (k) lab.setAttribute("aria-label", k[2]);
   else lab.removeAttribute("aria-label");
@@ -224,7 +224,7 @@ export function renderSlot(errMsg?: string): void {
   });
   li.setAttribute("aria-label", `Your next word: ${word() || "empty"}`);
   prompt(
-    errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind as "~" | "+" | "-"]}</b> ${cur} → ${word()}` : ""),
+    errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind ?? "~"]}</b> ${cur} → ${word()}` : ""),
     errMsg ? "err" : st.ok ? "ok" : "",
   );
   const go = document.querySelector<HTMLElement>("#kb .go");

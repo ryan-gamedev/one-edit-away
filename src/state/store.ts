@@ -6,12 +6,12 @@ import { game, isReady, live, state } from "./game-store";
 import type { FinalStats, Rules, Saved } from "../domain";
 import { rulesFor } from "../domain";
 
-export const S = {
+export const S: { counted: boolean; switching: boolean; pendingMode: Mode | null } = {
   /** The scorecard's numbers have rolled up (they do it once per game). */
   counted: false,
   switching: false,
   /** A tap during a mode switch is queued, so the last tap wins. */
-  pendingMode: null as Mode | null,
+  pendingMode: null,
 };
 
 /** A puzzle is on the board and no mode switch is under way. */

@@ -1,3 +1,4 @@
+import { nth } from "./dom";
 import { el, tile } from "./dom";
 import { editKind, type Word } from "../domain";
 
@@ -46,7 +47,7 @@ export function rowEl(prev: Word | null, w: Word, locks: number[] = [], withGhos
   });
   if (kind === "-" && withGhost) {
     // the removed letter sits where it stood, underneath; enter() slides the new word over it, then drops it
-    const g = tile(before[at] as string, "ghost");
+    const g = tile(nth(before, at), "ghost");
     g.style.gridColumn = String(at + 1);
     g.style.gridRow = String(1);
     tiles.prepend(g);

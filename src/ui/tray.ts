@@ -16,7 +16,8 @@ export const disarm = () => {
   clearTimeout(armT);
   if (armed) {
     armed.classList.remove("arm");
-    if (armed.lastElementChild) armed.lastElementChild.textContent = BTN_LABEL[armed.id as TrayButton] ?? "";
+    if (armed.lastElementChild)
+      armed.lastElementChild.textContent = BTN_LABEL[armed.id === "t-undo" ? "t-undo" : "t-restart"];
   }
   armed = null;
 };

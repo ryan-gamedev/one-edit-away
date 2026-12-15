@@ -10,13 +10,13 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 
 - `src/domain/` – pure game logic, no DOM, no storage. Import from `./domain` (the barrel), not the files.
   `types` (Word, DayKey, Mode, Puzzle…), `graph` (WordGraph), `calendar` (dateKey, puzzleNumber), `rng`, `moves` (checkMove, lockStep),
-  `search` (bestPath, lockedSearch), `scheduling` (variety, no-repeat), `generation` (dailyPuzzle, dailyBunker), `scoring` (scoreName, shareText), `rules` (`Rules` per mode: classic, bunker; PuzzleRow), `game` (the `Game` union, `Action`, pure `reduce`, `tryMove`).
+  `search` (bestPath, lockedSearch), `scheduling` (variety, no-repeat), `generation` (dailyPuzzle, dailyBunker), `util` (`nth`, `need`), `scoring` (scoreName, shareText), `rules` (`Rules` per mode: classic, bunker; PuzzleRow), `game` (the `Game` union, `Action`, pure `reduce`, `tryMove`).
 - `src/data/` – `words.js` (+ hand-written `words.d.ts`), `puzzles.ts`, `bunkers.ts`: **generated, never hand-edit**.
 - `src/state/` – `game-store` (the one store: `game()`, `dispatch`, `subscribe`), `store` (read helpers over it + UI flags `S`), `effects` (saving after actions), `launch` (URL → mode/day/flags), `storage` (localStorage), `stats`.
 - `src/puzzles/` – `PuzzleSource` interface and `local-source` (prebuilt tables, then a live search). A backend would be a second source.
 - `src/ui/` – DOM. One file per concern: `draft-row` (the row being typed), `stroke` (a move lands + celebration), `keyboard`, `mount`/`mode-switch` (boot and switching), `render` (game → screen subscriber), `panels`/`banner` (hud, tray, banner), `sound-effects` (game → cues),
   `result`, `share` + `card`, `card-kit`, `card-route` (scorecard image), `load` (puzzle loading + error view), `dom-ids` (generated), `help`, `history`, `archive`, `settings`, `tray` (restart/undo), `modal`, `hud`, `row`, `dom` (`$`, `el`).
-- `src/feedback/` – `cues` (event → sound + haptic table), `sounds`, `haptics`, `fx` (animation helpers).
+- `src/feedback/` – `cues` (event → sound + haptic table), `sounds` + `voices` + `sound-types`, `haptics`, `fx` (animation helpers).
 - `src/main.ts` – wires the modules together; calls each module's `initX()` and the three `start…` subscribers.
 - `scripts/` – `build-words.ts`, `build-daily.ts` (run with tsx; they regenerate `src/data/`).
 - `test/` – `unit/` (Vitest), `golden/` (frozen puzzle output + time-zone checks), `e2e/` (Playwright against the built file), `fixtures/` (saved-data samples).

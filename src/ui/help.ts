@@ -1,4 +1,4 @@
-import { $, el, tile, must, nth } from "./dom";
+import { $, el, tile, must, nth, kids } from "./dom";
 import { lockStep, editKind, type Puzzle, type Mode } from "../domain";
 import type { CueOptions } from "../feedback/sounds";
 import { calm, EASE, anim, pop, bump } from "../feedback/fx";
@@ -27,9 +27,7 @@ export function demoSet(words: string[], lock = -1): void {
   DEMO = words;
   DEMO_LOCKS = [];
   words.forEach((w, i) =>
-    DEMO_LOCKS.push(
-      lock < 0 ? [] : i ? lockStep(words[i - 1] as string, (DEMO_LOCKS[i - 1] as number[])[0] as number, w) : [lock],
-    ),
+    DEMO_LOCKS.push(lock < 0 ? [] : i ? lockStep(nth(words, i - 1), nth(nth(DEMO_LOCKS, i - 1), 0), w) : [lock]),
   );
 }
 export let demoN = 1; // words on the demo board (1 = just the start); DEMO.length = finished
@@ -48,7 +46,7 @@ export function demoCancel() {
 export function demoType() {
   // type the next word one letter at a time into a draft row, then commit it as a stroke
   const n = demoN,
-    w = DEMO[n] as string,
+    w = nth(DEMO, n),
     ol = $("demo-rows");
   const li = document.createElement("li"),
     tiles = el("div", "tiles");
@@ -59,7 +57,7 @@ export function demoType() {
     demoTimers.push(
       setTimeout(
         () => {
-          const t = tile(c, (DEMO_LOCKS[n] as number[]).includes(i) ? "lock" : "");
+          const t = tile(c, nth(DEMO_LOCKS, n).includes(i) ? "lock" : "");
           t.style.gridColumn = String(i + 1);
           tiles.append(t);
           pop(t, { duration: 300 });
@@ -92,7 +90,7 @@ export function demoShow(n: number, instant?: boolean): void {
   const ol = $("demo-rows");
   while (ol.children.length > n) ol.lastElementChild?.remove();
   for (let i = ol.children.length + 1; i <= n; i++) {
-    const li = rowEl(i === 1 ? null : (DEMO[i - 2] as string), DEMO[i - 1] as string, DEMO_LOCKS[i - 1]);
+    const li = rowEl(i === 1 ? null : nth(DEMO, i - 2), nth(DEMO, i - 1), DEMO_LOCKS[i - 1]);
     ol.append(li);
     if (!instant && !calm.matches) pop(li, { duration: 480, easing: EASE.out });
     if (!instant && i === n && i > 1) demoCue(strokeCue(editKind(nth(DEMO, i - 2), nth(DEMO, i - 1)))); // only the last row added: "Skip" must not stack every stroke
@@ -104,7 +102,7 @@ export function demoShow(n: number, instant?: boolean): void {
     if (!instant && !calm.matches) bump(ol.lastElementChild, 1.06, { duration: 700 });
     if (!instant) {
       demoCue(CUE.HOLED_OUT, { delay: 0.09 });
-      [...(DEMO.at(-1) as string)].forEach((_, j, a) =>
+      [...nth(DEMO, -1)].forEach((_, j, a) =>
         demoCue(CUE.WIN_NOTE, { tier: "birdie", i: j, n: a.length, v: 0.4, delay: (280 + j * 70) / 1000 }),
       );
       demoHeard = true;
@@ -143,7 +141,7 @@ const SEQUENCE: Record<Mode, () => Slide[]> = {
   },
   bunker: () => {
     demoSet(BUNKER_DEMO, BUNKER_DEMO_LOCK);
-    return [BASE_SLIDES[0] as Slide, BUNKER_SLIDE, BUNKER_DEMO_SLIDE];
+    return [nth(BASE_SLIDES, 0), BUNKER_SLIDE, BUNKER_DEMO_SLIDE];
   },
 };
 export let SLIDES: Slide[] = [],
@@ -194,7 +192,7 @@ export function buildSlides() {
     [...from].forEach((c) => a.append(tile(c)));
     const at = firstDiff(from, to);
     [...to].forEach((c, i) => b.append(tile(c, i === at && kind !== "del" ? "chg " + kind : "")));
-    if (kind === "del") b.insertBefore(tile(from[at] as string, "ghost"), b.children[at] ?? null); // the removed letter fades where it stood
+    if (kind === "del") b.insertBefore(tile(nth(from, at), "ghost"), b.children[at] ?? null); // the removed letter fades where it stood
     const p = el("p", "");
     p.innerHTML = text;
     sl.append(h, a, el("div", "arrow", "↓"), b, p);
@@ -222,10 +220,10 @@ export function goSlide(d: number, instant?: boolean): void {
   if (onDemo() && (slideN !== was || instant)) demoStart(instant ? 900 : 700); // plays once the slide has slid in   // the demo always starts from the beginning
   if (slideN !== was || instant) {
     // the changed tile pops as its slide arrives
-    ($("slides").children[slideN] as Element)
+    nth(kids($("slides")), slideN)
       .querySelectorAll(".pin")
       .forEach((t, i) => pop(t, { duration: 300, delay: (instant ? 350 : 220) + i * 70 })); // goal slide: pin letters pop in
-    const t = ($("slides").children[slideN] as Element).querySelector(".chg, .ghost");
+    const t = nth(kids($("slides")), slideN).querySelector(".chg, .ghost");
     if (t)
       anim(
         t,
