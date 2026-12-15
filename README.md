@@ -45,14 +45,17 @@ Whenever a known-words-only route of minimum length exists, that is the one show
 
 ## Run
 
-Static site, no build step (ES modules need an HTTP server):
+Vite + TypeScript. The production build is one self-contained `dist/index.html` (font inlined, no external requests).
 
 ```bash
-npm start        # http://localhost:8000
-npm test         # logic tests
+npm install
+npm run dev        # http://localhost:5173 with hot reload
+npm run check      # type check, lint, formatting, logic + golden tests (the one command before a commit)
+npm run test:e2e   # builds, then drives the real page in Chromium
+npm run build      # dist/index.html
 ```
 
-Open `/?date=YYYY-MM-DD` to play any day's puzzle.
+Open `/#classic&date=YYYY-MM-DD` (or `/?date=YYYY-MM-DD`) to play any past day's puzzle.
 
 ## How it works
 

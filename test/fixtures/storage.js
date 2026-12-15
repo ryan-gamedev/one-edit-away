@@ -3,10 +3,27 @@
 export const DAY = "2026-12-16";
 
 /** Classic, mid-game: two strokes played. */
-export const savedClassicMid = { d: DAY, start: "ones", goal: "band", path: ["ones", "one", "bone"], locks: [[-1], [-1], [-1]], done: false, tb: 0, stats: null };
+export const savedClassicMid = {
+  d: DAY,
+  start: "ones",
+  goal: "band",
+  path: ["ones", "one", "bone"],
+  locks: [[-1], [-1], [-1]],
+  done: false,
+  tb: 0,
+  stats: null,
+};
 
 /** Classic, mid-game with one mulligan already used, and no `locks` array (Classic does not need it). */
-export const savedClassicMulligan = { d: DAY, start: "ones", goal: "band", path: ["ones", "one"], done: false, tb: 2, stats: null };
+export const savedClassicMulligan = {
+  d: DAY,
+  start: "ones",
+  goal: "band",
+  path: ["ones", "one"],
+  done: false,
+  tb: 2,
+  stats: null,
+};
 
 /** A save for a different day: must be ignored. */
 export const savedStaleDay = { ...savedClassicMid, d: "2026-12-15" };

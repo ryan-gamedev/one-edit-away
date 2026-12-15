@@ -306,17 +306,16 @@ function demoSet(words, lock = -1) {              // which game the demo slide p
 }
 let demoN = 1;                                   // words on the demo board (1 = just the start); DEMO.length = finished
 const onDemo = () => SLIDES[slideN]?.[5] === "demo";
-let demoTimers = [], demoBusy = false;
+let demoTimers = [];
 let demoHeard = false;                           // the demo makes sound on its first run only; the 10 s replay loop stays quiet
 const STROKE_CUE = { "~": CUE.STROKE_SWAP, "+": CUE.STROKE_ADD, "-": CUE.STROKE_REMOVE };
 const demoCue = (name, o) => { if (!demoHeard) cue(name, { v: .5, ...o }); };
 function demoCancel() {                          // stop a typing animation and drop its draft row
-  demoTimers.forEach(clearTimeout); demoTimers = []; demoBusy = false;
+  demoTimers.forEach(clearTimeout); demoTimers = [];
   $("demo-rows")?.querySelector("li.draft")?.remove();
 }
 function demoType() {                            // type the next word one letter at a time into a draft row, then commit it as a stroke
   const n = demoN, w = DEMO[n], ol = $("demo-rows");
-  demoBusy = true;
   const li = document.createElement("li"), tiles = el("div", "tiles");
   li.className = "draft"; li.append(el("span", "lab wait", "•••"), tiles); ol.append(li);
   [...w].forEach((c, i) => demoTimers.push(setTimeout(() => { const t = tile(c, DEMO_LOCKS[n].includes(i) ? "lock" : ""); t.style.gridColumn = i + 1; tiles.append(t); pop(t, { duration: 300 }); demoCue(CUE.TILE_PLACE, { letter: c }); }, 600 + i * 450)));
@@ -575,7 +574,7 @@ let finalStats = null, counted = false;
 /** The link that goes out with a share: this page (plus #bunker in Bunker mode), no query, so a practice ?date= link never leaks. */
 const shareUrl = () => location.origin + location.pathname.replace(/index\.html$/, "") + (BUNKER ? "#bunker" : "");
 function fillResult() {
-  const moves = path().length - 1, over = moves - puzzle.par;
+  const moves = path().length - 1;
   $("r-lbl").textContent = `${BUNKER ? "Bunker" : "Hole"} #${puzzle.number} · ${$("date").textContent}${state.replay ? " · Replay" : LIVE_DAY ? "" : " · Archive"}`;
   $("r-num").textContent = moves; $("r-par").textContent = `strokes · par ${puzzle.par}`;
   $("r-pips").replaceChildren(...Array.from({ length: Math.max(puzzle.par, moves) }, (_, i) => el("i", i < moves ? ({ "~": "s", "+": "p", "-": "m" }[editKind(path()[i], path()[i + 1])]) + (i >= puzzle.par ? " over" : "") : "left")));   // one pip per stroke in that edit's colour (gold swap, green add, red remove: the share card's pips and emoji match); a ring marks strokes past par; hollow = under par

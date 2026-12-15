@@ -5,19 +5,38 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "python3 -m http.server 8000",
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --no-error-on-unmatched-pattern --write \"src/**/*.ts\" \"scripts/**/*.ts\" \"test/**/*.{js,ts}\" vite.config.ts eslint.config.js vitest*.js",
+    "format:check": "prettier --no-error-on-unmatched-pattern --check \"src/**/*.ts\" \"scripts/**/*.ts\" \"test/**/*.{js,ts}\" vite.config.ts eslint.config.js vitest*.js",
     "test": "node --test test/game.test.mjs test/feedback.test.mjs && vitest run",
-    "bundle": "node scripts/bundle.mjs",
+    "test:e2e": "vite build && vitest run --config vitest.e2e.config.js",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "build:words": "node scripts/build-words.mjs",
-    "build:daily": "node scripts/build-daily.mjs",
-    "test:e2e": "vitest run --config vitest.e2e.config.js"
+    "build:daily": "node scripts/build-daily.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@stdlib/datasets-female-first-names-en": "^0.2.3",
     "@stdlib/datasets-male-first-names-en": "^0.2.3",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
     "playwright": "1.63.0",
+    "prettier": "^3.10.3",
     "profane-words": "^2.1.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2",
     "word-list": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

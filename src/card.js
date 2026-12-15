@@ -4,7 +4,7 @@
 // Imports are none on purpose: scripts/bundle.mjs concatenates the modules, so it only uses names defined elsewhere.
 
 const CW = 1080, CH = 1350;
-const CREAM = "#f4efe0", INK = "#1f2a1f", SAND = "#d9c27a";
+const CREAM = "#f4efe0", INK = "#1f2a1f";
 const EDIT_STYLE = {
   "~": { color: "#f2cf5b", glyph: "~", lift: 1.0 },     // swap: a medium shot
   "+": { color: "#6fdc8c", glyph: "+", lift: 1.7 },     // add: a high lob

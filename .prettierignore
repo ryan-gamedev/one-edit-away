@@ -1,0 +1,12 @@
+dist
+node_modules
+data
+src/data
+package-lock.json
+test/golden/golden.json
+docs
+style.css
+index.html
+README.md
+CLAUDE.md
+.github

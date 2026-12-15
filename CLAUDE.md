@@ -11,10 +11,10 @@ Two modes: **Classic**, and **Bunker** (one tile is stuck and can only be built 
 - `test/` – `*.test.mjs` (node:test logic tests), `golden/` (frozen puzzle output), `e2e/` (Playwright smoke test), `fixtures/` (saved-data samples)
 
 ## Commands
-- `npm start` – static server on :8000
-- `npm test` – logic tests and the golden/time-zone tests (about 1 minute)
-- `npm run test:e2e` – drives the real page in Chromium (about 10 seconds)
-- `npm run bundle` – single-file `dist/index.html`
+- `npm run dev` – Vite dev server
+- `npm run check` – type check, lint, formatting, logic and golden tests (about 1 minute); run before every commit
+- `npm run test:e2e` – builds, then drives the built page in Chromium (about 15 seconds)
+- `npm run build` – single-file `dist/index.html`
 
 ## Rules
 - Puzzle generation must stay deterministic, including the order the seeded RNG is consumed. `test/golden/golden.json` freezes it; regenerate only on purpose (`node test/golden/generate.js --write`) because it changes shipped puzzles.
