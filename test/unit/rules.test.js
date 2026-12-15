@@ -1,0 +1,27 @@
+import { test } from "vitest";
+import assert from "node:assert/strict";
+import { puzzleFromRow, rowOf, ruleSetOf, shareText, puzzleNumber } from "../../src/domain";
+import { localSource } from "../../src/puzzles/local-source";
+import { PUZZLES } from "../../src/data/puzzles";
+import { BUNKERS } from "../../src/data/bunkers";
+
+test("rows round-trip through puzzles and name their rule set", () => {
+  const c = puzzleFromRow("2026-12-12", "classic", { start: "swim", goal: "fits", par: 5 });
+  assert.deepEqual(rowOf(c), { start: "swim", goal: "fits", par: 5 });
+  assert.deepEqual(ruleSetOf(c), { kind: "classic" });
+  assert.equal(c.lock, -1);
+  const b = puzzleFromRow("2026-12-12", "bunker", { start: "race", goal: "plan", par: 5, lock: 1 });
+  assert.deepEqual(rowOf(b), { start: "race", goal: "plan", par: 5, lock: 1 });
+  assert.deepEqual(ruleSetOf(b), { kind: "bunker", lock: 1 });
+  assert.equal(b.number, puzzleNumber("2026-12-12"));
+  assert.match(shareText(b, ["race", "pace", "place", "plane", "plan"]), /stuck A/);
+});
+
+test("the local source serves prebuilt rows instantly and refuses nothing it can compute", async () => {
+  const day = Object.keys(PUZZLES)[3];
+  const [start, goal, par] = PUZZLES[day];
+  assert.deepEqual(localSource.peekRow(day, "classic"), { start, goal, par });
+  const [bs, bg, bp, bl] = BUNKERS[day];
+  assert.deepEqual(await localSource.getPuzzleRow(day, "bunker"), { start: bs, goal: bg, par: bp, lock: bl });
+  assert.equal(localSource.peekRow("2031-01-01", "classic"), null); // beyond the tables: needs a live search
+});

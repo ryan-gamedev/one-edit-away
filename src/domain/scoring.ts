@@ -1,4 +1,5 @@
 import { editKind } from "./moves";
+import { ruleSetOf } from "./rules";
 import type { Puzzle, Word } from "./types";
 
 /** Par is one stroke over the true minimum, so finding the shortest route beats par (a birdie). */
@@ -47,7 +48,8 @@ export function shareText(
   const verdict = scoreName(strokes, p.par) + (d && d < 4 ? ` ${d < 0 ? "−" : "+"}${Math.abs(d)}` : "");
   const head = `${p.bunker ? "🏖️ Word Golf Bunker" : "⛳ Word Golf"} #${p.number}${tag ? ` (${tag})` : ""} · ${verdict}`;
   const stats = `${strokes} strokes · par ${p.par}${streak >= 2 ? ` · 🔥 ${streak}-day streak` : ""}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : ""}`;
-  const stuck = p.bunker ? ` · stuck ${(p.start[p.lock as number] as string).toUpperCase()}` : "";
+  const rules = ruleSetOf(p);
+  const stuck = rules.kind === "bunker" ? ` · stuck ${(p.start[rules.lock] as string).toUpperCase()}` : "";
   return [
     head,
     `${p.start.toUpperCase()} → ${p.goal.toUpperCase()}${stuck}`,

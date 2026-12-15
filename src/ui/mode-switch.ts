@@ -1,11 +1,11 @@
 import { $ } from "./dom";
 import { EASE, anim, pop } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
-import { computePuzzle, puzzleFor } from "../puzzles/local-source";
+import { localSource as source } from "../puzzles/local-source";
 import { LIVE_DAY, key } from "../state/launch";
 import { restore } from "../state/storage";
 import { S, modeName, type GameState, type Loaded } from "../state/store";
-import type { Mode, Puzzle } from "../domain";
+import { puzzleFromRow, type Mode, type Puzzle } from "../domain";
 import { introBunker } from "./intro";
 import { closeModal } from "./modal";
 import { mount, showSkeleton } from "./mount";
@@ -28,10 +28,10 @@ export function loadMode(mode: Mode, then: Then): void {
     const r = restore(mode, q);
     return r ? then(q, r.st, r.st.done ? { finalStats: r.stats } : null) : then(q, fresh(q), null);
   };
-  const p = puzzleFor(key, mode);
-  if (p) return start(p);
+  const row = source.peekRow(key, mode);
+  if (row) return start(puzzleFromRow(key, mode, row));
   showSkeleton();
-  requestAnimationFrame(() => setTimeout(() => start(computePuzzle(key, mode)), 0));
+  void source.getPuzzleRow(key, mode).then((r) => start(puzzleFromRow(key, mode, r)));
 }
 
 // the pill's gold highlight slides (FLIP: jump to the new spot, animate from the old one)

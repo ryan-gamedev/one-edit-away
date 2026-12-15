@@ -15,10 +15,10 @@ A second daily puzzle. One tile of the start word is **stuck in the bunker**: it
 add letters on either side, so it slides along the word and ends up in the goal too. Switch with the Classic | Bunker pills in the header: animated, no page reload, and each mode keeps its in-progress game while you play the other
 (`#bunker` / `#classic` in the URL; the last mode played is remembered). Each mode keeps its own streak and stats.
 
-- `lockStep` / `checkBunkerMove` / `lockedSearch` / `dailyBunker` in `src/game.js`: the tile's index is tracked through every edit;
+- `lockStep` / `checkBunkerMove` / `lockedSearch` / `dailyBunker` in `src/domain/`: the tile's index is tracked through every edit;
   par is the shortest *locked* route + 1, so it can't be beaten. Puzzles prefer starts where the bunker changes the route.
 - The draft is empty like Classic: type the whole next word. On submit the move is checked against every position the tile could be in (an equal letter added beside it leaves two candidates), and the tile stays highlighted in the committed rows.
-- `data/bunkers.js` – pre-computed with Classic by `npm run build:daily` (400 days). Later dates compute at runtime.
+- `src/data/bunkers.ts` – pre-computed with Classic by `npm run build:daily` (400 days). Later dates compute at runtime.
 
 ## Undo and Restart (mulligans)
 
@@ -27,19 +27,19 @@ Both are two-tap: the first tap arms the button (**Confirm**, red, 3 s) and the 
 Both are free: the **score stands**, so streaks, stats and par are untouched. What changes is the record: the scorecard says `✓ Clean card` or `Mulligan Used`, the share text carries the same line, the share image gets a `MULLIGAN USED` line under the score line (clean runs are unchanged), and history marks those holes "mulligan".
 
 - `state.tb` is the mulligan count (restarts + undos); the UI only shows used / not used, but the count is kept for later logging. It is saved with the game (`oea:game:*`, field `tb`) so a reload cannot launder a clean card. Bunker works because the lock list is reset with the path.
-- The draft and flag rows glide to their new spots (`remount` in `src/main.js`) rather than jumping. `restart` / `syncTray` hold the rest.
+- The draft and flag rows glide to their new spots (`remount` in `src/ui/tray.ts`) rather than jumping. `restart` / `syncTray` hold the rest.
 
 ## Share card
 
-The result dialog's **Share** button draws a 1080×1350 PNG scorecard (`src/card.js`, canvas, no dependencies): the verdict (gold-foil
+The result dialog's **Share** button draws a 1080×1350 PNG scorecard (`src/ui/card.ts`, canvas, no dependencies): the verdict (gold-foil
 birdie, silver par, bronze bogey, slate beyond) over the route as a golf-shot trace, one arc per edit (low bump-and-run = remove, medium = swap,
 high lob = add), a ball per word, the flag at the goal, only the tee and pin words as tiles (Bunker mode turns the whole hill to sand), as large as fits so they read in a thumbnail; one pip per stroke in that edit's colour (gold swap, green add, red remove), the streak, and the game's link in a solid pill.
 **It never draws the words in between**: that would leak the solution, so it shows no more than the emoji recap does.
-The share text leads with the verdict, using the same names as the card (`scoreName`: "In the rough" from +4): `⛳ Word Golf #3 · Birdie −1`, `SLOT → LUNG`, the emoji recap in the same colours (🟡 swap, 🟢 add, 🔴 remove), `4 strokes · par 5` (+ `🔥 N-day streak` from 2 days), the clean-card / mulligan line, then the link (`shareUrl()` in `src/main.js`: this page, `#bunker` in Bunker mode, never a `?date=` query). It goes through the share sheet where files are supported, otherwise to the clipboard as an image, otherwise it downloads.
+The share text leads with the verdict, using the same names as the card (`scoreName`: "In the rough" from +4): `⛳ Word Golf #3 · Birdie −1`, `SLOT → LUNG`, the emoji recap in the same colours (🟡 swap, 🟢 add, 🔴 remove), `4 strokes · par 5` (+ `🔥 N-day streak` from 2 days), the clean-card / mulligan line, then the link (`shareUrl()` in `src/ui/result.ts`: this page, `#bunker` in Bunker mode, never a `?date=` query). It goes through the share sheet where files are supported, otherwise to the clipboard as an image, otherwise it downloads.
 
 ## Scorecard: best path
 
-The win card shows a best route (one, even when several tie). `bestPath` in `src/game.js` searches over the full dictionary, so it is always a
+The win card shows a best route (one, even when several tie). `bestPath` in `src/domain/search.ts` searches over the full dictionary, so it is always a
 true-minimum route, and among routes of that length picks the one with the fewest words outside the known (`FRIENDLY`) list, then the most common words.
 Whenever a known-words-only route of minimum length exists, that is the one shown. It is built on first win (graph ~0.3 s) and cached per puzzle.
 
@@ -59,13 +59,13 @@ Open `/#classic&date=YYYY-MM-DD` (or `/?date=YYYY-MM-DD`) to play any past day's
 
 ## How it works
 
-- `src/game.js` – pure logic: one-edit check, word graph + BFS, seeded daily puzzle, move validation, share text.
-- `src/main.js` – UI, streaks in `localStorage`. Updates the DOM surgically (persistent tile elements, no row rebuilds).
-- `src/cues.js` / `src/sounds.js` / `src/haptics.js` – feel layer (see **Sound and haptics** below).
-- `src/fx.js` – motion layer on the Web Animations API (transform/opacity only, FLIP glides, reduced-motion aware).
-- `data/puzzles.js` – pre-computed daily puzzles (`npm run build:daily`, 400 days from #1, built together with the Bunker table). Dates past the table fall back to
+- `src/domain/` – pure logic: one-edit check, word graph + BFS, seeded daily puzzle, move validation, share text.
+- `src/ui/`, `src/state/`, `src/main.ts` – UI and streaks in `localStorage`. Updates the DOM surgically (persistent tile elements, no row rebuilds). See `CLAUDE.md` for the layout.
+- `src/feedback/cues.ts` / `sounds.ts` / `haptics.ts` – feel layer (see **Sound and haptics** below).
+- `src/feedback/fx.ts` – motion layer on the Web Animations API (transform/opacity only, FLIP glides, reduced-motion aware).
+- `src/data/puzzles.ts` – pre-computed daily puzzles (`npm run build:daily`, 400 days from #1, built together with the Bunker table). Dates past the table fall back to
   computing at runtime after first paint. Re-run before it runs out.
-- `data/words.js` – generated word lists (`npm i && npm run build:words`).
+- `src/data/words.js` – generated word lists (`npm i && npm run build:words`).
   - `DICTIONARY`: ~41k words (3–6 letters) accepted as moves.
   - `FRIENDLY` / `COMMON`: everyday words used to route puzzles and pick start/goal.
 - Puzzles are deterministic from the local date (seeded RNG), so everyone gets the same one.
@@ -91,21 +91,21 @@ through; extend `JUNK` in `scripts/build-words.mjs` to prune them.
 - A stroke locks the dashed draft tiles into solid ones in place; the draft row slides down; HUD numbers roll and pips pop; wrong words wobble + haptic; winning does a tile wave, confetti and a result card.
 - Round 2: draft tiles/label are *moved* into the committed row (same elements), keyboard slides away into a "Show scorecard" bar,
   touch key-preview bubble, culprit-tile jolt on bad words, par/bogey/worse win tiers, count-up stats + streak badge,
-  skeleton while an un-prebuilt puzzle computes. Help and scorecard are native `<dialog>` modals (`openModal`/`closeModal` in `main.js`).
+  skeleton while an un-prebuilt puzzle computes. Help and scorecard are native `<dialog>` modals (`openModal`/`closeModal` in `src/ui/modal.ts`).
 
 ## Sound and haptics
 
 The game never plays a sound or vibrates directly. It fires a **cue** by event name, and a table decides what that feels like:
 
 ```js
-import { cue, CUE } from "./cues.js";
+import { cue, CUE } from "./feedback/cues";
 cue(CUE.TILE_PLACE, { letter: "a" });          // options go to the sound: v (volume 0-1), delay (seconds), letter, tier, i, n …
 ```
 
-- `src/cues.js` – `CUE` (every game event) and `CUES`, the one table mapping each event to a `sound` and a `haptic`. Retune the game by editing a row.
-- `src/sounds.js` – `SOUND` (names) and `sounds`: ~30 synthesized voices (Web Audio, no files). `sounds.register(SOUND.CUP, (t, o, kit) => …)` swaps a voice;
+- `src/feedback/cues.ts` – `CUE` (every game event) and `CUES`, the one table mapping each event to a `sound` and a `haptic`. Retune the game by editing a row.
+- `src/feedback/sounds.ts` – `SOUND` (names) and `sounds`: ~30 synthesized voices (Web Audio, no files). `sounds.register(SOUND.CUP, (t, o, kit) => …)` swaps a voice;
   `sounds.registerSample(SOUND.CUP, "audio/cup.mp3")` swaps it for a recording. Everything pitched sits in D major pentatonic. Audio unlocks on the first tap or key,
   stops when the tab is hidden, and is switched by the Sound switch in the Settings dialog (`oea:sound`; Settings also holds the dark-mode switch).
-- `src/haptics.js` – `HAPTIC` (names) and `haptics`: vibrate patterns. `haptics.register(HAPTIC.REJECT, [30, 40, 30])` swaps one. Haptics are not affected by the sound button.
+- `src/feedback/haptics.ts` – `HAPTIC` (names) and `haptics`: vibrate patterns. `haptics.register(HAPTIC.REJECT, [30, 40, 30])` swaps one. Haptics are not affected by the sound button.
 - `test/feedback.test.mjs` checks that every cue points at a sound and haptic that exist and that every sound is used.
 - The full event list, with what each sound is meant to feel like, is `sound-plan/index.html`.

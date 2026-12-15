@@ -2,31 +2,34 @@
 import { COMMON, DICTIONARY, FRIENDLY, KNOWN } from "../data/words";
 import { BUNKERS } from "../data/bunkers";
 import { PUZZLES } from "../data/puzzles";
-import { WordGraph, dailyBunker, dailyPuzzle, puzzleNumber, type DayKey, type Mode, type Puzzle } from "../domain";
+import { WordGraph, dailyBunker, dailyPuzzle, rowOf, type DayKey, type Mode, type PuzzleRow } from "../domain";
+import type { PuzzleSource } from "./source";
 
-/** The prebuilt puzzle for `day` in `mode`, or null when the tables don't cover it. */
-export function puzzleFor(day: DayKey, mode: Mode): Puzzle | null {
-  const hit = mode === "bunker" ? BUNKERS[day] : PUZZLES[day];
-  return hit
-    ? {
-        key: day,
-        number: puzzleNumber(day),
-        start: hit[0],
-        goal: hit[1],
-        par: hit[2],
-        lock: mode === "bunker" ? (hit as [string, string, number, number])[3] : -1,
-        bunker: mode === "bunker",
-      }
-    : null;
+function peekRow(day: DayKey, mode: Mode): PuzzleRow | null {
+  if (mode === "bunker") {
+    const hit = BUNKERS[day];
+    return hit ? { start: hit[0], goal: hit[1], par: hit[2], lock: hit[3] } : null;
+  }
+  const hit = PUZZLES[day];
+  return hit ? { start: hit[0], goal: hit[1], par: hit[2] } : null;
 }
 
 /** A date outside the prebuilt tables: about a second of graph search. */
-export function computePuzzle(day: DayKey, mode: Mode): Puzzle {
+function compute(day: DayKey, mode: Mode): PuzzleRow {
   const words = {
     friendly: new WordGraph(FRIENDLY),
     common: COMMON,
     full: new WordGraph(DICTIONARY),
     known: new WordGraph(KNOWN),
   };
-  return mode === "bunker" ? dailyBunker(day, words) : { ...dailyPuzzle(day, words), lock: -1, bunker: false };
+  return rowOf(mode === "bunker" ? dailyBunker(day, words) : dailyPuzzle(day, words));
 }
+
+export const localSource: PuzzleSource = {
+  peekRow,
+  // Resolve after a paint so a skeleton can show first (the search blocks the main thread).
+  getPuzzleRow: (day, mode) =>
+    peekRow(day, mode)
+      ? Promise.resolve(peekRow(day, mode) as PuzzleRow)
+      : new Promise((resolve) => requestAnimationFrame(() => setTimeout(() => resolve(compute(day, mode)), 0))),
+};
