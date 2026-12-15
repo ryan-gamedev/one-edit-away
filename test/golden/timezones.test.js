@@ -6,7 +6,7 @@ import golden from "./golden.json";
 
 const ZONES = ["UTC", "America/Los_Angeles", "Pacific/Auckland"];
 const probe = `
-  import { dateKey, puzzleNumber, dailyPuzzle, WordGraph } from "./src/game.js";
+  import { dateKey, puzzleNumber, dailyPuzzle, WordGraph } from "./src/domain/index.ts";
   import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "./data/words.js";
   const instant = new Date("2026-12-15T23:30:00Z");
   const p = dailyPuzzle("2027-02-01", new WordGraph(FRIENDLY), COMMON, new WordGraph(DICTIONARY), new WordGraph(KNOWN));
@@ -14,7 +14,10 @@ const probe = `
 `;
 const run = (tz) =>
   JSON.parse(
-    execFileSync("node", ["--input-type=module", "-e", probe], { env: { ...process.env, TZ: tz }, encoding: "utf8" }),
+    execFileSync("node", ["--import", "tsx", "--input-type=module", "-e", probe], {
+      env: { ...process.env, TZ: tz },
+      encoding: "utf8",
+    }),
   );
 
 test.each(ZONES)(

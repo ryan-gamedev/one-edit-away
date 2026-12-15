@@ -1,5 +1,5 @@
 // Frozen snapshot of puzzle generation, so a refactor can prove it changed nothing.
-//   node test/golden/generate.js --write   regenerate golden.json (only on purpose: this changes shipped puzzles)
+//   tsx test/golden/generate.js --write   regenerate golden.json (only on purpose: this changes shipped puzzles)
 // Three parts: runtime generation with no history (what the browser does for dates outside the prebuilt tables),
 // a short stateful replay of build-daily (history, use counts and the "taken" set carried across days), and scorecard routes.
 import { writeFileSync } from "node:fs";
@@ -13,7 +13,7 @@ import {
   knownRank,
   puzzleNumber,
   EPOCH,
-} from "../../src/game.js";
+} from "../../src/domain";
 
 const RUNTIME_DAYS = 24,
   REPLAY_DAYS = 3;

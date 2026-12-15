@@ -2,7 +2,7 @@ import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../data/words.js";
 import { PUZZLES } from "../data/puzzles.js";
 import { BUNKERS } from "../data/bunkers.js";
 import { renderCard, cardBlob } from "./card.js";
-import { WordGraph, bestPath, isOneEdit, dateKey, dailyPuzzle, dailyBunker, puzzleNumber, checkMove, checkBunkerMove, lockStep, editKind, shareText, scoreName } from "./game.js";
+import { WordGraph, bestPath, isOneEdit, dateKey, dailyPuzzle, dailyBunker, puzzleNumber, checkMove, checkBunkerMove, lockStep, editKind, shareText, scoreName } from "./domain";
 import { calm, EASE, anim, pop, bump, wobble, tick, snap, glide, confetti, countUp } from "./fx.js";
 import { cue, CUE } from "./cues.js";
 import { sounds } from "./sounds.js";

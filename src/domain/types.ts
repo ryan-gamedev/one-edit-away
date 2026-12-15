@@ -1,0 +1,61 @@
+// Shared vocabulary of the pure game logic. No behaviour lives here.
+
+/** A lower-case dictionary word (3–6 letters). */
+export type Word = string;
+
+/** A local calendar day, `YYYY-MM-DD`. Only `dateKey` and `parseDayKey` create one. */
+export type DayKey = string & { readonly __brand: "DayKey" };
+
+export type Mode = "classic" | "bunker";
+
+/** Counts of each kind of edit on a route: swaps, adds, removes. */
+export interface Kinds {
+  s: number;
+  a: number;
+  r: number;
+}
+
+/** What the scheduler remembers about a built puzzle (`day` = puzzle number). */
+export interface Profile {
+  day: number;
+  mode: Mode;
+  start: Word;
+  goal: Word;
+  par: number;
+  lock: number;
+  kinds: Kinds;
+}
+
+/** Scheduling context for one day: start/goal stems that may not return yet, and recent profiles (newest first). */
+export interface ScheduleContext {
+  blocked: Set<string>;
+  recent: Profile[];
+}
+
+/** One generated puzzle. Classic puzzles carry `solution`; Bunker puzzles carry `bunker: true` and `lock`. */
+export interface Puzzle {
+  key: DayKey;
+  number: number;
+  start: Word;
+  goal: Word;
+  par: number;
+  lock?: number;
+  bunker?: boolean;
+  solution?: Word[] | null;
+  profile?: Profile;
+}
+
+/** What `bfs` records for each reached word: distance from the start and the word before it. */
+export interface BfsNode {
+  d: number;
+  prev: Word | null;
+}
+
+/** A route plus, in Bunker, where the stuck tile sits in each word of it. */
+export interface BestRoute {
+  path: Word[];
+  locks: number[];
+}
+
+export type MoveResult =
+  { ok: true; word: Word; locks?: number[] } | { ok: false; reason: string; lock?: true; lockAt?: number[] };

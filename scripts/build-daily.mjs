@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../data/words.js";
 import { PUZZLES } from "../data/puzzles.js";
 import { BUNKERS } from "../data/bunkers.js";
-import { WordGraph, dailyPuzzle, dailyBunker, contextFor, profileOf, bestPath, knownRank, puzzleNumber, EPOCH } from "../src/game.js";
+import { WordGraph, dailyPuzzle, dailyBunker, contextFor, profileOf, bestPath, knownRank, puzzleNumber, EPOCH } from "../src/domain";
 
 const days = +process.argv[2] || 400, keep = (process.argv.find(a => a.startsWith("--keep-through=")) || "").slice(15);
 const full = new WordGraph(DICTIONARY), friendly = new WordGraph(FRIENDLY), known = new WordGraph(KNOWN), rank = knownRank(known);
