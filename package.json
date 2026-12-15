@@ -15,8 +15,8 @@
     "test": "vitest run",
     "test:e2e": "vite build && vitest run --config vitest.e2e.config.js",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
-    "build:words": "tsx scripts/build-words.mjs",
-    "build:daily": "tsx scripts/build-daily.mjs"
+    "build:words": "tsx scripts/build-words.ts",
+    "build:daily": "tsx scripts/build-daily.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

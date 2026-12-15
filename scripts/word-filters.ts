@@ -1,12 +1,13 @@
 // Filters that keep puzzle words clean: no proper nouns, profanity, web boilerplate or abbreviations.
-// Used by build-words.mjs. Review the printed "audit" output after changing anything here.
+// Used by build-words.ts. Review the printed "audit" output after changing anything here.
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 
-const words = s => s.split(/\s+/).filter(Boolean);
+const words = (s: string) => s.split(/\s+/).filter(Boolean);
 
 // First names that are ALSO ordinary words — allowed through the name filter.
-export const NAME_OK = new Set(words(`will page free may any see web price had read way car even link case care north law art man job west
+export const NAME_OK = new Set(
+  words(`will page free may any see web price had read way car even link case care north law art man job west
   say cart park red field court major star land early miles else rock far bank town brand base king cash bay port bar cross hope win hill
   happy hall kit boy son ring wood fee min fair saw trip worth grant fan pet royal skip forest chance palm fields wait rose rich faith carry
   bear row bird hunter sky dot angel bell lane lock storm mile gray rice boot shell chip pearl grace bone honor pen joy lay deck temple
@@ -14,10 +15,12 @@ export const NAME_OK = new Set(words(`will page free may any see web price had r
   cookie cord amber camel chase ruby haven rocky mart tan salmon sunny mason olive fancy coral bee bride rip chick bat booth marina berry
   deny ivory worthy ham buck dare merry jade velvet moss lance wit daisy marsh bent brook granny barn bald dame herb fin belle bunny keen
   jewel teddy nil gale cliff heath holly mercy hart kitty ware willow honey doe sol glen gene dale drew duke ash easter lane bond gun
-  ford cook`));
+  ford cook`),
+);
 
 // Proper nouns, places, brands, abbreviations, web boilerplate, interjections/fragments that are not good puzzle words.
-export const EXTRA_JUNK = new Set(words(`
+export const EXTRA_JUNK = new Set(
+  words(`
   jews jew john matt brad jake dean ben ron roy ray dan sam tim tom jim joe bob bill rob ken ian ed al alan ann
   david james paul robert george thomas peter martin mike jack chris steve scott jesus harry dave frank kelly
   austin andrew joseph brian davis daniel henry eric taylor tony kevin jordan edward howard adam sarah clark gary
@@ -51,27 +54,36 @@ export const EXTRA_JUNK = new Set(words(`
   gods godly topic comp prep exec spec specs demo edit mods
   login blog blogs wiki www ebay itunes email emails online click links link homepage sitemap webcam
   tion ness ment ings ers ing edu ect esp gmt pst est cst utc isbn nbsp amp lol omg wtf btw
-`));
+`),
+);
 
-const SOFT = new Set(words(`ass hell damn crap butt bum hole poop pee wee rear sex sexy nude strip bra bras tit tits boob boobs
-  drug drugs gay lust kill killed dead death die dies naked kiss kinky fetish adult rape porn escort`));
+const SOFT = new Set(
+  words(`ass hell damn crap butt bum hole poop pee wee rear sex sexy nude strip bra bras tit tits boob boobs
+  drug drugs gay lust kill killed dead death die dies naked kiss kinky fetish adult rape porn escort`),
+);
 
-let profane = [];
-try { profane = require("profane-words").filter(w => /^[a-z]{3,6}$/.test(w)); } catch {}
+let profane: string[] = [];
+try {
+  profane = (require("profane-words") as string[]).filter((w) => /^[a-z]{3,6}$/.test(w));
+} catch {}
 // Everything profane is kept out of puzzles; only the strongest is removed from the accepted-move dictionary.
 export const PROFANE = new Set(profane);
-for (const w of words(`sex sexy nude porn kinky fetish lust rape naked kiss adult escort drug drugs kill killed dead death die dies`)) PROFANE.add(w);
-export const DICT_BLOCK = new Set([...PROFANE].filter(w => !SOFT.has(w)));
+for (const w of words(
+  `sex sexy nude porn kinky fetish lust rape naked kiss adult escort drug drugs kill killed dead death die dies`,
+))
+  PROFANE.add(w);
+export const DICT_BLOCK = new Set([...PROFANE].filter((w) => !SOFT.has(w)));
 
 let names = new Set();
 try {
-  const m = require("@stdlib/datasets-male-first-names-en"), f = require("@stdlib/datasets-female-first-names-en");
-  names = new Set([...m(), ...f()].map(x => x.toLowerCase()));
+  const m = require("@stdlib/datasets-male-first-names-en"),
+    f = require("@stdlib/datasets-female-first-names-en");
+  names = new Set([...m(), ...f()].map((x) => x.toLowerCase()));
 } catch {}
 export const NAMES = names;
 
 /** True if `w` is fit to be a puzzle start/goal or a hint-route word. */
-export function isPuzzleWord(w) {
+export function isPuzzleWord(w: string): boolean {
   if (EXTRA_JUNK.has(w) || PROFANE.has(w)) return false;
   if (NAMES.has(w) && !NAME_OK.has(w)) return false;
   return true;
@@ -79,7 +91,8 @@ export function isPuzzleWord(w) {
 
 // Interjections, slang fragments, foreign words and names that the subtitle-frequency list lets into KNOWN (the "recognisable words" tier).
 // They are still accepted as moves; they just never appear on a puzzle's best path or decide a puzzle.
-export const KNOWN_JUNK = new Set(words(`
+export const KNOWN_JUNK = new Set(
+  words(`
   huh ain hmm ooh aah yep shh ugh nah heh gee erm yup woo yay jin han wha tae aha raj bam lex hoo doo cha hah yah umm jai mam duh goa guv
   tis tai oof ops cuz pow tsk loo bah ere yin goo tao cee hup moo hae sai gon wai ren qin taj moi tux tak cor mak bey rin tat tor gob hun
   coz sha yeh ich lux hye hap hes suk dah rai moz dae rah oop auf ach zee luv ono nim hos kam tig sos mun hao roo pol hoi yon ish sac bok
@@ -89,4 +102,5 @@ export const KNOWN_JUNK = new Set(words(`
   whoa mama papa nope gosh heck ouch jeez maya hiya argh whew psst mwah phew pfft hath doth heil kang khan ming shan ling baba jedi raja
   tung bach babu sora huck ames prem perp cain bhai turk ting frau bein bien mein hast geez coco luna vega
   sen wen bon bod dow til sic mas los hors lire sade ares bates
-`));
+`),
+);

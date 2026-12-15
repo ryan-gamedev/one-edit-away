@@ -1,9 +1,9 @@
 // The cue table must only point at sounds and haptics that exist, and every sound/haptic name must be reachable.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { CUE, CUES, cue } from "../../src/cues.js";
-import { sounds, SOUND } from "../../src/sounds.js";
-import { haptics, HAPTIC } from "../../src/haptics.js";
+import { CUE, CUES, cue } from "../../src/feedback/cues";
+import { sounds, SOUND } from "../../src/feedback/sounds";
+import { haptics, HAPTIC } from "../../src/feedback/haptics";
 
 test("every cue has a row, and every row points at a real sound / haptic", () => {
   for (const name of Object.values(CUE)) assert.ok(CUES[name], `no cue row for ${name}`);

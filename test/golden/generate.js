@@ -3,7 +3,7 @@
 // Three parts: runtime generation with no history (what the browser does for dates outside the prebuilt tables),
 // a short stateful replay of build-daily (history, use counts and the "taken" set carried across days), and scorecard routes.
 import { writeFileSync } from "node:fs";
-import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../../data/words.js";
+import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../../src/data/words";
 import {
   WordGraph,
   dailyPuzzle,

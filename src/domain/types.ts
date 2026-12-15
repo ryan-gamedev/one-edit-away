@@ -45,6 +45,12 @@ export interface Puzzle {
   profile?: Profile;
 }
 
+/** A prebuilt Classic puzzle: [start, goal, par]. */
+export type ClassicRow = [Word, Word, number];
+
+/** A prebuilt Bunker puzzle: [start, goal, par, index of the stuck tile in start]. */
+export type BunkerRow = [Word, Word, number, number];
+
 /** What `bfs` records for each reached word: distance from the start and the word before it. */
 export interface BfsNode {
   d: number;

@@ -7,7 +7,7 @@ import golden from "./golden.json";
 const ZONES = ["UTC", "America/Los_Angeles", "Pacific/Auckland"];
 const probe = `
   import { dateKey, puzzleNumber, dailyPuzzle, WordGraph } from "./src/domain/index.ts";
-  import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "./data/words.js";
+  import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "./src/data/words.js";
   const instant = new Date("2026-12-15T23:30:00Z");
   const p = dailyPuzzle("2027-02-01", { friendly: new WordGraph(FRIENDLY), common: COMMON, full: new WordGraph(DICTIONARY), known: new WordGraph(KNOWN) });
   console.log(JSON.stringify({ key: dateKey(instant), number: puzzleNumber("2026-12-16"), puzzle: p }));

@@ -45,6 +45,7 @@ export default tseslint.config(
     files: ["src/feedback/**"],
     rules: { "no-restricted-imports": ["error", { patterns: layer("**/ui/*", "**/state/*") }] },
   },
-  // Tool configs are default exports by convention.
+  // Tool configs are default exports by convention; so is an ambient module declaration.
+  { files: ["**/*.d.ts"], rules: { "no-restricted-syntax": "off" } },
   { files: ["vite.config.ts", "eslint.config.js", "vitest*.js"], rules: { "no-restricted-syntax": "off" } },
 );

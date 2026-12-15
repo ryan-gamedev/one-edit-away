@@ -1,6 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../../data/words.js";
+import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../../src/data/words";
 import {
   PAR_SLACK,
   knownDegree,
@@ -147,7 +147,7 @@ test("daily bunker puzzles are deterministic, solvable with the stuck tile, par 
 });
 
 test("prebuilt bunker table: played days are pinned, 400 days", async () => {
-  const { BUNKERS } = await import("../../data/bunkers.js");
+  const { BUNKERS } = await import("../../src/data/bunkers");
   assert.deepEqual(BUNKERS["2026-12-12"], ["boss", "blow", 4, 1]); // already played: never regenerate
   assert.equal(Object.keys(BUNKERS).length, 400);
 });
@@ -174,8 +174,8 @@ test("bestPath: a true-minimum route, as made of known words as possible", () =>
 });
 
 test("prebuilt tables: every start/goal has 2+ known-word neighbours, no word is overused, no hard par-7s", async () => {
-  const { PUZZLES } = await import("../../data/puzzles.js"),
-    { BUNKERS } = await import("../../data/bunkers.js");
+  const { PUZZLES } = await import("../../src/data/puzzles"),
+    { BUNKERS } = await import("../../src/data/bunkers");
   const KEEP = "2026-12-14"; // already-played days keep their original puzzle and are exempt
   for (const [name, table] of [
     ["classic", PUZZLES],
@@ -211,8 +211,8 @@ test("shareText marks archive and replay rounds so they never read as the daily 
 });
 
 test("prebuilt tables: no start/goal word repeats within 30 days, across both modes", async () => {
-  const { PUZZLES } = await import("../../data/puzzles.js"),
-    { BUNKERS } = await import("../../data/bunkers.js");
+  const { PUZZLES } = await import("../../src/data/puzzles"),
+    { BUNKERS } = await import("../../src/data/bunkers");
   assert.ok(REPEAT_GAP >= 30);
   const last = new Map(); // word stem -> puzzle number it was last the start/goal of
   for (const date of Object.keys(PUZZLES).sort()) {
