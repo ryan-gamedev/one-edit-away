@@ -1,0 +1,171 @@
+import { $, el } from "./dom";
+import { WordGraph, bestPath, dateKey, editKind, shareText, scoreName, type BestRoute, type Puzzle } from "../domain";
+import { calm, EASE, anim, pop, countUp } from "../feedback/fx";
+import { cue, CUE } from "../feedback/cues";
+import { DICTIONARY, KNOWN } from "../data/words";
+import { LIVE_DAY, key, loadedOn } from "../state/launch";
+import { gameKey, load, type SavedGame } from "../state/storage";
+import type { Stats } from "../state/stats";
+import { S, path } from "../state/store";
+import { gradeOf } from "./stroke";
+
+// The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
+// so it is built on first win, after the celebration has started, and each puzzle's answer is cached.
+export const RANK = new Map(KNOWN.map((w, i): [string, number] => [w, i]));
+export let fullGraph: WordGraph | null = null;
+export const bests = new WeakMap<Puzzle, BestRoute>();
+export function fillBest() {
+  const p = S.puzzle,
+    ol = $("best-path");
+  const show = (b: BestRoute) => {
+    if (S.puzzle !== p) return; // the player flipped modes meanwhile
+    const n = b.path.length - 1,
+      mine = path().length - 1;
+    $("best-lbl").textContent = `Best path · ${n} stroke${n > 1 ? "s" : ""}${mine === n ? " · you found it" : ""}`;
+    ol.replaceChildren(
+      ...b.path.map((w, i) => {
+        const li = el("li", i ? { "~": "sub", "+": "add", "-": "del" }[editKind(b.path[i - 1] as string, w)] : "end");
+        [...w].forEach((c, k) =>
+          li.append(p.bunker && k === b.locks[i] ? el("span", "lk", c) : document.createTextNode(c)),
+        );
+        return li;
+      }),
+    );
+  };
+  const hit = bests.get(p);
+  if (hit) return show(hit);
+  $("best-lbl").textContent = "Best path";
+  ol.replaceChildren(el("li", "wait", "•••"));
+  setTimeout(() => {
+    fullGraph ??= new WordGraph(DICTIONARY);
+    const b = bestPath(fullGraph, p.start, p.goal, RANK, p.bunker ? p.lock : -1);
+    if (b) {
+      bests.set(p, b);
+      show(b);
+    }
+  }, 60);
+}
+
+/** The link that goes out with a share: this page (plus #bunker in Bunker mode), no query, so a practice ?date= link never leaks. */
+export const shareUrl = () =>
+  location.origin + location.pathname.replace(/index\.html$/, "") + (S.bunker ? "#bunker" : "");
+export function fillResult() {
+  const moves = path().length - 1;
+  $("r-lbl").textContent =
+    `${S.bunker ? "Bunker" : "Hole"} #${S.puzzle.number} · ${$("date").textContent}${S.state.replay ? " · Replay" : LIVE_DAY ? "" : " · Archive"}`;
+  $("r-num").textContent = String(moves);
+  $("r-par").textContent = `strokes · par ${S.puzzle.par}`;
+  $("r-pips").replaceChildren(
+    ...Array.from({ length: Math.max(S.puzzle.par, moves) }, (_, i) =>
+      el(
+        "i",
+        i < moves
+          ? { "~": "s", "+": "p", "-": "m" }[editKind(path()[i] as string, path()[i + 1] as string)] +
+              (i >= S.puzzle.par ? " over" : "")
+          : "left",
+      ),
+    ),
+  ); // one pip per stroke in that edit's colour (gold swap, green add, red remove: the share card's pips and emoji match); a ring marks strokes past par; hollow = under par
+  $("result-title").textContent = scoreName(moves, S.puzzle.par).toUpperCase(); // same names as the share card
+  const tb = S.state.tb,
+    note = $("tk-note");
+  note.className = tb ? "pencil" : "seal";
+  note.innerHTML = tb
+    ? `Mulligan Used <small>· the score stands</small>`
+    : "✓ Clean card <small>· no mulligans</small>";
+  const tag = S.state.replay ? "replay" : LIVE_DAY ? "" : "archive",
+    practice = !!tag;
+  if (S.state.replay) {
+    // the saved score, so a worse replay never reads as a failure of the real one
+    const o = S.state.replay.orig.path.length - 1;
+    note.className = "pencil";
+    note.innerHTML = `Your saved score: ${o} (${scoreName(o, S.puzzle.par).toLowerCase()}) <small>· replays aren't saved</small>`;
+  }
+  $("share-text").textContent = shareText(S.puzzle, path(), {
+    url: shareUrl(),
+    streak: practice ? 0 : (S.finalStats?.streak ?? 0),
+    tb,
+    tag,
+  });
+  for (const id of ["stats", "badge", "countdown"]) $(id).hidden = practice; // archive plays and replays leave no trace: no stats, streak or countdown
+  $("to-today").hidden = LIVE_DAY;
+  $("to-card").hidden = !S.state.replay;
+  const s = S.finalStats,
+    b = $("badge");
+  document.querySelectorAll<HTMLElement>("#stats [data-s]").forEach((n) => {
+    const f = n.dataset.s as keyof Stats;
+    n.textContent = String(s ? (s.was?.[f] ?? s[f]) : 0);
+  }); // show the old totals first, never a 0 that then jumps
+  b.hidden = practice || !(s && s.streak >= 2);
+  if (!b.hidden && s) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
+  fillBest();
+  tickCountdown();
+  const other = S.bunker ? "classic" : "bunker",
+    g = load<SavedGame | null>(gameKey(other), null),
+    nm = other === "bunker" ? "Bunker" : "Classic";
+  const otherDone = S.sessions[other]?.state.done || (LIVE_DAY && g && g.d === key && g.path?.at?.(-1) === g.goal);
+  $("othermode").textContent = otherDone
+    ? `See today's ${nm} result`
+    : other === "bunker"
+      ? "Now try Bunker: one tile is stuck"
+      : "Now try Classic";
+  $("othermode").dataset.mode = other;
+}
+export function playStats() {
+  // numbers roll up the first time the scorecard opens; afterwards they just sit there
+  const s = S.finalStats;
+  if (!s || S.counted) return;
+  S.counted = true;
+  countUp($("r-num"), path().length - 1, 450, 60);
+  [...$("r-pips").children].forEach((p, i) => pop(p, { duration: 220, delay: 100 + i * 45 }));
+  anim(
+    $("result-title"),
+    [
+      { transform: "scale(.5) rotate(-6deg)", opacity: 0 },
+      { transform: "none", opacity: 1 },
+    ],
+    { duration: 340, delay: 160, easing: EASE.spring },
+  );
+  const vd = $("result-title");
+  vd.classList.remove("sheen");
+  void vd.offsetWidth;
+  if (!calm.matches) setTimeout(() => vd.classList.add("sheen"), 480); // foil glint after the stamp lands
+  document.querySelectorAll<HTMLElement>("#stats [data-s]").forEach((n, i) => {
+    const f = n.dataset.s as keyof Stats;
+    countUp(n, s[f] as number, 500, 300 + i * 60, (s.was?.[f] ?? s[f]) as number);
+  }); // old total -> new total
+  cue(CUE.RESULT_STAMP, { delay: 0.16 }); // the verdict lands
+  cue(CUE.RESULT_GLINT, { tier: gradeOf(path().length - 1), delay: 0.48 }); // the foil glint
+  for (let i = 0; i < 5; i++) cue(CUE.RESULT_TICK, { i, delay: 0.06 + i * 0.09 }); // the numbers rolling
+  if (!$("badge").hidden) cue(CUE.RESULT_STREAK, { best: s.streak === s.best, delay: 0.56 });
+  const b = $("badge");
+  if (!b.hidden)
+    anim(
+      b,
+      [
+        { transform: "scale(.4) rotate(-8deg)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 340, delay: 560, easing: EASE.spring },
+    );
+}
+export function tickCountdown() {
+  const n = new Date(),
+    next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+  const s = Math.max(0, Math.floor((next.getTime() - n.getTime()) / 1000)),
+    p = (x: number) => String(x).padStart(2, "0");
+  $("countdown").textContent = `Next puzzle in ${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+}
+export function checkNewDay() {
+  if (LIVE_DAY && dateKey() !== loadedOn) location.reload();
+} // the game is saved, so a reload at midnight loses nothing
+setInterval(() => {
+  if (S.state.done) tickCountdown();
+  checkNewDay();
+}, 1000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) checkNewDay();
+});
+new MutationObserver(() => {
+  if (($("result") as HTMLDialogElement).open) playStats();
+}).observe($("result"), { attributes: true, attributeFilter: ["open"] });
