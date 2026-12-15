@@ -2,6 +2,7 @@ import { $ } from "./ui/dom";
 import { puzzleNumber } from "./domain";
 import { LIVE_DAY, hashDate, hashMode, key, queryDate } from "./state/launch";
 
+import { startEffects } from "./state/effects";
 import { introHelp, introMode } from "./ui/intro";
 import { ensureLoaded } from "./ui/load";
 import { paintMode, placeThumb, switchMode } from "./ui/mode-switch";
@@ -45,6 +46,7 @@ addEventListener("hashchange", () => {
 addEventListener("resize", () => placeThumb(false));
 document.fonts?.ready.then(() => placeThumb(false));
 placeThumb(false);
+startEffects();
 ensureLoaded(() => {
   intro(mount());
   introMode();

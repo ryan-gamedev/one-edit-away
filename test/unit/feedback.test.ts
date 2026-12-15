@@ -6,9 +6,10 @@ import { sounds, SOUND } from "../../src/feedback/sounds";
 import { haptics, HAPTIC } from "../../src/feedback/haptics";
 
 test("every cue has a row, and every row points at a real sound / haptic", () => {
+  const names: string[] = Object.values(CUE);
   for (const name of Object.values(CUE)) assert.ok(CUES[name], `no cue row for ${name}`);
   for (const [name, c] of Object.entries(CUES)) {
-    assert.ok(Object.values(CUE).includes(name), `row ${name} is not in CUE`);
+    assert.ok(names.includes(name), `row ${name} is not in CUE`);
     if (typeof c.sound === "string") assert.ok(sounds.has(c.sound), `${name}: unknown sound ${c.sound}`);
     if (typeof c.haptic === "string") assert.ok(haptics.has(c.haptic), `${name}: unknown haptic ${c.haptic}`);
   }

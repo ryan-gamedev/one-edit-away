@@ -1,8 +1,9 @@
 // Browser smoke test: drives the real page the way a player does. E2E_ROOT selects the page (default: the built page in dist/).
 import { test, expect, beforeAll, afterAll, afterEach } from "vitest";
-import { chromium } from "playwright";
-import { serve } from "./serve.js";
-import { route } from "./solve.js";
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { serve, type Served } from "./serve";
+import { route } from "./solve";
+import { must } from "../helpers";
 import {
   DAY,
   savedClassicMid,
@@ -11,10 +12,13 @@ import {
   savedCorrupt,
   statsOld,
   history,
-} from "../fixtures/storage.js";
+} from "../fixtures/storage";
 
 const ROOT = process.env.E2E_ROOT ?? new URL("../../dist/", import.meta.url).pathname;
-let server, browser, context, page;
+let server: Served, browser: Browser, context: BrowserContext, page: PageWithErrors;
+
+/** A page that collects its own console errors. */
+type PageWithErrors = Page & { errors: string[] };
 
 beforeAll(async () => {
   server = await serve(ROOT);
@@ -26,7 +30,7 @@ afterAll(async () => {
 });
 
 /** A fresh browser context on a fixed day (2026-12-16 noon, UTC), with the first-visit tutorials already seen. */
-async function open(path = "", storage = {}) {
+async function open(path = "", storage: Record<string, unknown> = {}) {
   context = await browser.newContext({
     timezoneId: "UTC",
     locale: "en-US",
@@ -34,7 +38,7 @@ async function open(path = "", storage = {}) {
     reducedMotion: "reduce",
   });
   await context.addInitScript(
-    ([store]) => {
+    ([store]: Record<string, unknown>[]) => {
       if (!sessionStorage.getItem("seeded")) {
         sessionStorage.setItem("seeded", "1");
         localStorage.setItem("oea:seen-help", "1");
@@ -45,13 +49,12 @@ async function open(path = "", storage = {}) {
     },
     [storage],
   );
-  page = await context.newPage();
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
+  const errors: string[] = [];
+  page = Object.assign(await context.newPage(), { errors });
+  page.on("pageerror", (e: Error) => errors.push(String(e)));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  page.errors = errors;
   await page.clock.setFixedTime(new Date(`${DAY}T12:00:00Z`));
   await page.goto(server.url + path);
   await page.waitForSelector("#hud:not(.loading)");
@@ -63,11 +66,11 @@ afterEach(async () => {
 
 const strokes = () => page.locator("#h-strokes").textContent();
 const rows = () => page.locator("#chain li:not(.draft):not(.goal)").count();
-async function play(word) {
+async function play(word: string) {
   await page.keyboard.type(word);
   await page.keyboard.press("Enter");
 }
-async function playRoute(words) {
+async function playRoute(words: string[]) {
   for (const [i, w] of words.entries()) {
     await play(w);
     await expect.poll(strokes).toBe(String(i + 1));
@@ -133,23 +136,25 @@ test("a date that is today or later is ignored: the link just opens today", asyn
 
 test("finishing the hole opens the scorecard and the share card renders", async () => {
   await open("#reset");
-  await playRoute(route("ones", "band").slice(1));
-  await expect.poll(() => page.locator("#result").evaluate((d) => d.open)).toBe(true);
+  await playRoute(must(route("ones", "band")).slice(1));
+  await expect.poll(() => page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
   expect(await page.locator("#result-title").textContent()).toMatch(/BIRDIE|PAR|BOGEY|ROUGH|EAGLE/i);
   expect(await page.locator("#share-text").textContent()).toContain("ONES");
   await page.locator("#share").click();
-  await expect.poll(() => page.locator("#cardview").evaluate((d) => d.open), { timeout: 20_000 }).toBe(true);
-  expect(await page.locator("#card-img").evaluate((i) => i.src.startsWith("blob:"))).toBe(true);
+  await expect
+    .poll(() => page.locator("#cardview").evaluate((d) => (d as HTMLDialogElement).open), { timeout: 20_000 })
+    .toBe(true);
+  expect(await page.locator("#card-img").evaluate((i) => (i as HTMLImageElement).src.startsWith("blob:"))).toBe(true);
   expect(page.errors).toEqual([]);
 });
 
 test("a finished game is saved: stats, history and the scorecard survive a reload", async () => {
   await open("");
-  await playRoute(route("ones", "band").slice(1));
-  await expect.poll(() => page.locator("#result").evaluate((d) => d.open)).toBe(true);
-  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem("oea:stats")));
+  await playRoute(must(route("ones", "band")).slice(1));
+  await expect.poll(() => page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem("oea:stats") ?? "null"));
   expect(stats).toMatchObject({ played: 1, streak: 1, lastDay: DAY });
-  const log = await page.evaluate(() => JSON.parse(localStorage.getItem("oea:history")));
+  const log = await page.evaluate(() => JSON.parse(localStorage.getItem("oea:history") ?? "null"));
   expect(log).toHaveLength(1);
   expect(log[0]).toMatchObject({ d: DAY, m: "c", n: 5, p: 5 });
   await page.reload();
@@ -189,7 +194,7 @@ test("#reset never restores a save and clears what was stored", async () => {
 test("history dialog reads old stats (no birdies/perfect keys) and the log", async () => {
   await open("", { "oea:stats": statsOld, "oea:history": history });
   await page.locator("#hist-btn").click();
-  await expect.poll(() => page.locator("#history").evaluate((d) => d.open)).toBe(true);
+  await expect.poll(() => page.locator("#history").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
   const text = await page.locator("#hist-body").textContent();
   expect(text).toContain("Classic");
   expect(text).toContain("#4 · 2026-12-15");

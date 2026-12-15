@@ -1,4 +1,5 @@
 import { test } from "vitest";
+import { dk, must } from "../helpers";
 import assert from "node:assert/strict";
 import { DICTIONARY, FRIENDLY, COMMON, KNOWN } from "../../src/data/words";
 import {
@@ -10,6 +11,8 @@ import {
   MAX_HARD_ROUTES,
   bestPath,
   scoreName,
+  type MoveResult,
+  type Profile,
   lockStep,
   lockedSearch,
   dailyBunker,
@@ -27,6 +30,10 @@ import {
 } from "../../src/domain";
 
 const graph = new WordGraph(DICTIONARY);
+const shortest = (a: string, b: string) => must(graph.shortestPath(a, b));
+/** A move that was accepted / refused (fails the test otherwise), so its fields can be read. */
+const accepted = (r: MoveResult) => (r.ok ? r : assert.fail("expected the move to be accepted"));
+const refused = (r: MoveResult) => (r.ok ? assert.fail("expected the move to be refused") : r);
 const friendly = new WordGraph(FRIENDLY),
   known = new WordGraph(KNOWN);
 const plain = { friendly, common: COMMON, full: graph };
@@ -51,33 +58,34 @@ test("neighbors agree with brute force", () => {
 });
 
 test("shortest path is valid", () => {
-  const p = graph.shortestPath("cold", "warm");
+  const p = shortest("cold", "warm");
   assert.equal(p[0], "cold");
   assert.equal(p.at(-1), "warm");
   for (let i = 1; i < p.length; i++) assert.ok(isOneEdit(p[i - 1], p[i]) && graph.has(p[i]));
 });
 
 test("daily puzzle is deterministic, solvable, par 5-7", () => {
-  for (const key of ["2026-12-12", "2026-12-13", "2027-02-28", "2028-02-29"]) {
+  for (const key of ["2026-12-12", "2026-12-13", "2027-02-28", "2028-02-29"].map(dk)) {
     const a = dailyPuzzle(key, plain),
       b = dailyPuzzle(key, plain);
     assert.deepEqual(a, b);
     assert.ok(a.par >= 4 + PAR_SLACK && a.par <= 6 + PAR_SLACK, `${key} par ${a.par}`);
-    assert.ok(a.solution.length - 1 >= a.par - PAR_SLACK); // nothing beats par - slack
-    assert.ok(a.solution.every((w) => friendly.has(w)));
-    for (let i = 1; i < a.solution.length; i++) assert.ok(isOneEdit(a.solution[i - 1], a.solution[i]));
+    const solution = must(a.solution);
+    assert.ok(solution.length - 1 >= a.par - PAR_SLACK); // nothing beats par - slack
+    assert.ok(solution.every((w) => friendly.has(w)));
+    for (let i = 1; i < solution.length; i++) assert.ok(isOneEdit(solution[i - 1], solution[i]));
   }
 });
 
 test("puzzle numbers", () => {
-  assert.equal(puzzleNumber("2026-12-12"), 1);
-  assert.equal(puzzleNumber("2027-01-01"), 21);
+  assert.equal(puzzleNumber(dk("2026-12-12")), 1);
+  assert.equal(puzzleNumber(dk("2027-01-01")), 21);
 });
 
 test("checkMove", () => {
   assert.ok(checkMove("cat", "bat", graph).ok);
   assert.ok(checkMove("cat", "cot", graph).ok, "going back to an earlier word is fine");
-  assert.equal(checkMove("cat", "at", graph).reason, "Needs at least 3 letters");
+  assert.equal(refused(checkMove("cat", "at", graph)).reason, "Needs at least 3 letters");
   assert.ok(!checkMove("cat", "dog", graph).ok);
   assert.ok(!checkMove("cat", "cqt", graph).ok);
 });
@@ -103,23 +111,24 @@ test("lockStep: the stuck tile survives swaps, adds and removes elsewhere", () =
 test("checkBunkerMove validates that some edit leaves the stuck tile alone", () => {
   const ok = checkBunkerMove("cart", [2], "card", graph); // swap the last letter: fine
   assert.ok(ok.ok);
-  assert.deepEqual(ok.locks, [2]);
+  assert.deepEqual(accepted(ok).locks, [2]);
   const bad = checkBunkerMove("cart", [2], "cast", graph); // swaps the stuck r for an s: a real word, but illegal here
   assert.equal(bad.ok, false);
-  assert.equal(bad.lock, true);
-  assert.match(bad.reason, /bunker letter/);
+  assert.equal(refused(bad).lock, true);
+  assert.match(refused(bad).reason, /bunker letter/);
   assert.ok(!checkBunkerMove("cart", [2], "cat", graph).ok); // removes the stuck r
-  assert.deepEqual(checkBunkerMove("ore", [1], "gore", graph).locks, [2]); // add before it: the tile slides right
-  assert.equal(checkBunkerMove("cart", [2], "xyzzy", graph).lock, undefined); // non-words fail for the usual reason first
+  assert.deepEqual(accepted(checkBunkerMove("ore", [1], "gore", graph)).locks, [2]); // add before it: the tile slides right
+  assert.equal(refused(checkBunkerMove("cart", [2], "xyzzy", graph)).lock, undefined); // non-words fail for the usual reason first
   // an equal letter added beside the stuck tile leaves two candidates, and either can carry on
   const amb = checkBunkerMove("be", [1], "bee", graph);
-  assert.deepEqual(amb.locks.sort(), [1, 2]);
-  assert.ok(checkBunkerMove("bee", amb.locks, "beet", graph).ok);
-  assert.ok(checkBunkerMove("bee", amb.locks, "bet", graph).ok); // removing/swapping the other e is fine
+  const places = must(accepted(amb).locks);
+  assert.deepEqual([...places].sort(), [1, 2]);
+  assert.ok(checkBunkerMove("bee", places, "beet", graph).ok);
+  assert.ok(checkBunkerMove("bee", places, "bet", graph).ok); // removing/swapping the other e is fine
 });
 
 test("lockedSearch honours the lock and is never shorter than the free search", () => {
-  const free = graph.shortestPath("farms", "lord").length - 1;
+  const free = shortest("farms", "lord").length - 1;
   for (const lock of [0, 1, 2, 3, 4]) {
     const r = lockedSearch(graph, "farms", lock, { goal: "lord" });
     if (r) assert.ok(r.d >= free);
@@ -127,15 +136,16 @@ test("lockedSearch honours the lock and is never shorter than the free search", 
 });
 
 test("daily bunker puzzles are deterministic, solvable with the stuck tile, par 4-6", () => {
-  for (const key of ["2026-12-12", "2026-12-13", "2027-02-01"]) {
+  for (const key of ["2026-12-12", "2026-12-13", "2027-02-01"].map(dk)) {
     const a = dailyBunker(key, plain),
       b = dailyBunker(key, plain);
     assert.deepEqual(a, b);
     assert.ok(a.par >= 3 + PAR_SLACK && a.par <= 5 + PAR_SLACK, `${key} par ${a.par}`);
-    const r = lockedSearch(graph, a.start, a.lock, { goal: a.goal });
+    const lock = must(a.lock);
+    const r = must(lockedSearch(graph, a.start, lock, { goal: a.goal }));
     assert.equal(r.d, a.par - PAR_SLACK);
     // replay the route, tracking the tile: every step must be legal and the stuck letter must never change
-    let L = a.lock;
+    let L = lock;
     const ch = a.start[L];
     for (let i = 1; i < r.path.length; i++) {
       const next = lockStep(r.path[i - 1], L, r.path[i]);
@@ -148,7 +158,7 @@ test("daily bunker puzzles are deterministic, solvable with the stuck tile, par 
 
 test("prebuilt bunker table: played days are pinned, 400 days", async () => {
   const { BUNKERS } = await import("../../src/data/bunkers");
-  assert.deepEqual(BUNKERS["2026-12-12"], ["boss", "blow", 4, 1]); // already played: never regenerate
+  assert.deepEqual(BUNKERS[dk("2026-12-12")], ["boss", "blow", 4, 1]); // already played: never regenerate
   assert.equal(Object.keys(BUNKERS).length, 400);
 });
 
@@ -159,16 +169,16 @@ test("bestPath: a true-minimum route, as made of known words as possible", () =>
     ["guns", "horn"],
     ["thin", "seek"],
   ]) {
-    const b = bestPath(graph, s, g, rank),
-      min = graph.shortestPath(s, g).length;
+    const b = must(bestPath(graph, s, g, rank)),
+      min = shortest(s, g).length;
     assert.equal(b.path.length, min); // never longer than the true minimum
     assert.ok(b.path[0] === s && b.path.at(-1) === g);
     for (let i = 1; i < b.path.length; i++) assert.ok(isOneEdit(b.path[i - 1], b.path[i]) && graph.has(b.path[i]));
-    assert.ok(b.path.filter((w) => !rank.has(w)).length <= graph.shortestPath(s, g).filter((w) => !rank.has(w)).length); // no worse than BFS's arbitrary pick
+    assert.ok(b.path.filter((w) => !rank.has(w)).length <= shortest(s, g).filter((w) => !rank.has(w)).length); // no worse than BFS's arbitrary pick
     assert.deepEqual(bestPath(graph, s, g, rank), b); // deterministic
   }
-  const b = bestPath(graph, "meet", "crest", rank, 3); // Bunker: matches the locked search and keeps the tile alive
-  assert.equal(b.path.length - 1, lockedSearch(graph, "meet", 3, { goal: "crest" }).d);
+  const b = must(bestPath(graph, "meet", "crest", rank, 3)); // Bunker: matches the locked search and keeps the tile alive
+  assert.equal(b.path.length - 1, must(lockedSearch(graph, "meet", 3, { goal: "crest" })).d);
   for (let i = 1; i < b.path.length; i++)
     assert.ok(lockStep(b.path[i - 1], b.locks[i - 1], b.path[i]).includes(b.locks[i]));
 });
@@ -216,7 +226,7 @@ test("prebuilt tables: no start/goal word repeats within 30 days, across both mo
   assert.ok(REPEAT_GAP >= 30);
   const last = new Map(); // word stem -> puzzle number it was last the start/goal of
   for (const date of Object.keys(PUZZLES).sort()) {
-    const day = puzzleNumber(date);
+    const day = puzzleNumber(dk(date));
     for (const w of [PUZZLES[date][0], PUZZLES[date][1], BUNKERS[date][0], BUNKERS[date][1]].map(stem)) {
       if (last.has(w) && last.get(w) !== day)
         assert.ok(day - last.get(w) > 30, `${w} repeats after ${day - last.get(w)} days (${date})`);
@@ -231,13 +241,29 @@ test("scheduler: blocked words are never picked, and variety scoring prefers a f
   const ctx = contextFor(hist, 11);
   assert.ok(ctx.blocked.has("slot") && ctx.blocked.has("lung"));
   assert.ok(!contextFor(hist, 10 + REPEAT_GAP + 1).blocked.has("slot")); // free again after the window
-  for (const key of ["2027-03-01", "2027-03-02"]) {
+  for (const key of ["2027-03-01", "2027-03-02"].map(dk)) {
     const p = dailyPuzzle(key, withKnown, { ctx }),
       q = dailyPuzzle(key, withKnown, { ctx });
     assert.deepEqual(p, q); // still deterministic
     for (const w of [p.start, p.goal]) assert.ok(!ctx.blocked.has(stem(w)), `${key}: ${w} is blocked`);
   }
-  const same = { mode: "classic", start: "slap", goal: "bird", par: 6, lock: -1, kinds: { s: 4, a: 0, r: 0 } };
-  const fresh = { mode: "classic", start: "moon", goal: "cheese", par: 5, lock: -1, kinds: { s: 1, a: 2, r: 1 } };
+  const same: Profile = {
+    day: 1,
+    mode: "classic",
+    start: "slap",
+    goal: "bird",
+    par: 6,
+    lock: -1,
+    kinds: { s: 4, a: 0, r: 0 },
+  };
+  const fresh: Profile = {
+    day: 2,
+    mode: "classic",
+    start: "moon",
+    goal: "cheese",
+    par: 5,
+    lock: -1,
+    kinds: { s: 1, a: 2, r: 1 },
+  };
   assert.ok(varietyScore(fresh, hist) > varietyScore(same, hist));
 });

@@ -4,7 +4,7 @@ import { editKind, tryMove } from "../domain";
 import { calm, EASE, anim, bump, confetti } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 import { recordStats } from "../state/stats";
-import { persist } from "../state/storage";
+
 import { current, path } from "../state/store";
 import { D, resetDraft, prompt, rejectDraft, renderSlot, word } from "./draft-row";
 import { STROKE_CUE } from "./help";
@@ -198,7 +198,6 @@ export function submit() {
     goal0 = goal?.getBoundingClientRect().top,
     prev = current();
   dispatch({ type: "step", word: r.word, locks: r.locks });
-  persist();
   const row = rowEl(prev, r.word, r.locks ?? [], true);
   li.before(row);
   morphInto(row, li);
@@ -207,7 +206,6 @@ export function submit() {
   if (r.word === puzzle().goal) {
     cue(CUE.HOLED_OUT, { delay: 0.09 }); // the ball drops in the cup, just after the stroke lands
     if (!replaying()) dispatch({ type: "stats", stats: recordStats() }); // a replay is a throwaway round: it never touches stats, history or the saved game
-    persist();
     li.remove();
     prompt("");
     if (goal) {

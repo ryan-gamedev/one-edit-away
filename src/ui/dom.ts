@@ -1,14 +1,15 @@
 // Tiny DOM helpers shared by every ui module.
+import type { DomId } from "./dom-ids";
 
 /** The element with this id. Throws if the page does not have it (index.html is the contract). */
-export function $<T extends HTMLElement = HTMLElement>(id: string): T {
+export function $<T extends HTMLElement = HTMLElement>(id: DomId): T {
   const e = document.getElementById(id);
   if (!e) throw new Error(`#${id} is missing from index.html`);
   return e as T;
 }
 
 /** The element with this id, or null when it may legitimately not exist (the draft row and the demo board come and go). */
-export const $opt = <T extends HTMLElement = HTMLElement>(id: string): T | null =>
+export const $opt = <T extends HTMLElement = HTMLElement>(id: DomId): T | null =>
   document.getElementById(id) as T | null;
 
 export function el<K extends keyof HTMLElementTagNameMap>(

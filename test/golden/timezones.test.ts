@@ -12,7 +12,7 @@ const probe = `
   const p = dailyPuzzle("2027-02-01", { friendly: new WordGraph(FRIENDLY), common: COMMON, full: new WordGraph(DICTIONARY), known: new WordGraph(KNOWN) });
   console.log(JSON.stringify({ key: dateKey(instant), number: puzzleNumber("2026-12-16"), puzzle: p }));
 `;
-const run = (tz) =>
+const run = (tz: string) =>
   JSON.parse(
     execFileSync("node", ["--import", "tsx", "--input-type=module", "-e", probe], {
       env: { ...process.env, TZ: tz },

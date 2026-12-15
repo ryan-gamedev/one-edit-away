@@ -28,11 +28,11 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 - `npm run build` – single-file `dist/index.html`
 
 ## Rules
-- Puzzle generation must stay deterministic, including the order the seeded RNG is consumed. `test/golden/golden.json` freezes it; regenerate only on purpose (`npx tsx test/golden/generate.js --write`) because it changes shipped puzzles.
+- Puzzle generation must stay deterministic, including the order the seeded RNG is consumed. `test/golden/golden.json` freezes it; regenerate only on purpose (`npx tsx test/golden/generate.ts --write`) because it changes shipped puzzles.
 - No DOM, `localStorage` or `Date.now()` in `src/domain/`.
 - Named exports only. No `any`. Files under 300 lines, lines under 120 columns (Prettier formats; ESLint warns).
 - Shared mutable game state goes in `state/store.ts`. State used by one UI module stays private to it.
-- Saved-game format changes must stay readable by old saves (see `test/fixtures/storage.js`); saves are written with `v: 1`.
+- Saved-game format changes must stay readable by old saves (see `test/fixtures/storage.ts`); saves are written with `v: 1`.
 - Never hand-edit `src/data/`.
 
 ## Gotchas

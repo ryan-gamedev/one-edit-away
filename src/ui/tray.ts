@@ -1,7 +1,7 @@
 import { $ } from "./dom";
 import { EASE, anim } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
-import { persist } from "../state/storage";
+
 import { S, path, done, mulligans, ready } from "../state/store";
 import { modalOpen } from "./modal";
 import { mount } from "./mount";
@@ -13,7 +13,6 @@ export function remount() {
   const d0 = $("draft")?.getBoundingClientRect().top,
     g0 = $("chain").querySelector(".goal")?.getBoundingClientRect().top; // where the rows below the strokes were
   const m = mount();
-  persist();
   // the draft and flag rows glide to their new spots (as they do when a stroke lands), instead of jumping; the strokes above don't move
   if (d0 != null)
     anim(m.draft, [{ transform: `translateY(${d0 - m.draft.getBoundingClientRect().top}px)` }, { transform: "none" }], {
@@ -32,16 +31,17 @@ export function remount() {
 // Both buttons are two-tap: the first tap arms the button ("Confirm", red, 3 s), the second does it. A stroke, a mode flip or arming the other button cancels it.
 export let armT: ReturnType<typeof setTimeout> | undefined,
   armed: HTMLElement | null = null;
-export const BTN_LABEL: Record<string, string> = { "t-restart": "Restart", "t-undo": "Undo" };
+type TrayButton = "t-restart" | "t-undo";
+export const BTN_LABEL: Record<TrayButton, string> = { "t-restart": "Restart", "t-undo": "Undo" };
 export const disarm = () => {
   clearTimeout(armT);
   if (armed) {
     armed.classList.remove("arm");
-    if (armed.lastElementChild) armed.lastElementChild.textContent = BTN_LABEL[armed.id] ?? "";
+    if (armed.lastElementChild) armed.lastElementChild.textContent = BTN_LABEL[armed.id as TrayButton] ?? "";
   }
   armed = null;
 };
-export function confirmed(id: string): boolean {
+export function confirmed(id: TrayButton): boolean {
   // true on the second tap
   const b = $(id);
   if (armed === b) {

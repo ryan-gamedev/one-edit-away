@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { generate } from "./generate.js";
+import { generate } from "./generate";
 import golden from "./golden.json";
 
 test("puzzle generation matches the frozen snapshot", () => {

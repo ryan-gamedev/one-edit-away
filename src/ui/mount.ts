@@ -94,7 +94,7 @@ export interface Mounted {
 }
 
 export function intro({ rows, draft: d }: Mounted): void {
-  for (const id of ["h-tee", "h-pin"])
+  for (const id of ["h-tee", "h-pin"] as const)
     anim(
       $(id),
       [

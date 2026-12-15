@@ -97,7 +97,7 @@ export function fillResult() {
     tb,
     tag,
   });
-  for (const id of ["stats", "badge", "countdown"]) $(id).hidden = practice; // archive plays and replays leave no trace: no stats, streak or countdown
+  for (const id of ["stats", "badge", "countdown"] as const) $(id).hidden = practice; // archive plays and replays leave no trace: no stats, streak or countdown
   $("to-today").hidden = LIVE_DAY;
   $("to-card").hidden = !saved;
   const s = finalStats(),
