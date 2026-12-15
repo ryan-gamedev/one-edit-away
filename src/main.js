@@ -837,8 +837,9 @@ $("share").addEventListener("click", async () => {
   const b = $("share"), was = "Share";
   b.disabled = true; b.textContent = "Drawing…"; cue(CUE.SHARE_TAP);
   try {
-    const file = await cardFile(), text = $("share-text").textContent;
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); b.textContent = was; cue(CUE.SHARE_OK); }
+    const file = await cardFile();
+    // files only: pairing a file with text makes the share sheet's Copy put the image on the clipboard twice (the card already carries the score and URL)
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); b.textContent = was; cue(CUE.SHARE_OK); }
     else if (navigator.clipboard?.write && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); b.textContent = was; cue(CUE.SHARE_OK); showCard(file, true); }
     else showCard(file);
   } catch (e) {
