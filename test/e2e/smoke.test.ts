@@ -88,15 +88,15 @@ async function playRoute(words: string[]) {
 
 test("loads today's Classic puzzle and plays a move, undo and restart", async () => {
   await open("#reset");
-  expect(await page.locator("#h-tee").textContent()).toBe("ones");
-  expect(await page.locator("#h-pin").textContent()).toBe("band");
-  expect(await page.locator("#h-par").textContent()).toBe("5");
+  expect(await page.locator("#h-tee").textContent()).toBe("block");
+  expect(await page.locator("#h-pin").textContent()).toBe("yarn");
+  expect(await page.locator("#h-par").textContent()).toBe("6");
   expect(await page.locator("#hole").textContent()).toBe("5");
 
-  await play("one");
+  await play("lock");
   await expect.poll(strokes).toBe("1");
   expect(await rows()).toBe(2);
-  await play("bone");
+  await play("clock");
   await expect.poll(strokes).toBe("2");
 
   await page.locator("#t-undo").click(); // first tap arms, second does it
@@ -123,9 +123,9 @@ test("switches to Bunker without reloading, and back", async () => {
   await page.locator("#m-bunker").click();
   await expect.poll(() => page.evaluate(() => document.body.classList.contains("bunker"))).toBe(true);
   expect(await page.evaluate(() => location.hash)).toBe("#bunker");
-  expect(await page.locator("#h-tee").textContent()).not.toBe("ones");
+  expect(await page.locator("#h-tee").textContent()).not.toBe("block");
   await page.locator("#m-classic").click();
-  await expect.poll(() => page.locator("#h-tee").textContent()).toBe("ones");
+  await expect.poll(() => page.locator("#h-tee").textContent()).toBe("block");
   expect(page.errors).toEqual([]);
 });
 
@@ -139,16 +139,16 @@ test("an archive link opens that past day as an unsaved round", async () => {
 
 test("a date that is today or later is ignored: the link just opens today", async () => {
   await open("#classic&date=2026-12-20");
-  expect(await page.locator("#h-tee").textContent()).toBe("ones");
+  expect(await page.locator("#h-tee").textContent()).toBe("block");
   expect(await page.locator("#arch-banner").isVisible()).toBe(false);
 });
 
 test("finishing the hole opens the scorecard and the share card renders", async () => {
   await open("#reset");
-  await playRoute(must(route("ones", "band")).slice(1));
+  await playRoute(must(route("block", "yarn")).slice(1));
   await expect.poll(() => page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
   expect(await page.locator("#result-title").textContent()).toMatch(/BIRDIE|PAR|BOGEY|ROUGH|EAGLE/i);
-  expect(await page.locator("#share-text").textContent()).toContain("ONES");
+  expect(await page.locator("#share-text").textContent()).toContain("BLOCK");
   await page.locator("#share").click();
   await expect
     .poll(() => page.locator("#cardview").evaluate((d) => (d as HTMLDialogElement).open), { timeout: 20_000 })
@@ -159,13 +159,13 @@ test("finishing the hole opens the scorecard and the share card renders", async 
 
 test("a finished game is saved: stats, history and the scorecard survive a reload", async () => {
   await open("");
-  await playRoute(must(route("ones", "band")).slice(1));
+  await playRoute(must(route("block", "yarn")).slice(1));
   await expect.poll(() => page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
   const stats = await page.evaluate(() => JSON.parse(localStorage.getItem("oea:stats") ?? "null"));
   expect(stats).toMatchObject({ played: 1, streak: 1, lastDay: DAY });
   const log = await page.evaluate(() => JSON.parse(localStorage.getItem("oea:history") ?? "null"));
   expect(log).toHaveLength(1);
-  expect(log[0]).toMatchObject({ d: DAY, m: "c", n: 5, p: 5 });
+  expect(log[0]).toMatchObject({ d: DAY, m: "c", n: 5, p: 6 });
   await page.reload();
   await page.waitForSelector("#hud:not(.loading)");
   expect(await page.locator("#resbar").isVisible()).toBe(true); // "Show scorecard" bar instead of the keyboard

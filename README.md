@@ -77,7 +77,7 @@ Puzzle quality rules (`dailyPuzzle` / `dailyBunker`, enforced by the prebuilt-ta
 - **No repeats for 30 days**: a start/goal word (a plural counts as the same word, `stem`) is never reused within `REPEAT_GAP` (30) days of its last use, across *both* modes. The builder keeps one history for Classic + Bunker (`contextFor`) and blocks those words; `test/unit/game.test.ts` checks the shipped tables. Beyond that, a word is the start or goal at most `MAX_USES` (3) times per mode.
 - **Variety**: each day gathers up to `VARIETY_PICKS` (4) valid candidates and keeps the freshest by `varietyScore`: a different par from recent days, different word lengths, fresh first/last letters (vs the last ~4 days, both modes), a route mixing swaps/adds/removes whose dominant kind differs from yesterday, a word that grows or shrinks, and (Bunker) a different stuck-tile position. The seeded rng breaks near-ties, so it stays deterministic.
 - Obscure words (`sen`, `wen`, `lire`…) live in `KNOWN_JUNK`: still accepted as moves, never on a best path.
-- Already-played days are frozen: rebuild with `npm run build:daily -- --keep-through=YYYY-MM-DD` (currently 2026-12-14). Builds both tables in one pass.
+- Already-played days are frozen: rebuild with `npm run build:daily -- --keep-through=YYYY-MM-DD` (currently 2026-12-16). Builds both tables in one pass.
 
 Puzzle #1 is 2026-12-12. Known rough edge: the frequency list still lets a few names/abbreviations
 through; extend `JUNK` in `scripts/build-words.ts` to prune them.

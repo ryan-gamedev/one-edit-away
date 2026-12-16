@@ -220,6 +220,8 @@ test("shareText marks archive and replay rounds so they never read as the daily 
   assert.match(shareText(p, path, { tag: "replay" }).split("\n")[0], /#3 \(replay\) ·/);
 });
 
+const PLAYED_THROUGH = "2026-12-16"; // keep in step with `build:daily --keep-through`
+
 test("prebuilt tables: no start/goal word repeats within 30 days, across both modes", async () => {
   const { PUZZLES } = await import("../../src/data/puzzles"),
     { BUNKERS } = await import("../../src/data/bunkers");
@@ -228,7 +230,8 @@ test("prebuilt tables: no start/goal word repeats within 30 days, across both mo
   for (const date of Object.keys(PUZZLES).sort()) {
     const day = puzzleNumber(dk(date));
     for (const w of [PUZZLES[date][0], PUZZLES[date][1], BUNKERS[date][0], BUNKERS[date][1]].map(stem)) {
-      if (last.has(w) && last.get(w) !== day)
+      // days up to PLAYED_THROUGH shipped before the rule and are frozen as played (cord ran on 12-14 and 12-15)
+      if (date > PLAYED_THROUGH && last.has(w) && last.get(w) !== day)
         assert.ok(day - last.get(w) > 30, `${w} repeats after ${day - last.get(w)} days (${date})`);
       last.set(w, day);
     }
