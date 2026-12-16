@@ -2,7 +2,7 @@
 //   #bunker / #classic   mode (the hosted viewer only passes a plain hash); ?mode= works too; otherwise the last mode played
 //   #classic&date=2026-12-13   an archive round: a past day, practice only, nothing saved
 //   #reset / ?reset      never restore or save, and clear what was saved (validation)
-import { dateKey, parseDayKey, puzzleNumber, type DayKey, type Mode } from "../domain";
+import { MODES, dateKey, isMode, parseDayKey, puzzleNumber, type DayKey, type Mode } from "../domain";
 
 const params = new URLSearchParams(location.search);
 
@@ -26,7 +26,7 @@ export function startMode(): Mode {
   try {
     remembered = localStorage.getItem("oea:mode");
   } catch {}
-  return (asked === "bunker" || asked === "classic" ? asked : remembered) === "bunker" ? "bunker" : "classic";
+  return isMode(asked) ? asked : isMode(remembered) ? remembered : "classic";
 }
 
 /** The day in view. */
@@ -40,6 +40,6 @@ export const NO_SAVE = params.has("reset") || location.hash === "#reset";
 
 if (NO_SAVE) {
   try {
-    for (const m of ["classic", "bunker"]) localStorage.removeItem("oea:game:" + m);
+    for (const m of MODES) localStorage.removeItem("oea:game:" + m);
   } catch {}
 }

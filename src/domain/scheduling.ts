@@ -56,7 +56,7 @@ export function varietyScore(c: Profile, recent: Profile[]): number {
   s += (["s", "a", "r"] as const).filter((t) => c.kinds[t] > 0).length; // a route with swaps AND adds AND removes is more interesting
   if (last && dominant(last.kinds) !== dominant(c.kinds)) s += 1; // change the flavour of the route from yesterday
   if (c.start.length !== c.goal.length) s += 1; // the word grows or shrinks along the way
-  if (c.mode === "bunker" && last && last.lock === c.lock) s -= 1; // move the stuck tile around
+  if (c.lock >= 0 && last && last.lock === c.lock) s -= 1; // move the stuck tile around
   return s;
 }
 

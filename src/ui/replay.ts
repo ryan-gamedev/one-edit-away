@@ -1,5 +1,6 @@
 import { $ } from "./dom";
 
+import { isMode } from "../domain";
 import { dispatch } from "../state/game-store";
 import { done, ready, replaying } from "../state/store";
 import { closeModal, openModal } from "./modal";
@@ -27,7 +28,7 @@ export function initReplay(): void {
 
   $("othermode").addEventListener("click", () => {
     const m = $("othermode").dataset.mode;
-    if (m !== "classic" && m !== "bunker") return;
+    if (!isMode(m)) return;
     closeModal($("result"));
     switchMode(m);
   });

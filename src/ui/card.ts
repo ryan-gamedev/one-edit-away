@@ -1,9 +1,10 @@
-import { need, nth } from "../domain";
+import { need, nth, rulesOfPuzzle } from "../domain";
 // Shareable scorecard image: the route's SHAPE as a golf-shot trace (one arc per edit), drawn on a canvas.
 // Spoiler rule: it shows the tee and pin words and the kind of each edit, never the words in between.
 import {
   CH,
   CW,
+  CARD_THEME,
   CREAM,
   drawBackground,
   drawFrame,
@@ -45,6 +46,8 @@ export async function renderCard(
     await document.fonts.load("700 40px Fredoka");
     await document.fonts.load("500 40px Fredoka");
   } catch {}
+  const rules = rulesOfPuzzle(puzzle),
+    theme = CARD_THEME[rules.id];
   const cv = document.createElement("canvas");
   cv.width = CW;
   cv.height = CH;
@@ -71,7 +74,7 @@ export async function renderCard(
   c.fillStyle = CREAM;
   spaced(
     c,
-    `${puzzle.bunker ? "BUNKER" : "HOLE"} #${puzzle.number}${opts.date ? "  ·  " + opts.date.toUpperCase() : ""}`,
+    `${rules.noun.toUpperCase()} #${puzzle.number}${opts.date ? "  ·  " + opts.date.toUpperCase() : ""}`,
     [CW - 100, 138],
     { sp: 3, align: "right" },
   );
@@ -114,7 +117,7 @@ export async function renderCard(
   // route
   const top = vy + 90;
   const groundY = top + 430;
-  const endY = drawRoute(c, path, puzzle.bunker ? need(puzzle.lock, "bunker lock") : -1, {
+  const endY = drawRoute(c, path, rules.stuckIndex({ start: nth(path, 0), lock: puzzle.lock }), {
     ground: groundY,
     top: top + 30 + (opts.mulligan ? 50 : 0),
     bottom: CH,
@@ -137,14 +140,14 @@ export async function renderCard(
       c.beginPath();
       c.arc(x, py, pr, 0, 7);
       c.lineWidth = 3;
-      c.strokeStyle = puzzle.bunker ? "rgba(43,36,17,.55)" : "rgba(244,239,224,.45)";
+      c.strokeStyle = theme.hole;
       c.setLineDash([4, 6]);
       c.stroke();
       c.setLineDash([]);
     }
   }
   c.textBaseline = "alphabetic";
-  c.fillStyle = puzzle.bunker ? "#2b2411" : "rgba(244,239,224,.9)";
+  c.fillStyle = theme.text;
   c.font = "500 34px Fredoka, system-ui, sans-serif"; // dark on sand
   if ((opts.streak ?? 0) >= 2) spaced(c, `${opts.streak}-DAY STREAK`, [CW / 2, py + pr + 40], { sp: 4 });
   if (opts.url) {
@@ -161,7 +164,7 @@ export async function renderCard(
       x = CW / 2 - w / 2,
       y = CH - 160;
     rr(c, [x, y, w, h], h / 2);
-    c.fillStyle = puzzle.bunker ? "#4a3a12" : "#0d2a18";
+    c.fillStyle = theme.chip;
     c.fill();
     c.lineWidth = 5;
     c.strokeStyle = nth(tier.stops, 1);

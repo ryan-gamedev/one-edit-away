@@ -1,6 +1,6 @@
 import type { HistoryEntry } from "../state/stats";
 import { $, el } from "./dom";
-import { dateKey, puzzleNumber } from "../domain";
+import { MODES, dateKey, puzzleNumber, rulesFor } from "../domain";
 import { LIVE_DAY } from "../state/launch";
 import { load } from "../state/storage";
 import { modeName, replaying } from "../state/store";
@@ -51,23 +51,15 @@ export function fillArchive() {
       n = puzzleNumber(k);
     const li = document.createElement("li"),
       tx = el("span", "", `#${n} · ${when}`);
-    const done = (
-      [
-        ["classic", "c", "Classic"],
-        ["bunker", "b", "Bunker"],
-      ] as const
-    )
-      .map(([, c, nm]) => {
-        const x = played.get(k + c);
-        return x ? `${nm} ${x.s}` : null;
+    const done = MODES.map(rulesFor)
+      .map((r) => {
+        const x = played.get(k + r.code);
+        return x ? `${r.name} ${x.s}` : null;
       })
       .filter(Boolean);
     if (done.length) tx.append(el("small", "", "✓ " + done.join(" · ")));
     li.append(tx);
-    for (const [m, name, c] of [
-      ["classic", "Classic", "c"],
-      ["bunker", "Bunker", "b"],
-    ] as const) {
+    for (const { id: m, name, code: c } of MODES.map(rulesFor)) {
       const a = el("a", "", name),
         x = played.get(k + c);
       a.href = `#${m}&date=${k}`;

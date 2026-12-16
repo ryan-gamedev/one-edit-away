@@ -1,8 +1,8 @@
 // Lifetime stats and the finished-games log. A finished live game is recorded once; archive rounds and replays never are.
-import { dateKey, type FinalStats, type Mode, type Stats } from "../domain";
+import { dateKey, type FinalStats, type Stats } from "../domain";
 import { LIVE_DAY, key } from "./launch";
 import { load, save, statsKey } from "./storage";
-import { modeName, path } from "./store";
+import { path, rules } from "./store";
 import { mulligans, puzzle } from "../state/store";
 
 /** A finished game in `oea:history` (short keys keep it small): day, mode, hole number, strokes, par, mulligans. */
@@ -16,7 +16,6 @@ export interface HistoryEntry {
 }
 
 export type { Stats };
-const MODE_CODE: Record<Mode, "b" | "c"> = { classic: "c", bunker: "b" };
 export const EMPTY_STATS: Stats = { played: 0, streak: 0, best: 0, lastDay: null, birdies: 0, perfect: 0 };
 
 /** Record the finished game on screen. Returns the new totals plus the old ones (`was`), or null for practice rounds. */
@@ -40,7 +39,7 @@ export function recordStats(): FinalStats | null {
   const log = load<HistoryEntry[]>("oea:history", []);
   log.push({
     d: key,
-    m: MODE_CODE[modeName()],
+    m: rules().code,
     n: puzzle().number,
     s: strokes,
     p: puzzle().par,

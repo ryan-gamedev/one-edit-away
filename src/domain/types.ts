@@ -7,6 +7,10 @@ export type Word = string;
 export type DayKey = string & { readonly __brand: "DayKey" };
 
 export type Mode = "classic" | "bunker";
+/** Every way of playing, in tab order. */
+export const MODES: readonly Mode[] = ["classic", "bunker"];
+/** `s` as a Mode, when it names one. */
+export const isMode = (s: string | null | undefined): s is Mode => MODES.some((m) => m === s);
 
 /** Counts of each kind of edit on a route: swaps, adds, removes. */
 export interface Kinds {

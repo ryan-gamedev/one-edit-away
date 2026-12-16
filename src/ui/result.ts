@@ -52,7 +52,7 @@ export function fillBest() {
   ol.replaceChildren(el("li", "wait", "•••"));
   setTimeout(() => {
     fullGraph ??= new WordGraph(DICTIONARY);
-    const b = bestPath(fullGraph, p.start, p.goal, { rank: RANK, lock: p.bunker ? p.lock : -1 });
+    const b = bestPath(fullGraph, p.start, p.goal, { rank: RANK, lock: rules().stuckIndex(p) });
     if (b) {
       bests.set(p, b);
       show(b);

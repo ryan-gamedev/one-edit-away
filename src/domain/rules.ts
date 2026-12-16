@@ -41,6 +41,8 @@ export interface Rules {
   checkMove(cur: Word, locks: number[], next: string, dict: Dictionary): MoveResult;
   /** The key this mode keeps its lifetime stats under. */
   readonly statsKey: string;
+  /** One letter naming this mode in history entries and archive lookups. */
+  readonly code: "c" | "b";
   /** Whether saved games and moves carry the stuck tile's places. */
   readonly tracksLock: boolean;
   /** Name shown on the "other mode" button and the scorecard. */
@@ -64,6 +66,7 @@ export const classic: Rules = {
   shareDetail: () => "",
   checkMove: (cur, _locks, next, dict) => checkMove(cur, next, dict),
   statsKey: "oea:stats",
+  code: "c",
   tracksLock: false,
   name: "Classic",
   invite: "Now try Classic",
@@ -82,6 +85,7 @@ export const bunker: Rules = {
   shareDetail: (p) => ` · stuck ${nth(p.start, lockOf(p)).toUpperCase()}`,
   checkMove: (cur, locks, next, dict) => checkBunkerMove(cur, locks, next, dict),
   statsKey: "oea:stats:bunker",
+  code: "b",
   tracksLock: true,
   name: "Bunker",
   invite: "Now try Bunker: one tile is stuck",

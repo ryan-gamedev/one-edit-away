@@ -74,13 +74,13 @@ Open `/#classic&date=YYYY-MM-DD` (or `/?date=YYYY-MM-DD`) to play any past day's
 Puzzle quality rules (`dailyPuzzle` / `dailyBunker`, enforced by the prebuilt-table test):
 - Start and goal each need **2+ known-word neighbours** (`knownDegree`, `MIN_ENDS`), so the first and last moves always have a choice.
 - No Classic par-7 with 2 or fewer shortest routes (`countRoutes`, `MAX_HARD_ROUTES`); no Bunker route that revisits a word (`meet>met>meet`).
-- **No repeats for 30 days**: a start/goal word (a plural counts as the same word, `stem`) is never reused within `REPEAT_GAP` (30) days of its last use, across *both* modes. The builder keeps one history for Classic + Bunker (`contextFor`) and blocks those words; `test/game.test.mjs` checks the shipped tables. Beyond that, a word is the start or goal at most `MAX_USES` (3) times per mode.
+- **No repeats for 30 days**: a start/goal word (a plural counts as the same word, `stem`) is never reused within `REPEAT_GAP` (30) days of its last use, across *both* modes. The builder keeps one history for Classic + Bunker (`contextFor`) and blocks those words; `test/unit/game.test.ts` checks the shipped tables. Beyond that, a word is the start or goal at most `MAX_USES` (3) times per mode.
 - **Variety**: each day gathers up to `VARIETY_PICKS` (4) valid candidates and keeps the freshest by `varietyScore`: a different par from recent days, different word lengths, fresh first/last letters (vs the last ~4 days, both modes), a route mixing swaps/adds/removes whose dominant kind differs from yesterday, a word that grows or shrinks, and (Bunker) a different stuck-tile position. The seeded rng breaks near-ties, so it stays deterministic.
 - Obscure words (`sen`, `wen`, `lire`…) live in `KNOWN_JUNK`: still accepted as moves, never on a best path.
 - Already-played days are frozen: rebuild with `npm run build:daily -- --keep-through=YYYY-MM-DD` (currently 2026-12-14). Builds both tables in one pass.
 
 Puzzle #1 is 2026-12-12. Known rough edge: the frequency list still lets a few names/abbreviations
-through; extend `JUNK` in `scripts/build-words.mjs` to prune them.
+through; extend `JUNK` in `scripts/build-words.ts` to prune them.
 
 ## Feel / performance notes
 
@@ -103,9 +103,9 @@ cue(CUE.TILE_PLACE, { letter: "a" });          // options go to the sound: v (vo
 ```
 
 - `src/feedback/cues.ts` – `CUE` (every game event) and `CUES`, the one table mapping each event to a `sound` and a `haptic`. Retune the game by editing a row.
-- `src/feedback/sounds.ts` – `SOUND` (names) and `sounds`: ~30 synthesized voices (Web Audio, no files). `sounds.register(SOUND.CUP, (t, o, kit) => …)` swaps a voice;
+- `src/feedback/sounds.ts` (voices in `voices.ts`, names in `sound-types.ts`) – `SOUND` (names) and `sounds`: ~30 synthesized voices (Web Audio, no files). `sounds.register(SOUND.CUP, (t, o, kit) => …)` swaps a voice;
   `sounds.registerSample(SOUND.CUP, "audio/cup.mp3")` swaps it for a recording. Everything pitched sits in D major pentatonic. Audio unlocks on the first tap or key,
   stops when the tab is hidden, and is switched by the Sound switch in the Settings dialog (`oea:sound`; Settings also holds the dark-mode switch).
 - `src/feedback/haptics.ts` – `HAPTIC` (names) and `haptics`: vibrate patterns. `haptics.register(HAPTIC.REJECT, [30, 40, 30])` swaps one. Haptics are not affected by the sound button.
-- `test/feedback.test.mjs` checks that every cue points at a sound and haptic that exist and that every sound is used.
+- `test/unit/feedback.test.ts` checks that every cue points at a sound and haptic that exist and that every sound is used.
 - The full event list, with what each sound is meant to feel like, is `sound-plan/index.html`.

@@ -1,7 +1,7 @@
 import { $, nth } from "./dom";
 import { EASE, anim, pop } from "../feedback/fx";
 
-import { RULES, type Mode } from "../domain";
+import { MODES, RULES, type Mode } from "../domain";
 import { dispatch, isReady } from "../state/game-store";
 import { key } from "../state/launch";
 import { S, modeName } from "../state/store";
@@ -27,15 +27,16 @@ export function placeThumb(animate: boolean): void {
       ],
       { duration: 260, easing: EASE.out },
     ); // no overshoot
-  for (const [id, mode] of [
-    ["m-classic", "classic"],
-    ["m-bunker", "bunker"],
-  ] as const) {
-    const on = mode === modeName();
+  for (const mode of MODES) {
+    const id = MODE_TAB[mode],
+      on = mode === modeName();
     $(id).classList.toggle("on", on);
     on ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
   }
 }
+
+/** The tab that switches to each mode. */
+export const MODE_TAB: Record<Mode, "m-classic" | "m-bunker"> = { classic: "m-classic", bunker: "m-bunker" };
 
 /** Paint the page for the mode on screen (the header edge colour eases over). */
 export function paintMode(): void {
@@ -51,7 +52,7 @@ export function switchMode(mode: Mode): void {
   S.switching = true;
   closeModal($("result"));
   closeModal($("help"));
-  const dir = mode === "bunker" ? 1 : -1,
+  const dir = MODES.indexOf(mode) > MODES.indexOf(modeName()) ? 1 : -1,
     parts = [$("hud"), $("chain")];
   dispatch({ type: "load", mode, day: key }); // parks this mode's game, brings the other one back (or starts loading it)
   const resumed = isReady();

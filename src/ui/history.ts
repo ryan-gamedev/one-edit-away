@@ -1,3 +1,4 @@
+import { MODES, rulesFor } from "../domain";
 import { $, el } from "./dom";
 import { load } from "../state/storage";
 import { EMPTY_STATS, type HistoryEntry, type Stats } from "../state/stats";
@@ -8,10 +9,7 @@ export function fillHistory() {
   const log = load<HistoryEntry[]>("oea:history", []),
     body = $("hist-body");
   body.replaceChildren();
-  for (const [name, sk, m] of [
-    ["Classic", "oea:stats", "c"],
-    ["Bunker", "oea:stats:bunker", "b"],
-  ] as const) {
+  for (const { name, statsKey: sk, code: m } of MODES.map(rulesFor)) {
     const s = load<Stats>(sk, { ...EMPTY_STATS }),
       sec = el("section", "hsec");
     sec.append(el("h3", "", name));

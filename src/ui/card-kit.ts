@@ -1,3 +1,4 @@
+import type { Mode } from "../domain";
 import { nth } from "./dom";
 // Shareable scorecard image: the route's SHAPE as a golf-shot trace (one arc per edit), drawn on a canvas.
 // Spoiler rule: it shows the tee and pin words and the kind of each edit, exactly what the emoji recap shows, never the words in between.
@@ -18,6 +19,12 @@ export interface Tier {
 
 export const CW = 1080,
   CH = 1350;
+/** Card colours that follow the mode: the ring, the text and the chip behind the tier name. */
+export const CARD_THEME: Record<Mode, { hole: string; text: string; chip: string }> = {
+  classic: { hole: "rgba(244,239,224,.45)", text: "rgba(244,239,224,.9)", chip: "#0d2a18" },
+  bunker: { hole: "rgba(43,36,17,.55)", text: "#2b2411", chip: "#4a3a12" },
+};
+
 export const CREAM = "#f4efe0",
   INK = "#1f2a1f";
 export const EDIT_STYLE: Record<"~" | "+" | "-", EditStyle> = {
