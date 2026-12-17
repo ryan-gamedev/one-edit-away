@@ -12,6 +12,8 @@ export default tseslint.config(
       "dist/**",
       "node_modules/**",
       "worker/node_modules/**",
+      ".wrangler/**",
+      "pages-dist/**",
       "src/data/**",
       "data/**",
       "test/golden/golden.json",

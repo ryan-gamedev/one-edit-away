@@ -1,12 +1,13 @@
 // The telemetry endpoint. POST /e stores a batch of anonymous play events; GET /admin/summary reads them back.
 // Stores no IP address, user agent or words: only the validated fields in validate.ts plus a server timestamp.
+import { SCHEMA } from "./schema";
 import { MAX_BODY, parseBatch } from "./validate";
 
 export interface Env {
   DB: D1Database;
   /** The site's origin; when set, browsers posting from anywhere else are refused. Not a security boundary: it cuts casual noise. */
   ALLOWED_ORIGIN?: string;
-  /** `wrangler secret put ADMIN_TOKEN`. Without it the admin routes are off. */
+  /** A secret (dashboard: Settings → Variables and Secrets, or `wrangler secret put ADMIN_TOKEN`). Without it the admin routes are off. */
   ADMIN_TOKEN?: string;
 }
 
@@ -23,6 +24,16 @@ function sameToken(a: string, b: string): boolean {
   return diff === 0;
 }
 
+/** Create the table once per Worker instance (IF NOT EXISTS makes repeats harmless). */
+let ready: Promise<unknown> | null = null;
+function ensureSchema(db: D1Database): Promise<unknown> {
+  ready ??= db.batch(SCHEMA.map((sql) => db.prepare(sql))).catch((err: unknown) => {
+    ready = null;
+    throw err;
+  });
+  return ready;
+}
+
 async function store(req: Request, env: Env): Promise<Response> {
   const origin = req.headers.get("origin");
   if (env.ALLOWED_ORIGIN && origin && origin !== env.ALLOWED_ORIGIN) return reply(403);
@@ -30,6 +41,7 @@ async function store(req: Request, env: Env): Promise<Response> {
   if (length > MAX_BODY) return reply(413);
   const batch = parseBatch(await req.text());
   if (!batch) return reply(400);
+  await ensureSchema(env.DB);
   const now = Date.now();
   const insert = env.DB.prepare(
     "INSERT INTO events (ts, pid, e, mode, n, live, strokes, par, tb) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -43,6 +55,7 @@ async function store(req: Request, env: Env): Promise<Response> {
 async function summary(req: Request, env: Env): Promise<Response> {
   const given = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? "";
   if (!env.ADMIN_TOKEN || !sameToken(given, env.ADMIN_TOKEN)) return reply(401);
+  await ensureSchema(env.DB);
   const days = Math.min(90, Math.max(1, Number(new URL(req.url).searchParams.get("days")) || 30));
   const since = Date.now() - days * 86_400_000;
   const daily = await env.DB.prepare(

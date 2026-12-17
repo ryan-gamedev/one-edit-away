@@ -1,29 +1,35 @@
-# Backend: anonymous play stats on Cloudflare
+# Hosting and anonymous stats on Cloudflare
 
-Every command here runs from the **project root**; none needs `cd worker`.
+One Cloudflare project (`one-edit-away`, config in `wrangler.jsonc`) serves the game **and** the stats endpoint on `wordgolf.app`.
+The game is static files from `pages-dist/`; a small Worker (`worker/src/index.ts`) handles only `POST /e` and `GET /admin/summary`
+and stores events in a D1 database. Same origin, so no CORS.
 
 ## What it records
 Counts and scores only: `view`, `first_stroke`, `finish` (strokes, par, mulligans), `undo`, `restart`, `replay`, `share`,
 with the mode, puzzle number, and a random per-device id. Never a word, a path, an IP address or an account.
-Off unless a build sets `VITE_TELEMETRY_URL`; off for Do Not Track / Global Privacy Control; off with the Settings switch.
+Off in any build without `VITE_TELEMETRY_URL`; off for Do Not Track / Global Privacy Control; off with the Settings switch.
 
-## One-time setup
-1. Create a free Cloudflare account.
-2. `npm run worker:install`
-3. `npm run worker:login`
-4. `npm run worker:db:create`, then paste the printed `database_id` into `worker/wrangler.toml`.
-5. `npm run worker:db:init` (creates the `events` table).
-6. `npm run worker:secret` (enter a long random string; it protects `/admin/summary`).
-7. `npm run worker:deploy`, and note the Worker URL it prints.
+## Deploy: Cloudflare builds from GitHub (no terminal needed)
+In the dashboard: Workers & Pages → Create → Import a repository → `ryan-gamedev/one-edit-away`.
+- **Project name:** `one-edit-away` (must match `name` in `wrangler.jsonc`)
+- **Build command:** `npm run build:cloudflare` (builds the game with link previews for `wordgolf.app` and logging pointed at `/e`)
+- **Deploy command:** `npx wrangler deploy` (the default)
+- **Production branch:** the branch you want live (`master` once this is merged)
 
-## Ship the game with logging on
-```bash
-SITE_URL=https://<your-domain> VITE_TELEMETRY_URL=https://<your-worker>.workers.dev/e npm run build:site
-```
-`SITE_URL` adds link-preview tags (the image is `site/og.png`; redraw it with `npm run build:og`). This writes `pages-dist/`
-(the game plus `site/*`). Deploy it with `npm run site:deploy` (the first run creates the Pages project `word-golf`),
-then attach your domain to that project in the Cloudflare dashboard. After the domain is attached, set `ALLOWED_ORIGIN` in `worker/wrangler.toml`
-to `https://<your-domain>` and run `npm run worker:deploy` again. Add a Cloudflare rate-limiting rule on `POST /e`.
+The first deploy creates the D1 database (`word-golf`) automatically and attaches the custom domain `wordgolf.app`
+(it must be a domain on the same Cloudflare account). The Worker creates its table on first use. Every push to the production branch redeploys.
+
+Then add one secret for the dashboard: project → Settings → Variables and Secrets → add secret `ADMIN_TOKEN` (a long random string).
+
+If the first deploy complains about the database: D1 → Create database `word-golf`, copy its id into `d1_databases` in `wrangler.jsonc`, and push.
+
+## From a terminal (optional)
+`npm run deploy` builds and deploys with your own `wrangler login`; `npm run secret` sets `ADMIN_TOKEN`.
 
 ## Reading the data
-`GET /admin/summary?days=30` with `Authorization: Bearer <ADMIN_TOKEN>`, or the SQL in `worker/queries.sql`.
+`GET https://wordgolf.app/admin/summary?days=30` with `Authorization: Bearer <ADMIN_TOKEN>`, or run the SQL in
+`worker/queries.sql` from the D1 console (dashboard → Storage & Databases → D1 → `word-golf` → Console).
+
+## Before you rely on it
+- Add a rate-limiting rule on `POST /e` (dashboard → Security → WAF → Rate limiting rules).
+- `ALLOWED_ORIGIN` in `wrangler.jsonc` refuses browsers posting from other origins (including the `*.workers.dev` preview address).

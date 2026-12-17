@@ -18,8 +18,8 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
   `result`, `share` + `card`, `card-kit`, `card-route` (scorecard image), `load` (puzzle loading + error view), `dom-ids` (generated), `help`, `history`, `archive`, `settings`, `tray` (restart/undo), `modal`, `hud`, `row`, `dom` (`$`, `el`).
 - `src/feedback/` – `cues` (event → sound + haptic table), `sounds` + `voices` + `sound-types`, `haptics`, `fx` (animation helpers).
 - `src/main.ts` – wires the modules together; calls each module's `initX()` and the three `start…` subscribers.
-- `scripts/` – `build-words.ts`, `build-daily.ts` (run with tsx; they regenerate `src/data/`), `build-og.ts` (the preview image), `build-site.ts` (assembles `pages-dist/`), `social-tags.ts` (link-preview tags).
-- `worker/` – the Cloudflare Worker + D1 schema that stores the events (own `package.json`; `worker/src/validate.ts` is pure and tested from the main suite). `site/` – static files served beside the game on Pages. See `docs/BACKEND.md`.
+- `scripts/` – `build-words.ts`, `build-daily.ts` (run with tsx; they regenerate `src/data/`), `build-og.ts` (the preview image), `build-site.ts` (assembles `pages-dist/`, which `wrangler.jsonc` serves), `social-tags.ts` (link-preview tags).
+- `worker/` – the Worker that stores the events in D1 (`schema.ts` creates the table; `validate.ts` is pure and tested from the main suite; own `package.json` only for its type-check). `site/` – static files served beside the game (`og.png`, `_headers`). `wrangler.jsonc` ties game + Worker into one Cloudflare project. See `docs/BACKEND.md`.
 - `test/` – `unit/` (Vitest), `golden/` (frozen puzzle output + time-zone checks), `e2e/` (Playwright against the built file), `fixtures/` (saved-data samples).
 
 ## Commands
@@ -27,7 +27,7 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 - `npm run check` – typecheck, lint, formatting, unit + golden tests (about 1 minute); run before every commit
 - `npm run test:e2e` – builds, then drives the built page in Chromium (about 15 seconds)
 - `npm run build` – single-file `dist/index.html`
-- `npm run build:site` – build plus `pages-dist/` for Cloudflare Pages (`SITE_URL=https://… ` adds link-preview tags; `VITE_TELEMETRY_URL=…` turns logging on). Run Worker steps from the root with `npm run worker:*`; see `docs/BACKEND.md`.
+- `npm run build:site` – build plus `pages-dist/` (`SITE_URL=https://…` adds link-preview tags; `VITE_TELEMETRY_URL=…` turns logging on). `npm run build:cloudflare` is what Cloudflare's Git build runs; `npm run deploy` does it from a terminal.
 
 ## Rules
 - Puzzle generation must stay deterministic, including the order the seeded RNG is consumed. `test/golden/golden.json` freezes it; regenerate only on purpose (`npx tsx test/golden/generate.ts --write`) because it changes shipped puzzles.

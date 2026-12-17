@@ -45,8 +45,8 @@ Whenever a known-words-only route of minimum length exists, that is the one show
 
 ## Hosting and stats
 
-Optional and off by default. A Cloudflare Worker + D1 database (`worker/`) can collect anonymous play events (counts and scores, never words or identity)
-so you can see retention and difficulty; the game is served from Cloudflare Pages (`npm run build:site`, with `SITE_URL` for link previews).
+Optional and off by default. A Cloudflare Worker + D1 database (`worker/`, same project as the site) can collect anonymous play events (counts and scores, never words or identity)
+so you can see retention and difficulty; Cloudflare builds and serves the game straight from GitHub (`wrangler.jsonc`).
 Players can switch stats off in Settings, and Do Not Track is honoured. Setup and the privacy statement: `docs/BACKEND.md`.
 
 ## Run

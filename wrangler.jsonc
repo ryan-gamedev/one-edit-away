@@ -1,0 +1,19 @@
+{
+  // One Cloudflare project serves the game (pages-dist/) and the anonymous-stats endpoint (worker/src/index.ts).
+  // Cloudflare's Git build runs `npm run build:cloudflare`, then `npx wrangler deploy` with this file. See docs/BACKEND.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "one-edit-away",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./pages-dist",
+    // Only these paths reach the Worker; everything else is served straight from the assets.
+    "run_worker_first": ["/e", "/admin/*"]
+  },
+  // wordgolf.app must be a domain on this Cloudflare account.
+  "routes": [{ "pattern": "wordgolf.app", "custom_domain": true }],
+  // No id: Wrangler creates the database on first deploy, and the Worker creates its table on first use.
+  "d1_databases": [{ "binding": "DB", "database_name": "word-golf" }],
+  "vars": { "ALLOWED_ORIGIN": "https://wordgolf.app" },
+  "observability": { "enabled": true }
+}

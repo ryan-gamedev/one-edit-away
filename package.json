@@ -18,16 +18,12 @@
     "build:words": "tsx scripts/build-words.ts",
     "build:daily": "tsx scripts/build-daily.ts",
     "build:ids": "tsx scripts/build-dom-ids.ts",
-    "worker:install": "npm --prefix worker install",
-    "worker:typecheck": "npm --prefix worker run typecheck",
-    "worker:db:create": "npm --prefix worker exec -- wrangler d1 create word-golf",
-    "worker:db:init": "npm --prefix worker run db:init",
-    "worker:secret": "npm --prefix worker exec -- wrangler secret put ADMIN_TOKEN",
-    "worker:deploy": "npm --prefix worker run deploy",
-    "worker:login": "npm --prefix worker exec -- wrangler login",
+    "worker:typecheck": "npm --prefix worker install && npm --prefix worker run typecheck",
     "build:og": "tsx scripts/build-og.ts",
     "build:site": "vite build && tsx scripts/build-site.ts",
-    "site:deploy": "npm --prefix worker exec -- wrangler pages deploy \"$PWD/pages-dist\" --project-name word-golf"
+    "build:cloudflare": "SITE_URL=https://wordgolf.app VITE_TELEMETRY_URL=/e npm run build:site",
+    "deploy": "npm run build:cloudflare && wrangler deploy",
+    "secret": "wrangler secret put ADMIN_TOKEN"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -45,7 +41,8 @@
     "vite": "^8.4.4",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2",
-    "word-list": "^4.1.0"
+    "word-list": "^4.1.0",
+    "wrangler": "^4.175.0"
   },
   "engines": {
     "node": ">=22"
