@@ -2,10 +2,15 @@
 import { scoreName, type PuzzleRow, type SharedRound } from "../../../src/domain";
 import { H, W, scene, type Shape } from "./scene";
 
-const r1 = (n: number): number => Math.round(n * 10) / 10;
-const delay = (step: number): string => `style="animation-delay:${r1(0.35 + step * 0.42)}s"`;
+const LEAD = 0.35;
+/** Seconds each stroke takes to draw. Long rounds speed up, so nobody waits more than a few seconds to play. */
+const pace = (strokes: number): number => Math.min(0.42, 2.5 / strokes);
+/** How long the whole drawing takes, in seconds. */
+export const drawTime = (strokes: number): number => LEAD + strokes * pace(strokes);
 
-function element(s: Shape, sand: boolean): string {
+function element(s: Shape, sand: boolean, each: number): string {
+  const delay = (step: number): string =>
+    `style="animation-delay:${Math.round((LEAD + step * each) * 100) / 100}s;animation-duration:${Math.round(each * 100) / 100}s"`;
   switch (s.kind) {
     case "rect":
     case "ellipse": {
@@ -53,7 +58,7 @@ export function roundSvg(round: SharedRound, row: PuzzleRow, goalStuck: number):
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="Fredoka" font-weight="700" role="img" aria-label="${label}">` +
     `<rect width="${W}" height="${H}" fill="url(#bg)"/>` +
     scene(round, row, goalStuck)
-      .map((s) => element(s, round.mode === "bunker"))
+      .map((s) => element(s, round.mode === "bunker", pace(strokes)))
       .join("") +
     `</svg>`
   );

@@ -10,7 +10,7 @@ import { roundPng } from "../../worker/src/share/raster";
 import { SCALE } from "../../worker/src/share/preview-size";
 import { scene } from "../../worker/src/share/scene";
 import { FACES } from "../../worker/src/share/glyphs";
-import { roundSvg } from "../../worker/src/share/svg";
+import { drawTime, roundSvg } from "../../worker/src/share/svg";
 
 const round: SharedRound = {
   mode: "classic",
@@ -57,6 +57,13 @@ describe("share page", () => {
   it("links to that day's puzzle in that mode", () => {
     expect(playPath(round)).toBe("/#classic&date=2026-12-17");
     expect(playPath({ ...round, mode: "bunker", number: 1 })).toBe("/#bunker&date=2026-12-12");
+  });
+  it("opens the game by itself, without a redirect a preview bot would follow", () => {
+    expect(html).toContain("location.replace(link.href)");
+    expect(html).not.toContain("http-equiv");
+  });
+  it("keeps the wait short however long the round was", () => {
+    for (let n = 1; n <= 30; n++) expect(drawTime(n)).toBeLessThanOrEqual(2.86);
   });
   it("draws one badge and one animated arc per stroke", () => {
     expect(roundSvg(round, row, -1).match(/rx="23"/g)).toHaveLength(5);
