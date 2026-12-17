@@ -4,6 +4,12 @@ One Cloudflare project (`one-edit-away`, config in `wrangler.jsonc`) serves the 
 The game is static files from `pages-dist/`; a small Worker (`worker/src/index.ts`) handles only `POST /e` and `GET /admin/summary`
 and stores events in a D1 database. Same origin, so no CORS.
 
+## Share links
+The same Worker answers `GET /s/<code>` (a landing page showing the shared round, with a "Play" button) and `GET /s/<code>.png` (that round's link preview).
+The code is the mode, puzzle number and each stroke's edit type, e.g. `c6-ssssa`: no words, nothing stored. See `src/domain/share-link.ts` and `worker/src/share/`.
+The game only hands out these links when built with `VITE_SHARE_LINKS=1` (`build:cloudflare` sets it); other builds share the image card.
+Previews are painted by a small purpose-built renderer (`worker/src/share/raster.ts`) to fit the Workers Free plan's 10 ms CPU limit: at 900x473, about 5 ms for a typical round on a desktop, more for very long rounds or a cold isolate. A general SVG renderer took 24-50 ms. The Worker does ten throwaway renders at startup, because a first render before V8 has warmed up takes ~38 ms. Images are cached after the first request. After changing the preview's text, run `npm run build:glyphs`.
+
 ## What it records
 Counts and scores only: `view`, `first_stroke`, `finish` (strokes, par, mulligans), `undo`, `restart`, `replay`, `share`, `reject` (a reason code such as `not_in_list`),
 with the mode, puzzle number, and a random per-device id. Never a word, a path, an IP address or an account.

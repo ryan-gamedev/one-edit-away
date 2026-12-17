@@ -5,6 +5,8 @@ import {
   bestPath,
   dateKey,
   editKind,
+  editKinds,
+  shareCode,
   shareText,
   scoreName,
   type BestRoute,
@@ -62,6 +64,18 @@ export function fillBest() {
 
 /** The link that goes out with a share: this page (plus #bunker in Bunker mode), no query, so a practice ?date= link never leaks. */
 export const shareUrl = () => location.origin + location.pathname.replace(/index\.html$/, "") + rules().shareHash;
+/** The link to this finished round, whose preview shows its path. Null where nothing serves such links. */
+export function roundUrl(): string | null {
+  if (!import.meta.env.VITE_SHARE_LINKS) return null;
+  const code = shareCode({
+    mode: rules().id,
+    number: puzzle().number,
+    kinds: editKinds(path()),
+    mulligan: mulligans() > 0,
+    practice: replaying() || !LIVE_DAY,
+  });
+  return code && `${location.origin}/s/${code}`;
+}
 export function fillResult() {
   const moves = path().length - 1;
   $("r-lbl").textContent =
@@ -96,7 +110,7 @@ export function fillResult() {
     note.innerHTML = `Your saved score: ${o} (${scoreName(o, puzzle().par).toLowerCase()}) <small>· replays aren't saved</small>`;
   }
   $("share-text").textContent = shareText(puzzle(), path(), {
-    url: shareUrl(),
+    url: roundUrl() ?? shareUrl(),
     streak: practice ? 0 : (finalStats()?.streak ?? 0),
     tb,
     tag,

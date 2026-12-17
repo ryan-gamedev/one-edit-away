@@ -12,3 +12,4 @@ export * from "./rules";
 export * from "./game";
 export * from "./util";
 export * from "./events";
+export * from "./share-link";

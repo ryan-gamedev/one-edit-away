@@ -1,6 +1,7 @@
 // The telemetry endpoint. POST /e stores a batch of anonymous play events; GET /admin/summary reads them back.
 // Stores no IP address, user agent or words: only the validated fields in validate.ts plus a server timestamp.
 import { MIGRATIONS, SCHEMA } from "./schema";
+import { share } from "./share/route";
 import { summary } from "./summary";
 import { MAX_BODY, parseBatch } from "./validate";
 
@@ -70,9 +71,11 @@ async function summaryResponse(req: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(req.url);
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(req.url);
+    const { pathname } = url;
     try {
+      if (pathname.startsWith("/s/") && req.method === "GET") return await share(url, ctx);
       if (pathname === "/e" && req.method === "POST") return await store(req, env);
       if (pathname === "/admin/summary" && req.method === "GET") return await summaryResponse(req, env);
     } catch {

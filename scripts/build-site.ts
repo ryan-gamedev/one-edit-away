@@ -7,4 +7,5 @@ rmSync("pages-dist", { recursive: true, force: true });
 mkdirSync("pages-dist");
 cpSync("dist/index.html", "pages-dist/index.html");
 cpSync("site", "pages-dist", { recursive: true });
+cpSync("fonts/fredoka.woff2", "pages-dist/fredoka.woff2"); // for the share landing page
 console.log("wrote pages-dist/");

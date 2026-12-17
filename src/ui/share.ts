@@ -6,7 +6,7 @@ import { LIVE_DAY, key } from "../state/launch";
 import { modeName, path, finalStats, mulligans, replaying, puzzle } from "../state/store";
 import { cardBlob, renderCard } from "./card";
 import { openModal } from "./modal";
-import { shareUrl } from "./result";
+import { roundUrl, shareUrl } from "./result";
 import { track } from "../state/telemetry";
 
 export const flashLabel = (b: HTMLElement, msg: string, was: string, bad?: boolean) => {
@@ -48,15 +48,42 @@ export async function cardFile(): Promise<File> {
   return cardCache.file;
 }
 
+/** Share the round's link on its own: the chat app draws the preview, so there is no attachment. False = use the card. */
+async function shareLink(b: HTMLElement, was: string): Promise<boolean> {
+  const url = roundUrl();
+  if (!url) return false;
+  try {
+    if (navigator.share) {
+      await navigator.share({ url });
+      b.textContent = was;
+    } else {
+      await navigator.clipboard.writeText(url);
+      flashLabel(b, "Link copied", was);
+    }
+    cue(CUE.SHARE_OK);
+    return true;
+  } catch (e) {
+    if (e instanceof Error && e.name === "AbortError") {
+      b.textContent = was; // the user closed the share sheet
+      return true;
+    }
+    return false;
+  }
+}
+
 /** Attach this module's listeners to the page. Call once, at boot. */
 export function initShare(): void {
   $("share").addEventListener("click", async () => {
     const b = $("share"),
       was = "Share";
     b.disabled = true;
-    b.textContent = "Drawing…";
     cue(CUE.SHARE_TAP);
     track("share");
+    if (await shareLink(b, was)) {
+      b.disabled = false;
+      return;
+    }
+    b.textContent = "Drawing…";
     try {
       const file = await cardFile();
       // the card image plus the bare link; never the ASCII score text (that stays in the result panel's copy)

@@ -15,6 +15,7 @@ export default tseslint.config(
       ".wrangler/**",
       "pages-dist/**",
       "src/data/**",
+      "worker/src/share/glyphs.ts",
       "data/**",
       "test/golden/golden.json",
     ],

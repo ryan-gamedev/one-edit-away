@@ -24,3 +24,9 @@ export function puzzleNumber(key: DayKey): number {
   };
   return Math.round((t(key) - t(EPOCH)) / 864e5) + 1;
 }
+
+/** The day of puzzle `n`: the inverse of `puzzleNumber`. */
+export function dayOfPuzzle(n: number): DayKey {
+  const [y = 0, m = 0, d = 0] = EPOCH.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n - 1)).toISOString().slice(0, 10) as DayKey;
+}
