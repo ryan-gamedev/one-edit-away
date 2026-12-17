@@ -57,13 +57,16 @@ export function initShare(): void {
     cue(CUE.SHARE_TAP);
     try {
       const file = await cardFile();
-      // files only: pairing a file with text makes the share sheet's Copy put the image on the clipboard twice (the card already carries the score and URL)
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file] });
+      // the card image plus the bare link; never the ASCII score text (that stays in the result panel's copy)
+      const url = shareUrl();
+      if (navigator.canShare?.({ files: [file], url })) {
+        await navigator.share({ files: [file], url });
         b.textContent = was;
         cue(CUE.SHARE_OK);
       } else if (navigator.clipboard?.write && window.ClipboardItem) {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]);
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": file, "text/plain": new Blob([url], { type: "text/plain" }) }),
+        ]);
         b.textContent = was;
         cue(CUE.SHARE_OK);
         showCard(file, true);
