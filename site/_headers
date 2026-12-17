@@ -8,3 +8,6 @@
   Cache-Control: public, max-age=0, must-revalidate
 /og.png
   Cache-Control: public, max-age=86400
+/dashboard*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

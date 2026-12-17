@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Word Golf · Stats</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg:#f4efe0; --surface:#fbf7e8; --ink:#1f2a1f; --muted:#5f5f4c; --line:#d9cfae; --grid:#1f4a2c1f;
+    --pine:#1f4a2c; --a:#9cc5a8; --b:#1f4a2c; --good:#1f7a40; --bad:#c0392b; --focus:#c9a227;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --bg:#0b2314; --surface:#12301d; --ink:#eef0e4; --muted:#9bb0a0; --line:#25472f; --grid:#eef0e41f;
+      --pine:#8fd0a2; --a:#3f7a52; --b:#8fd0a2; --good:#7fd59a; --bad:#f08a7e; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 ui-rounded,"Nunito","Varela Round",system-ui,-apple-system,sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:20px 16px 64px; }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin-bottom:18px; }
+  h1 { font-size:1.5rem; margin:0; color:var(--pine); flex:1 1 auto; }
+  h2 { font-size:1.05rem; margin:0 0 10px; }
+  .ctl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  select, button, input { font:inherit; color:var(--ink); }
+  select, button.sec { padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); cursor:pointer; }
+  button.pri { padding:8px 14px; border:2px solid var(--pine); border-radius:8px; background:var(--pine); color:var(--bg); font-weight:700; cursor:pointer; }
+  input[type=password] { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); min-width:220px; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  #gate { max-width:460px; margin:40px auto; }
+  #gate p { color:var(--muted); margin:0 0 12px; }
+  .err { color:var(--bad); min-height:1.4em; margin-top:8px; }
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  @media (max-width:560px) { .kpis { grid-template-columns:repeat(2,1fr); } .kpi b { font-size:1.7rem; } }
+  .kpi { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .kpi b { display:block; font-size:2rem; line-height:1.1; color:var(--pine); font-variant-numeric:tabular-nums; }
+  .kpi span { color:var(--muted); font-size:.85rem; }
+  .kpi small { display:block; color:var(--muted); font-size:.78rem; margin-top:2px; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:.85rem; margin-bottom:6px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; }
+  .head h2 { margin:0; }
+  #chart { position:relative; }
+  #chart svg { display:block; width:100%; height:auto; }
+  #chart text { fill:var(--muted); font-size:11px; font-family:inherit; }
+  #tip { position:absolute; pointer-events:none; background:var(--ink); color:var(--bg); border-radius:8px; padding:6px 10px; font-size:.82rem; line-height:1.35;
+    white-space:nowrap; transform:translate(-50%,-100%); opacity:0; transition:opacity .08s; z-index:2; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.92rem; }
+  th, td { text-align:right; padding:7px 8px; border-top:1px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:600; border-top:0; font-size:.82rem; }
+  .scroll { overflow-x:auto; }
+  .good { color:var(--good); font-weight:700; } .bad { color:var(--bad); font-weight:700; }
+  .more { margin-top:8px; }
+  .note { color:var(--muted); font-size:.82rem; margin-top:10px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>⛳ Word Golf · Stats</h1>
+    <div class="ctl" id="ctl" hidden>
+      <label class="note" for="range" style="margin:0">Last</label>
+      <select id="range"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select>
+      <button class="sec" id="refresh" type="button">Refresh</button>
+      <button class="sec" id="forget" type="button">Forget token</button>
+    </div>
+  </header>
+
+  <form class="card" id="gate" autocomplete="off">
+    <h2>Admin token</h2>
+    <p>Enter the <code>ADMIN_TOKEN</code> you set in Cloudflare. It stays in this browser and is sent only to this site.</p>
+    <div class="ctl"><input type="password" id="token" aria-label="Admin token" required><button class="pri" type="submit">Show stats</button></div>
+    <div class="err" id="gate-err" role="alert"></div>
+  </form>
+
+  <div id="board" hidden>
+    <div class="kpis" id="kpis"></div>
+
+    <section class="card">
+      <div class="head"><h2>Daily players</h2><button class="sec" id="viewtoggle" type="button" aria-pressed="false">Show as table</button></div>
+      <div class="legend"><span><i style="background:var(--a)"></i>Played</span><span><i style="background:var(--b)"></i>Finished</span></div>
+      <div id="chart"><div id="tip" role="status"></div></div>
+      <div class="scroll" id="daily-table" hidden></div>
+      <div class="note">Live daily puzzles only (archive and replay rounds are excluded). Days are UTC. “Players” are distinct anonymous devices.</div>
+    </section>
+
+    <section class="card"><h2>Puzzle difficulty</h2><div class="scroll" id="puzzles"></div>
+      <div class="note">Avg vs par: negative is better than par. Par is the shortest route + 1, so −1 means the shortest route was found.</div></section>
+
+    <section class="card"><h2>Coming back</h2><div class="scroll" id="retention"></div>
+      <div class="note">Share of each day’s first-time players who played again 1 and 7 days later. A dash means that day hasn’t happened yet.</div></section>
+
+    <section class="card"><h2>What people use</h2><div class="scroll" id="features"></div></section>
+  </div>
+</main>
+
+<script>
+(function () {
+  var KEY = 'oea:admintoken';
+  var $ = function (id) { return document.getElementById(id); };
+  var data = null, showTable = false;
+
+  function h(tag, props, kids) {
+    var e = document.createElement(tag);
+    for (var k in props || {}) { if (k === 'text') e.textContent = props[k]; else if (k === 'cls') e.className = props[k]; else e.setAttribute(k, props[k]); }
+    (kids || []).forEach(function (c) { e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function svg(tag, attrs, text) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (var k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  var pct = function (a, b) { return b ? Math.round(100 * a / b) + '%' : '–'; };
+  var num = function (n) { return n == null ? '–' : String(n); };
+  var vs = function (v) { return v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v); };
+
+  // ---- token + loading ----
+  function getToken() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function setToken(t) { try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch (e) {} }
+  function gate(msg) {
+    $('gate').hidden = false; $('board').hidden = true; $('ctl').hidden = true; $('gate-err').textContent = msg || '';
+    $('token').focus();
+  }
+  function load() {
+    var token = getToken();
+    if (!token) return gate('');
+    $('refresh').disabled = true;
+    fetch('/admin/summary?days=' + $('range').value, { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 401) { setToken(''); throw new Error('That token was not accepted.'); }
+        if (!r.ok) throw new Error('The server answered ' + r.status + '.');
+        return r.json();
+      })
+      .then(function (d) { data = d; $('gate').hidden = true; $('board').hidden = false; $('ctl').hidden = false; render(); })
+      .catch(function (e) { gate(e.message || 'Could not load stats.'); })
+      .then(function () { $('refresh').disabled = false; });
+  }
+
+  // ---- pieces ----
+  function kpi(value, label, sub) { return h('div', { cls: 'kpi' }, [h('b', { text: value }), h('span', { text: label }), h('small', { text: sub || '' })]); }
+
+  function retentionRate(rows, key, daysLater) {
+    var today = Date.parse(data.today + 'T00:00:00Z'), n = 0, back = 0;
+    rows.forEach(function (r) {
+      if (Date.parse(r.cohort + 'T00:00:00Z') + daysLater * 864e5 <= today) { n += r.players; back += r[key]; }
+    });
+    return n ? { n: n, back: back } : null;
+  }
+
+  function fillDays() {
+    var map = {}; data.daily.forEach(function (d) { map[d.day] = d; });
+    var out = [], end = Date.parse(data.today + 'T00:00:00Z');
+    for (var i = data.days - 1; i >= 0; i--) {
+      var day = new Date(end - i * 864e5).toISOString().slice(0, 10);
+      out.push(map[day] || { day: day, players: 0, started: 0, finished: 0, shared: 0 });
+    }
+    return out;
+  }
+
+  function niceMax(v) {
+    if (v <= 5) return 5;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+
+  function chart(days) {
+    var box = $('chart'), W = Math.max(300, box.clientWidth || 720), H = 230, L = 34, R = 6, T = 8, B = 26, iw = W - L - R, ih = H - T - B;
+    var old = box.querySelector('svg'); if (old) old.remove();
+    var max = niceMax(Math.max.apply(null, days.map(function (d) { return d.players; }).concat([1])));
+    var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Daily players and finishers over the last ' + data.days + ' days' });
+    [0, 0.5, 1].forEach(function (f) {
+      var y = T + ih - f * ih;
+      s.appendChild(svg('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: 'var(--grid)', 'stroke-width': 1 }));
+      s.appendChild(svg('text', { x: L - 6, y: y + 4, 'text-anchor': 'end' }, String(Math.round(f * max))));
+    });
+    var slot = iw / days.length, bw = Math.max(2, Math.min(28, slot - 2));
+    var tip = $('tip');
+    days.forEach(function (d, i) {
+      var cx = L + slot * i + slot / 2, x = cx - bw / 2;
+      var hp = d.players / max * ih, hf = d.finished / max * ih;
+      if (d.players) s.appendChild(svg('rect', { x: x, y: T + ih - hp, width: bw, height: hp, rx: 3, fill: 'var(--a)' }));
+      if (d.finished) s.appendChild(svg('rect', { x: x, y: T + ih - hf, width: bw, height: hf, rx: 3, fill: 'var(--b)' }));
+      var step = Math.ceil(days.length / Math.max(3, Math.floor(iw / 60)));
+      if (i % step === 0 || i === days.length - 1) { var last = i === days.length - 1; s.appendChild(svg('text', { x: last ? W - R : cx, y: H - 8, 'text-anchor': last ? 'end' : 'middle' }, d.day.slice(5))); }
+      var hit = svg('rect', { x: L + slot * i, y: T, width: slot, height: ih, fill: 'transparent', tabindex: 0,
+        'aria-label': d.day + ': ' + d.players + ' played, ' + d.finished + ' finished' });
+      function show() {
+        tip.textContent = d.day + ' · ' + d.players + ' played · ' + d.finished + ' finished · ' + d.shared + ' shared';
+        tip.style.left = Math.min(Math.max(cx / W * box.clientWidth, 80), box.clientWidth - 80) + 'px';
+        tip.style.top = Math.max(T + ih - Math.max(hp, 16), 36) / H * box.clientHeight + 'px';
+        tip.style.opacity = 1;
+      }
+      hit.addEventListener('pointerenter', show); hit.addEventListener('focus', show);
+      hit.addEventListener('pointerleave', function () { tip.style.opacity = 0; }); hit.addEventListener('blur', function () { tip.style.opacity = 0; });
+      s.appendChild(hit);
+    });
+    box.insertBefore(s, tip);
+  }
+
+  var expanded = {};
+  /** A table that shows its first `cap` rows and a button for the rest. */
+  function capped(key, cols, rows, cap) {
+    var box = h('div'), all = expanded[key], shown = all ? rows : rows.slice(0, cap);
+    box.appendChild(table(cols, shown));
+    if (rows.length > cap) {
+      var b = h('button', { cls: 'sec more', type: 'button', text: all ? 'Show fewer' : 'Show all ' + rows.length });
+      b.addEventListener('click', function () { expanded[key] = !all; render(); });
+      box.appendChild(b);
+    }
+    return box;
+  }
+
+  function table(cols, rows) {
+    var t = h('table'), hr = h('tr');
+    cols.forEach(function (c) { hr.appendChild(h('th', { text: c, scope: 'col' })); });
+    t.appendChild(h('thead', {}, [hr]));
+    var tb = h('tbody');
+    rows.forEach(function (r) { tb.appendChild(h('tr', {}, r.map(function (c) {
+      return c && typeof c === 'object' ? h('td', { cls: c.cls || '', text: c.text }) : h('td', { text: c });
+    }))); });
+    t.appendChild(tb);
+    return rows.length ? t : h('div', { cls: 'note', text: 'No data in this window yet.' });
+  }
+  var cell = function (text, cls) { return { text: text, cls: cls }; };
+
+  function render() {
+    var t = data.totals, days = fillDays();
+    var d1 = retentionRate(data.retention, 'day1', 1), d7 = retentionRate(data.retention, 'day7', 7);
+    $('kpis').replaceChildren(
+      kpi(num(t.players), 'Players', 'distinct devices, last ' + data.days + ' days'),
+      kpi(pct(t.finished, t.started), 'Finish rate', t.finished + ' of ' + t.started + ' who started'),
+      kpi(vs(t.avg_vs_par), 'Avg vs par', 'on finished holes'),
+      kpi(pct(t.shared, t.finished), 'Share rate', t.shared + ' shared'),
+      kpi(d1 ? pct(d1.back, d1.n) : '–', 'Back next day', d1 ? d1.back + ' of ' + d1.n + ' new players' : 'needs a full day of data'),
+      kpi(d7 ? pct(d7.back, d7.n) : '–', 'Back after a week', d7 ? d7.back + ' of ' + d7.n + ' new players' : 'needs a week of data')
+    );
+    chart(days);
+    $('daily-table').replaceChildren(capped('daily', ['Day', 'Played', 'Started', 'Finished', 'Shared'],
+      days.slice().reverse().map(function (d) { return [d.day, num(d.players), num(d.started), num(d.finished), num(d.shared)]; }), 14));
+    $('chart').hidden = showTable; $('daily-table').hidden = !showTable;
+    $('puzzles').replaceChildren(capped('puzzles', ['Hole', 'Mode', 'Started', 'Finished', 'Finish %', 'Avg vs par', 'Birdies', 'Mulligans'],
+      data.puzzles.map(function (p) {
+        return ['#' + p.n, p.mode, num(p.started), num(p.finished), pct(p.finished, p.started),
+          cell(vs(p.avg_vs_par), p.avg_vs_par == null ? '' : p.avg_vs_par < 0 ? 'good' : p.avg_vs_par > 1 ? 'bad' : ''),
+          num(p.birdies), num(p.mulligans)];
+      }), 10));
+    $('retention').replaceChildren(capped('retention', ['First played', 'New players', 'Back day 1', 'Back day 7'],
+      data.retention.map(function (r) {
+        var today = Date.parse(data.today + 'T00:00:00Z'), c = Date.parse(r.cohort + 'T00:00:00Z');
+        return [r.cohort, num(r.players), c + 864e5 <= today ? r.day1 + ' (' + pct(r.day1, r.players) + ')' : '–',
+          c + 7 * 864e5 <= today ? r.day7 + ' (' + pct(r.day7, r.players) + ')' : '–'];
+      }), 10));
+    var by = {}; data.features.forEach(function (f) { (by[f.mode] = by[f.mode] || {})[f.e] = f.count; });
+    var modes = Object.keys(by).sort();
+    $('features').replaceChildren(table(['Mode', 'Views', 'First strokes', 'Finishes', 'Undos', 'Restarts', 'Replays', 'Shares'],
+      modes.map(function (m) { var x = by[m]; return [m, num(x.view || 0), num(x.first_stroke || 0), num(x.finish || 0), num(x.undo || 0),
+        num(x.restart || 0), num(x.replay || 0), num(x.share || 0)]; })));
+  }
+
+  // ---- wiring ----
+  $('gate').addEventListener('submit', function (e) { e.preventDefault(); setToken($('token').value.trim()); $('token').value = ''; load(); });
+  $('range').addEventListener('change', load);
+  $('refresh').addEventListener('click', load);
+  $('forget').addEventListener('click', function () { setToken(''); data = null; gate('Token forgotten.'); });
+  $('viewtoggle').addEventListener('click', function () {
+    showTable = !showTable; $('viewtoggle').setAttribute('aria-pressed', String(showTable));
+    $('viewtoggle').textContent = showTable ? 'Show as chart' : 'Show as table'; render();
+  });
+  addEventListener('resize', function () { if (data) chart(fillDays()); });
+  load();
+})();
+</script>
+</body>
+</html>

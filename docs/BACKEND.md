@@ -27,6 +27,10 @@ If the first deploy complains about the database: D1 → Create database `word-g
 `npm run deploy` builds and deploys with your own `wrangler login`; `npm run secret` sets `ADMIN_TOKEN`.
 
 ## Reading the data
+Open **`https://wordgolf.app/dashboard`** and enter your `ADMIN_TOKEN` (kept in that browser only). It shows players, finish rate, average strokes vs par,
+share rate, next-day and week-later return, a daily chart (with a table view), per-puzzle difficulty and feature use. The page itself holds no data.
+
+Or read the raw numbers:
 `GET https://wordgolf.app/admin/summary?days=30` with `Authorization: Bearer <ADMIN_TOKEN>`, or run the SQL in
 `worker/queries.sql` from the D1 console (dashboard → Storage & Databases → D1 → `word-golf` → Console).
 

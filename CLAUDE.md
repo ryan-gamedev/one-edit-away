@@ -19,7 +19,7 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 - `src/feedback/` – `cues` (event → sound + haptic table), `sounds` + `voices` + `sound-types`, `haptics`, `fx` (animation helpers).
 - `src/main.ts` – wires the modules together; calls each module's `initX()` and the three `start…` subscribers.
 - `scripts/` – `build-words.ts`, `build-daily.ts` (run with tsx; they regenerate `src/data/`), `build-og.ts` (the preview image), `build-site.ts` (assembles `pages-dist/`, which `wrangler.jsonc` serves), `social-tags.ts` (link-preview tags).
-- `worker/` – the Worker that stores the events in D1 (`schema.ts` creates the table; `validate.ts` is pure and tested from the main suite; own `package.json` only for its type-check). `site/` – static files served beside the game (`og.png`, `_headers`). `wrangler.jsonc` ties game + Worker into one Cloudflare project. See `docs/BACKEND.md`.
+- `worker/` – the Worker that stores the events in D1 (`schema.ts` creates the table; `validate.ts` is pure and tested from the main suite; own `package.json` only for its type-check). `site/` – static files served beside the game (`og.png`, `_headers`, `dashboard.html` = the token-gated stats page at `/dashboard`). `wrangler.jsonc` ties game + Worker into one Cloudflare project. See `docs/BACKEND.md`.
 - `test/` – `unit/` (Vitest), `golden/` (frozen puzzle output + time-zone checks), `e2e/` (Playwright against the built file), `fixtures/` (saved-data samples).
 
 ## Commands
