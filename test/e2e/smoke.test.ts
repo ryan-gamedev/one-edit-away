@@ -1,6 +1,7 @@
 // Browser smoke test: drives the real page the way a player does. E2E_ROOT selects the page (default: the built page in dist/).
 import { test, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { fileURLToPath } from "node:url";
 import { serve, type Served } from "./serve";
 import { route } from "./solve";
 import { must } from "../helpers";
@@ -14,7 +15,7 @@ import {
   history,
 } from "../fixtures/storage";
 
-const ROOT = process.env.E2E_ROOT ?? new URL("../../dist/", import.meta.url).pathname;
+const ROOT = process.env.E2E_ROOT ?? fileURLToPath(new URL("../../dist/", import.meta.url));
 let server: Served, browser: Browser, context: BrowserContext, page: PageWithErrors;
 
 /** A page that collects its own console errors. */

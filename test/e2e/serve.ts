@@ -26,7 +26,7 @@ export function serve(root: string): Promise<Served> {
       "",
     );
     try {
-      const file = join(root, path.endsWith("/") ? path + "index.html" : path);
+      const file = join(root, /[\\/]$/.test(path) ? path + "index.html" : path);
       const body = await readFile(file);
       res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
       res.end(body);
