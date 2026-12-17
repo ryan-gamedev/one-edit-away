@@ -2,10 +2,10 @@
 // Events carry counts and scores only. They never carry a word, a path or anything that identifies a person.
 import type { Action, AppState, Live } from "./game";
 import { isLive, strokes } from "./game";
-import type { Mode } from "./types";
+import type { Mode, RejectReason } from "./types";
 
 /** Every event the game can report. The server accepts exactly these (a test keeps the two lists in step). */
-export const EVENT_NAMES = ["view", "first_stroke", "finish", "undo", "restart", "replay", "share"] as const;
+export const EVENT_NAMES = ["view", "first_stroke", "finish", "undo", "restart", "replay", "share", "reject"] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 
 export interface GameEvent {
@@ -19,6 +19,8 @@ export interface GameEvent {
   strokes?: number;
   par?: number;
   tb?: number;
+  /** `reject` only: why a submitted word was refused. Never the word itself. */
+  why?: RejectReason;
 }
 
 /** The event for `name` happening in game `g`. `liveDay` is whether the page follows today's date (not an archive link). */
@@ -30,6 +32,11 @@ export function gameEvent(name: EventName, g: Live, liveDay: boolean): GameEvent
     ev.tb = g.round.tb;
   }
   return ev;
+}
+
+/** The event for a submitted word being refused, or none during a practice replay. */
+export function rejectEvents(why: RejectReason, g: Live, liveDay: boolean): GameEvent[] {
+  return g.replay ? [] : [{ ...gameEvent("reject", g, liveDay), why }];
 }
 
 /** The events one dispatched action causes (usually none). Practice replays of a finished hole report only `replay`. */

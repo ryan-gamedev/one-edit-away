@@ -67,8 +67,21 @@ export interface BestRoute {
   locks: number[];
 }
 
+/** Why a typed word was refused, as a stable code (the `reason` beside it is display text and free to change). */
+export const REJECT_REASONS = [
+  "empty",
+  "not_letters",
+  "too_short",
+  "same_word",
+  "not_one_edit",
+  "not_in_list",
+  "bunker_letter",
+] as const;
+export type RejectReason = (typeof REJECT_REASONS)[number];
+
 export type MoveResult =
-  { ok: true; word: Word; locks?: number[] } | { ok: false; reason: string; lock?: true; lockAt?: number[] };
+  | { ok: true; word: Word; locks?: number[] }
+  | { ok: false; code: RejectReason; reason: string; lock?: true; lockAt?: number[] };
 
 /** Lifetime stats for one mode. */
 export interface Stats {

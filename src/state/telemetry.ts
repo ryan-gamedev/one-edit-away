@@ -1,7 +1,7 @@
 // Anonymous play events: what happened (counts and scores), never which words. See docs/BACKEND.md.
 // Off unless a build sets VITE_TELEMETRY_URL, and off for anyone who switches it off in Settings or sends Do Not Track.
 // Sending never affects play: events are queued, posted in small batches, and every failure is swallowed.
-import { eventsFor, gameEvent, type EventName } from "../domain";
+import { eventsFor, gameEvent, rejectEvents, type EventName, type RejectReason } from "../domain";
 import { isReady, live, subscribe } from "./game-store";
 import { LIVE_DAY, NO_SAVE } from "./launch";
 import { createOutbox } from "./outbox";
@@ -53,6 +53,12 @@ const telemetry = createOutbox({
 export function track(name: EventName): void {
   if (!isReady()) return;
   telemetry.track(gameEvent(name, live(), LIVE_DAY));
+}
+
+/** Report a submitted word being refused. A refusal changes no state, so there is no action to derive it from. */
+export function trackReject(why: RejectReason): void {
+  if (!isReady()) return;
+  for (const ev of rejectEvents(why, live(), LIVE_DAY)) telemetry.track(ev);
 }
 
 /** Start reporting how the game goes. Call once, at boot. */

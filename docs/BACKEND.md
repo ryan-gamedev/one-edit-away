@@ -5,7 +5,7 @@ The game is static files from `pages-dist/`; a small Worker (`worker/src/index.t
 and stores events in a D1 database. Same origin, so no CORS.
 
 ## What it records
-Counts and scores only: `view`, `first_stroke`, `finish` (strokes, par, mulligans), `undo`, `restart`, `replay`, `share`,
+Counts and scores only: `view`, `first_stroke`, `finish` (strokes, par, mulligans), `undo`, `restart`, `replay`, `share`, `reject` (a reason code such as `not_in_list`),
 with the mode, puzzle number, and a random per-device id. Never a word, a path, an IP address or an account.
 Off in any build without `VITE_TELEMETRY_URL`; off for Do Not Track / Global Privacy Control; off with the Settings switch.
 

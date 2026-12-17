@@ -6,12 +6,12 @@ export const MINLEN = 3; // dictionary words are 3–6 letters
 /** Validate a move (revisiting a word is allowed — it just costs another stroke); returns {ok:true, word} or {ok:false, reason}. */
 export function checkMove(current: Word, next: string, graph: Pick<WordGraph, "has">): MoveResult {
   next = next.trim().toLowerCase();
-  if (!next) return { ok: false, reason: "Type a word" };
-  if (!/^[a-z]+$/.test(next)) return { ok: false, reason: "Letters only, please" };
-  if (next.length < MINLEN) return { ok: false, reason: "Needs at least 3 letters" };
-  if (next === current) return { ok: false, reason: "Try a different word" };
-  if (!isOneEdit(current, next)) return { ok: false, reason: "Make just one edit" };
-  if (!graph.has(next)) return { ok: false, reason: "Not in our word list" };
+  if (!next) return { ok: false, code: "empty", reason: "Type a word" };
+  if (!/^[a-z]+$/.test(next)) return { ok: false, code: "not_letters", reason: "Letters only, please" };
+  if (next.length < MINLEN) return { ok: false, code: "too_short", reason: "Needs at least 3 letters" };
+  if (next === current) return { ok: false, code: "same_word", reason: "Try a different word" };
+  if (!isOneEdit(current, next)) return { ok: false, code: "not_one_edit", reason: "Make just one edit" };
+  if (!graph.has(next)) return { ok: false, code: "not_in_list", reason: "Not in our word list" };
   return { ok: true, word: next };
 }
 
@@ -40,7 +40,7 @@ export function checkBunkerMove(cur: Word, Ls: number[], next: string, graph: Pi
   if (!r.ok) return r;
   const locks = [...new Set(Ls.flatMap((L) => lockStep(cur, L, r.word)))];
   if (!locks.length) {
-    return { ok: false, lock: true, lockAt: Ls, reason: "Cannot edit bunker letter" };
+    return { ok: false, lock: true, lockAt: Ls, code: "bunker_letter", reason: "Cannot edit bunker letter" };
   }
   return { ...r, locks };
 }

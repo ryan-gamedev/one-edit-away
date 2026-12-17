@@ -1,7 +1,16 @@
 // What the telemetry endpoint accepts. Pure, so the main test suite can run it. Anything off-spec rejects the whole batch.
 // The lists below must match src/domain/events.ts; test/unit/telemetry.test.ts checks they do.
 
-export const EVENTS = ["view", "first_stroke", "finish", "undo", "restart", "replay", "share"] as const;
+export const EVENTS = ["view", "first_stroke", "finish", "undo", "restart", "replay", "share", "reject"] as const;
+export const REASONS = [
+  "empty",
+  "not_letters",
+  "too_short",
+  "same_word",
+  "not_one_edit",
+  "not_in_list",
+  "bunker_letter",
+] as const;
 export const MODES = ["classic", "bunker"] as const;
 export const MAX_EVENTS = 20;
 export const MAX_BODY = 8192;
@@ -14,6 +23,7 @@ export interface Row {
   strokes: number | null;
   par: number | null;
   tb: number | null;
+  why: string | null;
 }
 export interface Batch {
   pid: string;
@@ -53,6 +63,7 @@ export function parseBatch(text: string): Batch | null {
       ["tb", 0, 99],
     ] as const)
       if (ev[k] !== undefined && !int(ev[k], lo, hi)) return null;
+    if (ev.e === "reject" ? !has(REASONS, ev.why) : ev.why !== undefined) return null;
     rows.push({
       e: ev.e,
       mode: ev.mode,
@@ -61,6 +72,7 @@ export function parseBatch(text: string): Batch | null {
       strokes: (ev.strokes as number | undefined) ?? null,
       par: (ev.par as number | undefined) ?? null,
       tb: (ev.tb as number | undefined) ?? null,
+      why: (ev.why as string | undefined) ?? null,
     });
   }
   return { pid: body.pid, rows };

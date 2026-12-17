@@ -11,6 +11,7 @@ import { openModal } from "./modal";
 import { rowEl } from "./row";
 import { keepVisible } from "./scroll";
 import { dispatch, isReady, live } from "../state/game-store";
+import { trackReject } from "../state/telemetry";
 
 // ---- a stroke lands. The draft's own tiles + label are moved into the committed row (same elements, same spot), so they
 //      visibly *become* the stroke: dashed → solid, a little hop, label stamps on. ----
@@ -181,7 +182,10 @@ export function retireKeyboard() {
 export function submit() {
   if (!ready() || done()) return;
   const r = tryMove(live(), word(), DICT);
-  if (!r.ok) return rejectDraft(r.reason, r.lockAt);
+  if (!r.ok) {
+    trackReject(r.code);
+    return rejectDraft(r.reason, r.lockAt);
+  }
   dispatch({ type: "step", word: r.word, locks: r.locks });
 }
 

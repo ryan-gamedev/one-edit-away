@@ -86,6 +86,7 @@ test("checkMove", () => {
   assert.ok(checkMove("cat", "bat", graph).ok);
   assert.ok(checkMove("cat", "cot", graph).ok, "going back to an earlier word is fine");
   assert.equal(refused(checkMove("cat", "at", graph)).reason, "Needs at least 3 letters");
+  assert.equal(refused(checkMove("cat", "at", graph)).code, "too_short");
   assert.ok(!checkMove("cat", "dog", graph).ok);
   assert.ok(!checkMove("cat", "cqt", graph).ok);
 });

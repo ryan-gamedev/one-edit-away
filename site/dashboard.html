@@ -93,6 +93,9 @@
     <section class="card"><h2>Coming back</h2><div class="scroll" id="retention"></div>
       <div class="note">Share of each day’s first-time players who played again 1 and 7 days later. A dash means that day hasn’t happened yet.</div></section>
 
+    <section class="card"><h2>Why words get rejected</h2><div class="scroll" id="rejects"></div>
+      <div class="note">Counted when someone submits a word and it is refused. The words themselves are never recorded.</div></section>
+
     <section class="card"><h2>What people use</h2><div class="scroll" id="features"></div></section>
   </div>
 </main>
@@ -255,6 +258,11 @@
         return [r.cohort, num(r.players), c + 864e5 <= today ? r.day1 + ' (' + pct(r.day1, r.players) + ')' : '–',
           c + 7 * 864e5 <= today ? r.day7 + ' (' + pct(r.day7, r.players) + ')' : '–'];
       }), 10));
+    var why = { empty: 'Nothing typed', not_letters: 'Not letters', too_short: 'Under 3 letters', same_word: 'Same word again',
+      not_one_edit: 'More than one edit', not_in_list: 'Not in our word list', bunker_letter: 'Edited the stuck tile' };
+    var rj = data.rejects || [], total = rj.reduce(function (s, r) { return s + r.count; }, 0);
+    $('rejects').replaceChildren(table(['Reason', 'Mode', 'Times', 'Share of rejections', 'Players'],
+      rj.map(function (r) { return [why[r.why] || r.why, r.mode, num(r.count), pct(r.count, total), num(r.players)]; })));
     var by = {}; data.features.forEach(function (f) { (by[f.mode] = by[f.mode] || {})[f.e] = f.count; });
     var modes = Object.keys(by).sort();
     $('features').replaceChildren(table(['Mode', 'Views', 'First strokes', 'Finishes', 'Undos', 'Restarts', 'Replays', 'Shares'],

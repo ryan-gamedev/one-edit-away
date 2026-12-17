@@ -1,6 +1,6 @@
 // The telemetry endpoint. POST /e stores a batch of anonymous play events; GET /admin/summary reads them back.
 // Stores no IP address, user agent or words: only the validated fields in validate.ts plus a server timestamp.
-import { SCHEMA } from "./schema";
+import { MIGRATIONS, SCHEMA } from "./schema";
 import { summary } from "./summary";
 import { MAX_BODY, parseBatch } from "./validate";
 
@@ -28,7 +28,16 @@ function sameToken(a: string, b: string): boolean {
 /** Create the table once per Worker instance (IF NOT EXISTS makes repeats harmless). */
 let ready: Promise<unknown> | null = null;
 function ensureSchema(db: D1Database): Promise<unknown> {
-  ready ??= db.batch(SCHEMA.map((sql) => db.prepare(sql))).catch((err: unknown) => {
+  ready ??= (async () => {
+    await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
+    for (const sql of MIGRATIONS)
+      await db
+        .prepare(sql)
+        .run()
+        .catch((err: unknown) => {
+          if (!String(err).includes("duplicate column")) throw err;
+        });
+  })().catch((err: unknown) => {
     ready = null;
     throw err;
   });
@@ -45,10 +54,10 @@ async function store(req: Request, env: Env): Promise<Response> {
   await ensureSchema(env.DB);
   const now = Date.now();
   const insert = env.DB.prepare(
-    "INSERT INTO events (ts, pid, e, mode, n, live, strokes, par, tb) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO events (ts, pid, e, mode, n, live, strokes, par, tb, why) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   await env.DB.batch(
-    batch.rows.map((r) => insert.bind(now, batch.pid, r.e, r.mode, r.n, r.live, r.strokes, r.par, r.tb)),
+    batch.rows.map((r) => insert.bind(now, batch.pid, r.e, r.mode, r.n, r.live, r.strokes, r.par, r.tb, r.why)),
   );
   return reply(204);
 }
