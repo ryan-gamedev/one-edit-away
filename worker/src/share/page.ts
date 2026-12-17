@@ -2,10 +2,10 @@
 import { dayOfPuzzle, scoreName, type PuzzleRow, type SharedRound } from "../../../src/domain";
 import { PREVIEW_H, PREVIEW_W } from "./preview-size";
 import { tierColor } from "./scene";
-import { drawTime, roundSvg } from "./svg";
+import { roundSvg } from "./svg";
 
-/** How long the finished drawing stays up before the game opens, in seconds. */
-const HOLD = 1.4;
+/** Seconds before the game opens: about ten for a typical round. The drawing finishes well before this and stays up. */
+export const openAfter = (strokes: number): number => 1.75 + strokes * Math.min(2, 8.25 / strokes);
 
 /** Where "Play this hole" goes. The game ignores a date that isn't in the past, so today's link opens today's round. */
 export const playPath = (round: SharedRound): string => `/#${round.mode}&date=${dayOfPuzzle(round.number)}`;
@@ -22,7 +22,7 @@ export function sharePage(
     title = `Word Golf ${noun} #${round.number}: ${row.start.toUpperCase()} → ${row.goal.toUpperCase()}`,
     description = `${scoreName(strokes, row.par)} in ${strokes} (par ${row.par}). Can you beat it?`,
     url = `${origin}/s/${code}`,
-    wait = Math.round((drawTime(strokes) + HOLD) * 1000);
+    wait = Math.round(openAfter(strokes) * 1000);
   const tags: [string, string, string][] = [
     ["property", "og:type", "website"],
     ["property", "og:site_name", "Word Golf"],

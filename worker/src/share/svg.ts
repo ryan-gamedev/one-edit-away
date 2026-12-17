@@ -3,8 +3,8 @@ import { scoreName, type PuzzleRow, type SharedRound } from "../../../src/domain
 import { H, W, scene, type Shape } from "./scene";
 
 const LEAD = 0.35;
-/** Seconds each stroke takes to draw: a typical round plays out in about ten seconds, and long ones speed up to fit. */
-const pace = (strokes: number): number => Math.min(2, 8.25 / strokes);
+/** Seconds each stroke takes to draw: a typical round plays out in about four seconds, and long ones speed up to fit. */
+const pace = (strokes: number): number => Math.min(1, 4.125 / strokes);
 /** How long the whole drawing takes, in seconds. */
 export const drawTime = (strokes: number): number => LEAD + strokes * pace(strokes);
 

@@ -10,6 +10,7 @@ import { roundPng } from "../../worker/src/share/raster";
 import { SCALE } from "../../worker/src/share/preview-size";
 import { scene } from "../../worker/src/share/scene";
 import { FACES } from "../../worker/src/share/glyphs";
+import { openAfter } from "../../worker/src/share/page";
 import { drawTime, roundSvg } from "../../worker/src/share/svg";
 
 const round: SharedRound = {
@@ -63,7 +64,10 @@ describe("share page", () => {
     expect(html).not.toContain("http-equiv");
   });
   it("caps the animation however long the round was", () => {
-    for (let n = 1; n <= 30; n++) expect(drawTime(n)).toBeLessThanOrEqual(8.61);
+    for (let n = 1; n <= 30; n++) {
+      expect(drawTime(n)).toBeLessThanOrEqual(4.48);
+      expect(openAfter(n)).toBeLessThanOrEqual(10.01);
+    }
   });
   it("draws one badge and one animated arc per stroke", () => {
     expect(roundSvg(round, row, -1).match(/rx="23"/g)).toHaveLength(5);
