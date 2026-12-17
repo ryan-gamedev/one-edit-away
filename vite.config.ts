@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { socialTags } from "./scripts/social-tags";
 
 const SEARCH_BLURB =
   "A daily word game themed as a golf scorecard. You turn a start word into a goal word one edit at a time: swap, add or remove one letter, " +
@@ -15,7 +16,9 @@ function wordGolf(): Plugin {
       order: "post",
       handler(html) {
         const meta = `<meta name="claude:search" content="${SEARCH_BLURB}">`;
-        return html.includes("claude:search") ? html : html.replace("</title>", `</title>\n${meta}`);
+        const social = socialTags(process.env.SITE_URL); // link previews, only when the build knows its domain
+        const tagged = html.includes("claude:search") ? html : html.replace("</title>", `</title>\n${meta}`);
+        return social ? tagged.replace("</head>", `${social}\n</head>`) : tagged;
       },
     },
     apply: "build",

@@ -10,15 +10,16 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 
 - `src/domain/` – pure game logic, no DOM, no storage. Import from `./domain` (the barrel), not the files.
   `types` (Word, DayKey, Mode, Puzzle…), `graph` (WordGraph), `calendar` (dateKey, puzzleNumber), `rng`, `moves` (checkMove, lockStep),
-  `search` (bestPath, lockedSearch), `scheduling` (variety, no-repeat), `generation` (dailyPuzzle, dailyBunker), `util` (`nth`, `need`), `scoring` (scoreName, shareText), `rules` (`Rules` per mode: classic, bunker; PuzzleRow), `game` (the `Game` union, `Action`, pure `reduce`, `tryMove`).
+  `search` (bestPath, lockedSearch), `scheduling` (variety, no-repeat), `generation` (dailyPuzzle, dailyBunker), `util` (`nth`, `need`), `scoring` (scoreName, shareText), `rules` (`Rules` per mode: classic, bunker; PuzzleRow), `game` (the `Game` union, `Action`, pure `reduce`, `tryMove`), `events` (the anonymous play events a game action causes; no words).
 - `src/data/` – `words.js` (+ hand-written `words.d.ts`), `puzzles.ts`, `bunkers.ts`: **generated, never hand-edit**.
-- `src/state/` – `game-store` (the one store: `game()`, `dispatch`, `subscribe`), `store` (read helpers over it + UI flags `S`), `effects` (saving after actions), `launch` (URL → mode/day/flags), `storage` (localStorage), `stats`.
+- `src/state/` – `game-store` (the one store: `game()`, `dispatch`, `subscribe`), `store` (read helpers over it + UI flags `S`), `effects` (saving after actions), `launch` (URL → mode/day/flags), `storage` (localStorage), `stats`, `outbox` (batching queue) + `telemetry` (sends play events when `VITE_TELEMETRY_URL` is set; opt-out and Do Not Track honoured).
 - `src/puzzles/` – `PuzzleSource` interface and `local-source` (prebuilt tables, then a live search). A backend would be a second source.
 - `src/ui/` – DOM. One file per concern: `draft-row` (the row being typed), `stroke` (a move lands + celebration), `keyboard`, `mount`/`mode-switch` (boot and switching), `render` (game → screen subscriber), `panels`/`banner` (hud, tray, banner), `sound-effects` (game → cues),
   `result`, `share` + `card`, `card-kit`, `card-route` (scorecard image), `load` (puzzle loading + error view), `dom-ids` (generated), `help`, `history`, `archive`, `settings`, `tray` (restart/undo), `modal`, `hud`, `row`, `dom` (`$`, `el`).
 - `src/feedback/` – `cues` (event → sound + haptic table), `sounds` + `voices` + `sound-types`, `haptics`, `fx` (animation helpers).
 - `src/main.ts` – wires the modules together; calls each module's `initX()` and the three `start…` subscribers.
-- `scripts/` – `build-words.ts`, `build-daily.ts` (run with tsx; they regenerate `src/data/`).
+- `scripts/` – `build-words.ts`, `build-daily.ts` (run with tsx; they regenerate `src/data/`), `build-og.ts` (the preview image), `build-site.ts` (assembles `pages-dist/`), `social-tags.ts` (link-preview tags).
+- `worker/` – the Cloudflare Worker + D1 schema that stores the events (own `package.json`; `worker/src/validate.ts` is pure and tested from the main suite). `site/` – static files served beside the game on Pages. See `docs/BACKEND.md`.
 - `test/` – `unit/` (Vitest), `golden/` (frozen puzzle output + time-zone checks), `e2e/` (Playwright against the built file), `fixtures/` (saved-data samples).
 
 ## Commands
@@ -26,6 +27,7 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 - `npm run check` – typecheck, lint, formatting, unit + golden tests (about 1 minute); run before every commit
 - `npm run test:e2e` – builds, then drives the built page in Chromium (about 15 seconds)
 - `npm run build` – single-file `dist/index.html`
+- `npm run build:site` – build plus `pages-dist/` for Cloudflare Pages (`SITE_URL=https://… ` adds link-preview tags; `VITE_TELEMETRY_URL=…` turns logging on). Run Worker steps from the root with `npm run worker:*`; see `docs/BACKEND.md`.
 
 ## Rules
 - Puzzle generation must stay deterministic, including the order the seeded RNG is consumed. `test/golden/golden.json` freezes it; regenerate only on purpose (`npx tsx test/golden/generate.ts --write`) because it changes shipped puzzles.
@@ -37,6 +39,7 @@ Layers, lowest first. A layer may import only from layers below it (ESLint enfor
 - Tests are TypeScript. `npm run typecheck` checks `src` and `test/` (the latter with `noUncheckedIndexedAccess` off).
 - Saved-game format changes must stay readable by old saves (see `test/fixtures/storage.ts`); saves are written with `v: 1`.
 - Never hand-edit `src/data/`.
+- Telemetry carries counts and scores only: never a word, a path or anything identifying. Keep it off by default, keep the opt-out, and keep `EVENT_NAMES` in `domain/events.ts` in step with `worker/src/validate.ts` (a test checks).
 
 ## Gotchas
 - Day keys are local-time `YYYY-MM-DD` (`dateKey`, branded `DayKey`); `puzzleNumber` and `build-daily` read them as UTC dates. Tests run under several time zones.

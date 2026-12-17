@@ -24,7 +24,10 @@
     "worker:db:init": "npm --prefix worker run db:init",
     "worker:secret": "npm --prefix worker exec -- wrangler secret put ADMIN_TOKEN",
     "worker:deploy": "npm --prefix worker run deploy",
-    "worker:login": "npm --prefix worker exec -- wrangler login"
+    "worker:login": "npm --prefix worker exec -- wrangler login",
+    "build:og": "tsx scripts/build-og.ts",
+    "build:site": "vite build && tsx scripts/build-site.ts",
+    "site:deploy": "npm --prefix worker exec -- wrangler pages deploy \"$PWD/pages-dist\" --project-name word-golf"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

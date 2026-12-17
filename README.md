@@ -43,6 +43,12 @@ The win card shows a best route (one, even when several tie). `bestPath` in `src
 true-minimum route, and among routes of that length picks the one with the fewest words outside the known (`FRIENDLY`) list, then the most common words.
 Whenever a known-words-only route of minimum length exists, that is the one shown. It is built on first win (graph ~0.3 s) and cached per puzzle.
 
+## Hosting and stats
+
+Optional and off by default. A Cloudflare Worker + D1 database (`worker/`) can collect anonymous play events (counts and scores, never words or identity)
+so you can see retention and difficulty; the game is served from Cloudflare Pages (`npm run build:site`, with `SITE_URL` for link previews).
+Players can switch stats off in Settings, and Do Not Track is honoured. Setup and the privacy statement: `docs/BACKEND.md`.
+
 ## Run
 
 Vite + TypeScript. The production build is one self-contained `dist/index.html` (font inlined, no external requests).

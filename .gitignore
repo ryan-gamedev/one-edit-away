@@ -3,3 +3,4 @@ dist/
 test-results/
 playwright-report/
 worker/node_modules/
+pages-dist/
