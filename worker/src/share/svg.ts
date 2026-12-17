@@ -3,14 +3,17 @@ import { scoreName, type PuzzleRow, type SharedRound } from "../../../src/domain
 import { H, W, scene, type Shape } from "./scene";
 
 const LEAD = 0.35;
-/** Seconds each stroke takes to draw. Long rounds speed up, so nobody waits more than a few seconds to play. */
-const pace = (strokes: number): number => Math.min(0.42, 2.5 / strokes);
+/** Seconds each stroke takes to draw: a typical round plays out in about ten seconds, and long ones speed up to fit. */
+const pace = (strokes: number): number => Math.min(2, 8.25 / strokes);
 /** How long the whole drawing takes, in seconds. */
 export const drawTime = (strokes: number): number => LEAD + strokes * pace(strokes);
 
 function element(s: Shape, sand: boolean, each: number): string {
+  const sec = (n: number): number => Math.round(n * 100) / 100;
   const delay = (step: number): string =>
-    `style="animation-delay:${Math.round((LEAD + step * each) * 100) / 100}s;animation-duration:${Math.round(each * 100) / 100}s"`;
+    `style="animation-delay:${sec(LEAD + step * each)}s;animation-duration:${sec(each)}s"`;
+  // a stroke's badge pops as its arc reaches the top
+  const popAt = (step: number): string => ` class="pop" style="animation-delay:${sec(LEAD + (step + 0.45) * each)}s"`;
   switch (s.kind) {
     case "rect":
     case "ellipse": {
@@ -18,7 +21,7 @@ function element(s: Shape, sand: boolean, each: number): string {
         `fill="${s.fill}"` +
         (s.opacity ? ` opacity="${s.opacity}"` : "") +
         (s.stroke ? ` stroke="${s.stroke}" stroke-width="${s.strokeWidth}"` : "");
-      const pop = s.step === undefined ? "" : ` class="pop" ${delay(s.step)}`;
+      const pop = s.step === undefined ? "" : popAt(s.step);
       return s.kind === "rect"
         ? `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${s.r}" ${paint}/>`
         : `<ellipse${pop} cx="${s.cx}" cy="${s.cy}" rx="${s.rx}" ry="${s.ry}" ${paint}/>`;
@@ -40,7 +43,7 @@ function element(s: Shape, sand: boolean, each: number): string {
       );
     }
     case "text": {
-      const pop = s.step === undefined ? "" : ` class="pop" ${delay(s.step)}`;
+      const pop = s.step === undefined ? "" : popAt(s.step);
       return (
         `<text${pop} x="${s.x}" y="${s.y}" font-size="${s.size}" text-anchor="${s.anchor}" fill="${s.fill}"` +
         (s.spacing ? ` letter-spacing="${s.spacing}"` : "") +

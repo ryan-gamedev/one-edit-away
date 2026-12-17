@@ -62,8 +62,8 @@ describe("share page", () => {
     expect(html).toContain("location.replace(link.href)");
     expect(html).not.toContain("http-equiv");
   });
-  it("keeps the wait short however long the round was", () => {
-    for (let n = 1; n <= 30; n++) expect(drawTime(n)).toBeLessThanOrEqual(2.86);
+  it("caps the animation however long the round was", () => {
+    for (let n = 1; n <= 30; n++) expect(drawTime(n)).toBeLessThanOrEqual(8.61);
   });
   it("draws one badge and one animated arc per stroke", () => {
     expect(roundSvg(round, row, -1).match(/rx="23"/g)).toHaveLength(5);
