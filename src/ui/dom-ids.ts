@@ -61,10 +61,14 @@ export interface ElementMap {
   "share-text": HTMLPreElement;
   "slides": HTMLDivElement;
   "stats": HTMLDivElement;
+  "stats-note": HTMLParagraphElement;
   "sw-dark": HTMLButtonElement;
   "sw-dark-l": HTMLSpanElement;
   "sw-sound": HTMLButtonElement;
   "sw-sound-l": HTMLSpanElement;
+  "sw-stats": HTMLButtonElement;
+  "sw-stats-l": HTMLSpanElement;
+  "sw-stats-row": HTMLDivElement;
   "t-chip": HTMLSpanElement;
   "t-restart": HTMLButtonElement;
   "t-undo": HTMLButtonElement;

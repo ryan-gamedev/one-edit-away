@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "noUncheckedIndexedAccess": false },
-  "include": ["."],
+  "include": [".", "../src/env.d.ts"],
   "exclude": []
 }

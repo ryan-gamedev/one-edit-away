@@ -7,6 +7,7 @@ import { modeName, path, finalStats, mulligans, replaying, puzzle } from "../sta
 import { cardBlob, renderCard } from "./card";
 import { openModal } from "./modal";
 import { shareUrl } from "./result";
+import { track } from "../state/telemetry";
 
 export const flashLabel = (b: HTMLElement, msg: string, was: string, bad?: boolean) => {
   b.textContent = msg;
@@ -55,6 +56,7 @@ export function initShare(): void {
     b.disabled = true;
     b.textContent = "Drawing…";
     cue(CUE.SHARE_TAP);
+    track("share");
     try {
       const file = await cardFile();
       // the card image plus the bare link; never the ASCII score text (that stays in the result panel's copy)

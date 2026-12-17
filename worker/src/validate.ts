@@ -1,0 +1,67 @@
+// What the telemetry endpoint accepts. Pure, so the main test suite can run it. Anything off-spec rejects the whole batch.
+// The lists below must match src/domain/events.ts; test/unit/telemetry.test.ts checks they do.
+
+export const EVENTS = ["view", "first_stroke", "finish", "undo", "restart", "replay", "share"] as const;
+export const MODES = ["classic", "bunker"] as const;
+export const MAX_EVENTS = 20;
+export const MAX_BODY = 8192;
+
+export interface Row {
+  e: string;
+  mode: string;
+  n: number;
+  live: 0 | 1;
+  strokes: number | null;
+  par: number | null;
+  tb: number | null;
+}
+export interface Batch {
+  pid: string;
+  rows: Row[];
+}
+
+const int = (v: unknown, lo: number, hi: number): v is number =>
+  Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi;
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const has = (list: readonly string[], v: unknown): v is string => typeof v === "string" && list.includes(v);
+
+/** The rows to store, or null if the body is not a well-formed batch. Only known fields are kept. */
+export function parseBatch(text: string): Batch | null {
+  if (text.length > MAX_BODY) return null;
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isObj(body) || typeof body.pid !== "string" || !/^[0-9a-f-]{16,40}$/.test(body.pid)) return null;
+  const events = body.events;
+  if (!Array.isArray(events) || events.length < 1 || events.length > MAX_EVENTS) return null;
+  const rows: Row[] = [];
+  for (const ev of events as unknown[]) {
+    if (
+      !isObj(ev) ||
+      !has(EVENTS, ev.e) ||
+      !has(MODES, ev.mode) ||
+      !int(ev.n, 1, 99999) ||
+      typeof ev.live !== "boolean"
+    )
+      return null;
+    for (const [k, lo, hi] of [
+      ["strokes", 0, 99],
+      ["par", 1, 30],
+      ["tb", 0, 99],
+    ] as const)
+      if (ev[k] !== undefined && !int(ev[k], lo, hi)) return null;
+    rows.push({
+      e: ev.e,
+      mode: ev.mode,
+      n: ev.n,
+      live: ev.live ? 1 : 0,
+      strokes: (ev.strokes as number | undefined) ?? null,
+      par: (ev.par as number | undefined) ?? null,
+      tb: (ev.tb as number | undefined) ?? null,
+    });
+  }
+  return { pid: body.pid, rows };
+}

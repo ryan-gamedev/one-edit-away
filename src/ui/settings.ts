@@ -1,6 +1,7 @@
 import { $, must } from "./dom";
 import { cue, CUE } from "../feedback/cues";
 import { sounds } from "../feedback/sounds";
+import { setTelemetry, telemetryConfigured, telemetryOn } from "../state/telemetry";
 import { openModal } from "./modal";
 
 // ---- theme: light/dark toggle. The inline script in index.html sets <html data-theme> before first paint; the choice is remembered, and until one is made we follow the OS. ----
@@ -18,6 +19,7 @@ export function applyTheme(t: "light" | "dark", saved: boolean): void {
 
 // ---- settings: sound and dark mode as switches (the sounds themselves live in src/sounds.js; haptics are unaffected) ----
 export const syncSoundSwitch = () => $("sw-sound").setAttribute("aria-checked", String(sounds.enabled));
+const syncStatsSwitch = () => $("sw-stats").setAttribute("aria-checked", String(telemetryOn()));
 
 /** Attach this module's listeners to the page. Call once, at boot. */
 export function initSettings(): void {
@@ -49,8 +51,17 @@ export function initSettings(): void {
     cue(CUE.SOUND_ON);
   });
 
+  // the anonymous-stats switch only exists in builds that send stats
+  $("sw-stats-row").hidden = $("stats-note").hidden = !telemetryConfigured();
+  $("sw-stats").addEventListener("click", () => {
+    setTelemetry(!telemetryOn());
+    syncStatsSwitch();
+    cue(CUE.SOUND_ON);
+  });
+
   $("settings-btn").addEventListener("click", () => {
     syncSoundSwitch();
+    syncStatsSwitch();
     openModal($("settings"));
   });
 }

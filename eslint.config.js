@@ -7,7 +7,16 @@ const layer = (...groups) => [
 ];
 
 export default tseslint.config(
-  { ignores: ["dist/**", "node_modules/**", "src/data/**", "data/**", "test/golden/golden.json"] },
+  {
+    ignores: [
+      "dist/**",
+      "node_modules/**",
+      "worker/node_modules/**",
+      "src/data/**",
+      "data/**",
+      "test/golden/golden.json",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -47,5 +56,8 @@ export default tseslint.config(
   },
   // Tool configs are default exports by convention; so is an ambient module declaration.
   { files: ["**/*.d.ts"], rules: { "no-restricted-syntax": "off" } },
-  { files: ["vite.config.ts", "eslint.config.js", "vitest*.js"], rules: { "no-restricted-syntax": "off" } },
+  {
+    files: ["vite.config.ts", "eslint.config.js", "vitest*.js", "worker/src/index.ts"],
+    rules: { "no-restricted-syntax": "off" },
+  },
 );

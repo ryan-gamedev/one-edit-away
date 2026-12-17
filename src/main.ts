@@ -4,6 +4,7 @@ import { LIVE_DAY, hashDate, hashMode, key, queryDate } from "./state/launch";
 
 import { startFeedback } from "./ui/sound-effects";
 import { startEffects } from "./state/effects";
+import { startTelemetry } from "./state/telemetry";
 import { startViews } from "./ui/render";
 import { initSettings } from "./ui/settings";
 import { initHistory } from "./ui/history";
@@ -45,6 +46,7 @@ addEventListener("resize", () => placeThumb(false));
 document.fonts?.ready.then(() => placeThumb(false));
 placeThumb(false);
 startEffects();
+startTelemetry();
 startFeedback();
 startViews();
 initSettings();
