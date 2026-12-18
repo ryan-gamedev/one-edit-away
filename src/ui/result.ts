@@ -138,9 +138,9 @@ export function fillResult() {
   $("othermode").dataset.mode = other.id;
 }
 export function playStats() {
-  // the pips drop in the first time the scorecard opens; afterwards it just sits there
-  const s = finalStats();
-  if (!s || S.counted) return;
+  // the badge slams in and the pips drop in every time the scorecard opens; the streak fanfare plays only the first time
+  const s = finalStats(),
+    first = !S.counted;
   S.counted = true;
   const pips = [...$("r-pips").children];
   pips.forEach((p, i) =>
@@ -169,7 +169,7 @@ export function playStats() {
   cue(CUE.RESULT_STAMP, { delay: 0.16 }); // the verdict lands
   cue(CUE.RESULT_GLINT, { tier: gradeOf(path().length - 1), delay: 0.48 }); // the foil glint
   for (let i = 0; i < pips.length; i++) cue(CUE.RESULT_TICK, { i, delay: 0.16 + i * 0.08 }); // a tick as each pip lands
-  if (s.streak >= 2) cue(CUE.RESULT_STREAK, { best: s.streak === s.best, delay: 0.56 });
+  if (first && s && s.streak >= 2) cue(CUE.RESULT_STREAK, { best: s.streak === s.best, delay: 0.56 });
 }
 export function tickCountdown() {
   const n = new Date(),
