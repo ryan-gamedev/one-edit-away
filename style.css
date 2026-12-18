@@ -355,7 +355,8 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .verdict[data-tier="birdie"] { background:linear-gradient(135deg,#f7de6b,#c9a227 55%,#a67c00); color:#1f2a1f; }
 .verdict[data-tier="par"] { background:linear-gradient(135deg,#f1f4f7,#b9c1c9 55%,#8c96a0); color:#1c232b; }   /* gold, silver, bronze for the top three */
 .verdict[data-tier="bogey"] { background:linear-gradient(135deg,#e6a766,#c4782f 55%,#93561f); color:#2a1405; }
-.verdict[data-tier="double"], .verdict[data-tier="rough"] {   /* past bogey: no medal, just red */
+.verdict[data-tier="double"] { background:linear-gradient(135deg,#ffb04a,#f07a14 55%,#c75a08); color:#2b1204; }   /* orange: past bronze, short of red */
+.verdict[data-tier="rough"] {
   background:linear-gradient(135deg,#dc6a5a,#b13425 60%,#8e2a20); color:#fff; }
 
 /* ===== restart tray (above the keyboard) + clean-card marks ===== */
