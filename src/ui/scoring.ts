@@ -15,7 +15,7 @@ const ROWS: readonly (readonly [tier: string, over: number, text: string])[] = [
 function fillScoring(): void {
   const intro = el("p", "");
   intro.innerHTML =
-    "<b>Par</b> is the target: the shortest route, plus one stroke. On your scorecard each pip is a stroke, and the top row holds the strokes up to par. Ringed pips on a row below are strokes over par.";
+    "<b>Par</b> is the target: the shortest route, plus one stroke. On your scorecard each pip is a stroke. A red ring marks a stroke over par, and a dashed pip is a stroke to spare.";
   const list = el("div", "scoring");
   for (const [tier, over, text] of ROWS) {
     const badge = el("span", "verdict", scoreName(5 + over, 5).toUpperCase());

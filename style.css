@@ -170,8 +170,7 @@ dialog { scroll-padding-top:52px; }
 .score .verdict { margin:0; padding:4px 18px; font-size:1.7rem; white-space:nowrap; }
 .score .verdict.long { font-size:1.25rem; white-space:normal; line-height:1.1; padding:5px 14px; }
 @media (max-width:339px) { .score .verdict { font-size:1.4rem; } .score .verdict.long { font-size:1.05rem; } }
-.score .rpips { flex-direction:column; align-items:center; margin:4px 0 0; gap:8px; }   /* the strokes up to par on one row; ringed strokes past par on a row of their own */
-.parpips, .overpips { display:inline-flex; flex-wrap:wrap; justify-content:center; gap:7px; }
+.score .rpips { margin:4px 0 0; gap:7px; justify-content:center; }   /* one row; a red ring marks the strokes past par */
 .score .rpips i { width:26px; height:26px; background-size:20px 20px; }
 .rpips i.over { outline:2px solid var(--red); outline-offset:1px; }   /* a ring (not just colour) marks the strokes past par */
 #result .two { grid-template-columns:1.15fr 1fr; gap:10px; margin-top:12px; } #result .two .gold { min-height:48px; padding:10px 6px; }
