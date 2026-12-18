@@ -55,6 +55,10 @@ export interface ElementMap {
   "result": HTMLDialogElement;
   "result-title": HTMLDivElement;
   "rstrip": HTMLDivElement;
+  "score-help": HTMLButtonElement;
+  "scoring": HTMLDialogElement;
+  "scoring-body": HTMLDivElement;
+  "scoring-t": HTMLDivElement;
   "set-t": HTMLDivElement;
   "settings": HTMLDialogElement;
   "settings-btn": HTMLButtonElement;

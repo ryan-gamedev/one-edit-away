@@ -201,6 +201,10 @@ dialog { scroll-padding-top:52px; }
 .nav { display:flex; justify-content:space-between; align-items:center; } .nav .gold { padding:8px 16px; }
 
 /* tutorial: what par, birdie and bogey mean */
+.vrow { position:relative; display:inline-flex; align-items:center; }
+.qbtn { position:absolute; left:100%; margin-left:8px; width:28px; height:28px; padding:0; border:2px solid var(--muted); border-radius:50%; background:none; color:var(--muted); font:700 .85rem var(--serif); }
+.qbtn::after { content:""; position:absolute; inset:-8px; }   /* a 44px hit area around the small circle */
+#scoring-body p { margin:6px 0 0; font-size:.88rem; text-align:left; }
 .scoring { margin:10px 0 0; padding:0; display:grid; grid-template-columns:max-content 1fr; align-items:center; gap:8px 12px; text-align:left; font-size:.86rem; }
 .scoring .verdict { justify-self:start; margin:0; padding:2px 10px; font-size:.8rem; box-shadow:2px 2px 0 var(--sand); }
 /* tutorial: the move types on page 1 */
@@ -406,7 +410,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   .modes a:not(.on):hover { color:#fff; background:#ffffff26; }
   .gold:hover:not(:active) { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--sand); background:#d6af33; }
   .gold.alt:hover:not(:active) { background:#fff; }
-  .xbtn:hover { color:var(--ink); border-color:var(--pine); }
+  .xbtn:hover, .qbtn:hover { color:var(--ink); border-color:var(--pine); }
   :root[data-theme="dark"] .gold.alt:hover:not(:active) { background:var(--tile); }
   .tray button:hover:not(:disabled):not(:active) { background:#fff; transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--sand); }
   :root[data-theme="dark"] .tray button:hover:not(:disabled):not(:active) { background:var(--tile); }
@@ -440,7 +444,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   :focus-visible { outline:3px solid var(--pine); outline-offset:3px; }
   .top :focus-visible { outline-color:var(--on-bar); outline-offset:2px; }
   .modes a:focus-visible { outline-offset:1px; }
-  .gold:focus-visible, .xbtn:focus-visible, .tray button:focus-visible { box-shadow:0 0 0 3px var(--card), 0 0 0 6px var(--pine); outline:none; }
+  .gold:focus-visible, .xbtn:focus-visible, .qbtn:focus-visible, .tray button:focus-visible { box-shadow:0 0 0 3px var(--card), 0 0 0 6px var(--pine); outline:none; }
   .switch:focus-visible { outline-color:var(--gold); }
 }
 

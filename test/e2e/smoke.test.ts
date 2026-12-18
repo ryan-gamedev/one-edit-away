@@ -121,7 +121,7 @@ test("rejects a move that is not one edit away, with a message", async () => {
 
 test("every dialog has a corner ✕ that closes it", async () => {
   await open("#reset");
-  expect(await page.locator("dialog .xbtn").count()).toBe(6);
+  expect(await page.locator("dialog .xbtn").count()).toBe(7);
   for (const [btn, dialog] of [
     ["#help-btn", "#help"],
     ["#settings-btn", "#settings"],
@@ -166,6 +166,11 @@ test("finishing the hole opens the scorecard and the share card renders", async 
   await expect.poll(() => page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
   expect(await page.locator("#result-title").textContent()).toMatch(/BIRDIE|PAR|BOGEY|ROUGH|EAGLE/i);
   expect(await page.locator("#share-text").textContent()).toContain("BLOCK");
+  await page.locator("#score-help").click(); // the ? explains par, birdie and bogey, and returns to the scorecard
+  await expect.poll(() => page.locator("#scoring").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+  await page.locator("#scoring .xbtn").click();
+  await expect.poll(() => page.locator("#scoring").evaluate((d) => (d as HTMLDialogElement).open)).toBe(false);
+  expect(await page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
   await page.locator("#share").click();
   await expect
     .poll(() => page.locator("#cardview").evaluate((d) => (d as HTMLDialogElement).open), { timeout: 20_000 })
