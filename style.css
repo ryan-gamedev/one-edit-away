@@ -171,6 +171,8 @@ dialog { scroll-padding-top:52px; }
 .score .verdict.long { font-size:1.25rem; white-space:normal; line-height:1.1; padding:5px 14px; }
 @media (max-width:339px) { .score .verdict { font-size:1.4rem; } .score .verdict.long { font-size:1.05rem; } }
 .score .rpips { margin:4px 0 0; justify-content:center; gap:7px; }
+.overpips { display:inline-flex; flex-wrap:wrap; justify-content:center; gap:7px; }
+.parpill { display:inline-flex; flex-wrap:wrap; justify-content:center; gap:7px; padding:6px 11px; border:2px solid var(--sand); border-radius:22px; background:var(--tile); }   /* the strokes up to par */
 .score .rpips i { width:26px; height:26px; background-size:20px 20px; }
 .rpips i.over { outline:2px solid var(--red); outline-offset:1px; }   /* a ring (not just colour) marks the strokes past par */
 #result .two { grid-template-columns:1.15fr 1fr; gap:10px; margin-top:12px; } #result .two .gold { min-height:48px; padding:10px 6px; }
@@ -198,6 +200,9 @@ dialog { scroll-padding-top:52px; }
 .dots i { width:9px; height:9px; border-radius:50%; background:var(--sand); transition:width .2s, background-color .2s; } .dots i.on { width:22px; border-radius:6px; background:var(--pine); }
 .nav { display:flex; justify-content:space-between; align-items:center; } .nav .gold { padding:8px 16px; }
 
+/* tutorial: what par, birdie and bogey mean */
+.scoring { margin:10px 0 0; padding:0; display:grid; grid-template-columns:max-content 1fr; align-items:center; gap:8px 12px; text-align:left; font-size:.86rem; }
+.scoring .verdict { justify-self:start; margin:0; padding:2px 10px; font-size:.8rem; box-shadow:2px 2px 0 var(--sand); }
 /* tutorial: the move types on page 1 */
 .moves { list-style:none; margin:8px 0; padding:0; display:flex; flex-direction:column; gap:6px; text-align:left; }
 .moves li { display:grid; grid-template-columns:5.2rem 1fr; align-items:center; gap:10px; }

@@ -6,6 +6,7 @@ import { cue, CUE, strokeCue } from "../feedback/cues";
 import { modeName } from "../state/store";
 import { closeModal, openModal } from "./modal";
 import { KIND, firstDiff, kindHtml, rowEl } from "./row";
+import { scoreSlide } from "./help-score";
 
 // ---- help: one rule per slide (swipe, or Back/Next) ----
 /** [css class, title, from word, to word, text, kind] */
@@ -13,6 +14,7 @@ type Slide = readonly [string, string, string, string, string, string];
 export const BASE_SLIDES: Slide[] = [
   ["k-goal", "1 · The goal", "", "", "", "goal"], // filled with today's real tee/pin words once the puzzle is known
   ["k-demo", "2 · Demo game", "", "", "", "demo"],
+  ["k-goal", "3 · Scoring", "", "", "", "score"],
 ];
 // One complete example game, played a stroke at a time (Enter / Next move): swap, swap, remove, add. The shortest route is 4, so par is 5 and this beats it by one.
 export const CLASSIC_DEMO = ["life", "wife", "wine", "win", "twin"];
@@ -114,7 +116,7 @@ export function demoShow(n: number, instant?: boolean): void {
 }
 export function navLabels() {
   const last = slideN === SLIDES.length - 1;
-  $("h-next").textContent = last && demoN === DEMO.length ? "Let's play" : onDemo() ? "Skip" : "Next";
+  $("h-next").textContent = last && (demoN === DEMO.length || !onDemo()) ? "Let's play" : onDemo() ? "Skip" : "Next";
   $("h-prev").style.visibility = slideN ? "visible" : "hidden";
 }
 export function helpNext() {
@@ -141,7 +143,7 @@ const SEQUENCE: Record<Mode, () => Slide[]> = {
   },
   bunker: () => {
     demoSet(BUNKER_DEMO, BUNKER_DEMO_LOCK);
-    return [nth(BASE_SLIDES, 0), BUNKER_SLIDE, BUNKER_DEMO_SLIDE];
+    return [nth(BASE_SLIDES, 0), BUNKER_SLIDE, BUNKER_DEMO_SLIDE, nth(BASE_SLIDES, 2)];
   },
 };
 export let SLIDES: Slide[] = [],
@@ -157,6 +159,11 @@ export function buildSlides() {
       h = el("h2", cls, `${$("slides").children.length + 1} · ${title.replace(/^\d · /, "") || "The bunker 🏖️"}`);
     const a = el("div", "big"),
       b = el("div", "big");
+    if (kind === "score") {
+      $("slides").append(scoreSlide(`${$("slides").children.length + 1} · Scoring`));
+      $("dots").append(el("i", ""));
+      continue;
+    }
     if (kind === "goal") {
       const arrow = el("div", "arrow", "↓"),
         p = el("div", "gp");
