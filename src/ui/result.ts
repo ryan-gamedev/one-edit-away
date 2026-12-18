@@ -94,11 +94,11 @@ export function fillResult() {
         : "left",
     ),
   ); // one pip per stroke in that edit's colour (gold swap, green add, red remove: the share card's pips and emoji match); hollow = under par
-  const pill = el("span", "parpill"); // the strokes up to par sit in a gentle pill; ringed pips past par sit outside it
-  pill.append(...pips.filter((p) => !p.classList.contains("over")));
+  const upTo = el("span", "parpips"); // the strokes up to par; ringed pips past par go on a row below
+  upTo.append(...pips.filter((p) => !p.classList.contains("over")));
   const over = el("span", "overpips");
   over.append(...pips.filter((p) => p.classList.contains("over")));
-  $("r-pips").replaceChildren(...(over.children.length ? [pill, over] : [pill]));
+  $("r-pips").replaceChildren(...(over.children.length ? [upTo, over] : [upTo]));
   const name = scoreName(moves, puzzle().par).toUpperCase(); // same names as the share card
   $("result-title").textContent = name;
   $("result-title").dataset.tier = tierOf(moves - puzzle().par); // each score has its own badge colour
