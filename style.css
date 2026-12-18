@@ -241,10 +241,11 @@ dialog { scroll-padding-top:52px; }
 .t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:var(--ink); border:2px solid var(--bunker-edge); border-bottom-width:4px; box-shadow:3px 3px 0 #8a6d0066; }   /* hatched sand: told apart from gold by texture, not hue */
 .play li.won .t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:var(--ink); border-color:var(--bunker-edge); box-shadow:3px 3px 0 var(--gold); }
 .slide .big .t.lock { box-shadow:2px 2px 0 #8a6d0066; }
-/* Every letter gets the same .06em outline, in its own colour, so the stuck letter (sand fill, ochre outline) is the same size as its neighbours. */
-#hud .ends b, #best-path li { -webkit-text-stroke:.06em currentColor; paint-order:stroke fill; }   /* same stroke on every letter keeps sizes equal; .06em keeps counters open */
-#hud .ends b { letter-spacing:.03em; }
-#hud .lk, #best-path .lk { color:var(--bunker); -webkit-text-stroke-color:var(--bunker-edge); }
+/* Every letter in #best-path gets the same .06em outline, in its own colour, so the stuck letter (sand fill, ochre outline) is the same size as its neighbours. */
+#best-path li { -webkit-text-stroke:.06em currentColor; paint-order:stroke fill; }   /* same stroke on every letter keeps sizes equal; .06em keeps counters open */
+#best-path .lk { color:var(--bunker); -webkit-text-stroke-color:var(--bunker-edge); }
+#hud .ends b { letter-spacing:.08em; }
+#hud .lk { color:var(--bunker-edge); }
 .modes { position:relative; display:flex; gap:2px; padding:3px; border-radius:999px; background:#ffffff1f; flex:none; }
 .modes .thumb { position:absolute; top:3px; bottom:3px; left:0; width:0; border-radius:999px; background:var(--gold); box-shadow:0 1px 0 #00000033; transform-origin:0 50%; pointer-events:none; }
 .modes a { position:relative; z-index:1; padding:6px 11px; border-radius:999px; color:#d9d2b0; font:700 .66rem var(--mono); letter-spacing:.09em; text-transform:uppercase; text-decoration:none; white-space:nowrap; transition:color .25s; }
