@@ -119,6 +119,22 @@ test("rejects a move that is not one edit away, with a message", async () => {
   expect(await strokes()).toBe("0");
 });
 
+test("every dialog has a corner ✕ that closes it", async () => {
+  await open("#reset");
+  expect(await page.locator("dialog .xbtn").count()).toBe(6);
+  for (const [btn, dialog] of [
+    ["#help-btn", "#help"],
+    ["#settings-btn", "#settings"],
+    ["#hist-btn", "#history"],
+  ] as const) {
+    await page.locator(btn).click();
+    await expect.poll(() => page.locator(dialog).evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+    await page.locator(`${dialog} .xbtn`).click();
+    await expect.poll(() => page.locator(dialog).evaluate((d) => (d as HTMLDialogElement).open)).toBe(false);
+  }
+  expect(page.errors).toEqual([]);
+});
+
 test("switches to Bunker without reloading, and back", async () => {
   await open("#reset");
   await page.locator("#m-bunker").click();
@@ -170,6 +186,8 @@ test("a finished game is saved: stats, history and the scorecard survive a reloa
   await page.reload();
   await page.waitForSelector("#hud:not(.loading)");
   expect(await page.locator("#resbar").isVisible()).toBe(true); // "Show scorecard" bar instead of the keyboard
+  expect(await page.locator("#rstrip").isVisible()).toBe(true); // the stats and countdown sit on the board above it
+  expect(await page.locator("#rstrip [data-s=played]").textContent()).toBe("1");
   expect(await page.locator("#draft").count()).toBe(0);
 });
 

@@ -13,7 +13,7 @@ import {
   type Puzzle,
   rulesFor,
 } from "../domain";
-import { calm, EASE, anim, pop, countUp } from "../feedback/fx";
+import { calm, EASE, anim } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 import { DICTIONARY, KNOWN } from "../data/words";
 import { LIVE_DAY, key, loadedOn } from "../state/launch";
@@ -23,9 +23,8 @@ import { gradeOf } from "./stroke";
 
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
 // so it is built on first win, after the celebration has started, and each puzzle's answer is cached.
-type CountKey = "played" | "streak" | "best" | "birdies" | "perfect";
-const isCount = (k: string | undefined): k is CountKey =>
-  k === "played" || k === "streak" || k === "best" || k === "birdies" || k === "perfect";
+type CountKey = "played" | "streak" | "best";
+const isCount = (k: string | undefined): k is CountKey => k === "played" || k === "streak" || k === "best";
 
 export const RANK = new Map(KNOWN.map((w, i): [string, number] => [w, i]));
 export let fullGraph: WordGraph | null = null;
@@ -37,7 +36,10 @@ export function fillBest() {
     if (puzzle() !== p) return; // the player flipped modes meanwhile
     const n = b.path.length - 1,
       mine = path().length - 1;
-    $("best-lbl").textContent = `Best path · ${n} stroke${n > 1 ? "s" : ""}${mine === n ? " · you found it" : ""}`;
+    // found it: one line says so (the chain is already on the board); missed it: show the route to learn from
+    ol.hidden = mine === n;
+    $("best-lbl").textContent =
+      mine === n ? "✓ You found the best route" : `Best path · ${n} stroke${n > 1 ? "s" : ""}`;
     ol.replaceChildren(
       ...b.path.map((w, i) => {
         const li = el("li", i ? { "~": "sub", "+": "add", "-": "del" }[editKind(nth(b.path, i - 1), w)] : "end");
@@ -50,8 +52,9 @@ export function fillBest() {
   };
   const hit = bests.get(p);
   if (hit) return show(hit);
-  $("best-lbl").textContent = "Best path";
-  ol.replaceChildren(el("li", "wait", "•••"));
+  $("best-lbl").textContent = "Checking the best route…";
+  ol.hidden = true;
+  ol.replaceChildren();
   setTimeout(() => {
     fullGraph ??= new WordGraph(DICTIONARY);
     const b = bestPath(fullGraph, p.start, p.goal, { rank: RANK, lock: rules().stuckIndex(p) });
@@ -76,12 +79,12 @@ export function roundUrl(): string | null {
   });
   return code && `${location.origin}/s/${code}`;
 }
+const TIERS = ["birdie", "par", "bogey", "double", "rough"];
+const tierOf = (over: number) => nth(TIERS, over < 0 ? 0 : Math.min(over + 1, 4));
 export function fillResult() {
   const moves = path().length - 1;
-  $("r-lbl").textContent =
+  $("r-meta").textContent =
     `${rules().noun} #${puzzle().number} · ${$("date").textContent}${replaying() ? " · Replay" : LIVE_DAY ? "" : " · Archive"}`;
-  $("r-num").textContent = String(moves);
-  $("r-par").textContent = `strokes · par ${puzzle().par}`;
   $("r-pips").replaceChildren(
     ...Array.from({ length: Math.max(puzzle().par, moves) }, (_, i) =>
       el(
@@ -93,20 +96,22 @@ export function fillResult() {
       ),
     ),
   ); // one pip per stroke in that edit's colour (gold swap, green add, red remove: the share card's pips and emoji match); a ring marks strokes past par; hollow = under par
-  $("result-title").textContent = scoreName(moves, puzzle().par).toUpperCase(); // same names as the share card
+  const name = scoreName(moves, puzzle().par).toUpperCase(); // same names as the share card
+  $("result-title").textContent = name;
+  $("result-title").dataset.tier = tierOf(moves - puzzle().par); // each score has its own badge colour
+  $("result-title").classList.toggle("long", name.length > 7); // DOUBLE BOGEY, IN THE ROUGH: a smaller stamp so it fits the stub
   const tb = mulligans(),
     note = $("tk-note");
-  note.className = tb ? "pencil" : "seal";
-  note.innerHTML = tb
-    ? `Mulligan Used <small>· the score stands</small>`
-    : "✓ Clean card <small>· no mulligans</small>";
+  note.hidden = !tb; // a clean card is the normal case, so it says nothing
+  note.className = "pencil";
+  note.innerHTML = `Mulligan used <small>· the score stands</small>`;
   const tag = replaying() ? "replay" : LIVE_DAY ? "" : "archive",
     practice = !!tag;
   const saved = replay();
   if (saved) {
     // the saved score, so a worse replay never reads as a failure of the real one
     const o = saved.round.path.length - 1;
-    note.className = "pencil";
+    note.hidden = false;
     note.innerHTML = `Your saved score: ${o} (${scoreName(o, puzzle().par).toLowerCase()}) <small>· replays aren't saved</small>`;
   }
   $("share-text").textContent = shareText(puzzle(), path(), {
@@ -115,62 +120,56 @@ export function fillResult() {
     tb,
     tag,
   });
-  for (const id of ["stats", "badge", "countdown"] as const) $(id).hidden = practice; // archive plays and replays leave no trace: no stats, streak or countdown
+  $("rstrip").hidden = practice; // archive plays and replays leave no trace: no stats, streak or countdown (the strip sits on the board)
   $("to-today").hidden = LIVE_DAY;
   $("to-card").hidden = !saved;
-  const s = finalStats(),
-    b = $("badge");
+  const s = finalStats();
   document.querySelectorAll<HTMLElement>("#stats [data-s]").forEach((n) => {
     const f = n.dataset.s;
-    if (isCount(f)) n.textContent = String(s ? (s.was?.[f] ?? s[f]) : 0);
-  }); // show the old totals first, never a 0 that then jumps
-  b.hidden = practice || !(s && s.streak >= 2);
-  if (!b.hidden && s) b.textContent = `🔥 ${s.streak}-day streak${s.streak === s.best ? " · personal best!" : ""}`;
+    if (isCount(f)) n.textContent = String(s ? s[f] : 0);
+  }); // the strip sits on the board, so it always shows the current totals
   fillBest();
   tickCountdown();
   const other = rulesFor(rules().other),
     g = load<SavedGame | null>(gameKey(other.id), null);
   const otherDone = parkedDone(other.id) || (LIVE_DAY && g && g.d === key && g.path?.at?.(-1) === g.goal);
-  $("othermode").textContent = otherDone ? `See today's ${other.name} result` : other.invite;
+  $("othermode").textContent = otherDone ? `${other.name} result` : `Try ${other.name}`; // short: it shares a row with Share
+  $("othermode").setAttribute("aria-label", otherDone ? `See today's ${other.name} result` : other.invite);
   $("othermode").dataset.mode = other.id;
 }
 export function playStats() {
-  // numbers roll up the first time the scorecard opens; afterwards they just sit there
+  // the pips drop in the first time the scorecard opens; afterwards it just sits there
   const s = finalStats();
   if (!s || S.counted) return;
   S.counted = true;
-  countUp($("r-num"), path().length - 1, { ms: 450, delay: 60 });
-  [...$("r-pips").children].forEach((p, i) => pop(p, { duration: 220, delay: 100 + i * 45 }));
+  const pips = [...$("r-pips").children];
+  pips.forEach((p, i) =>
+    anim(
+      p,
+      [
+        { transform: "translateY(-18px) scale(.5)", opacity: 0 },
+        { transform: "none", opacity: 1 },
+      ],
+      { duration: 320, delay: 160 + i * 80, easing: EASE.spring },
+    ),
+  ); // the pips drop onto the card one by one
   anim(
     $("result-title"),
     [
-      { transform: "scale(.5) rotate(-6deg)", opacity: 0 },
+      { transform: "translateY(-26px) scale(1.9) rotate(8deg)", opacity: 0 },
+      { transform: "scale(.92) rotate(-1deg)", opacity: 1, offset: 0.6 },
       { transform: "none", opacity: 1 },
     ],
-    { duration: 340, delay: 160, easing: EASE.spring },
-  );
+    { duration: 420, delay: 160, easing: EASE.out },
+  ); // the badge is slammed down like a stamp
   const vd = $("result-title");
   vd.classList.remove("sheen");
   void vd.offsetWidth;
   if (!calm.matches) setTimeout(() => vd.classList.add("sheen"), 480); // foil glint after the stamp lands
-  document.querySelectorAll<HTMLElement>("#stats [data-s]").forEach((n, i) => {
-    const f = n.dataset.s;
-    if (isCount(f)) countUp(n, s[f], { ms: 500, delay: 300 + i * 60, from: s.was?.[f] ?? s[f] });
-  }); // old total -> new total
   cue(CUE.RESULT_STAMP, { delay: 0.16 }); // the verdict lands
   cue(CUE.RESULT_GLINT, { tier: gradeOf(path().length - 1), delay: 0.48 }); // the foil glint
-  for (let i = 0; i < 5; i++) cue(CUE.RESULT_TICK, { i, delay: 0.06 + i * 0.09 }); // the numbers rolling
-  if (!$("badge").hidden) cue(CUE.RESULT_STREAK, { best: s.streak === s.best, delay: 0.56 });
-  const b = $("badge");
-  if (!b.hidden)
-    anim(
-      b,
-      [
-        { transform: "scale(.4) rotate(-8deg)", opacity: 0 },
-        { transform: "none", opacity: 1 },
-      ],
-      { duration: 340, delay: 560, easing: EASE.spring },
-    );
+  for (let i = 0; i < pips.length; i++) cue(CUE.RESULT_TICK, { i, delay: 0.16 + i * 0.08 }); // a tick as each pip lands
+  if (s.streak >= 2) cue(CUE.RESULT_STREAK, { best: s.streak === s.best, delay: 0.56 });
 }
 export function tickCountdown() {
   const n = new Date(),

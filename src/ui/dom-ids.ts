@@ -10,12 +10,12 @@ export interface ElementMap {
   "arch-home": HTMLAnchorElement;
   "arch-t": HTMLDivElement;
   "archive": HTMLDialogElement;
-  "badge": HTMLDivElement;
   "best": HTMLDivElement;
   "best-lbl": HTMLDivElement;
   "best-path": HTMLOListElement;
   "card-img": HTMLImageElement;
   "card-note": HTMLParagraphElement;
+  "card-t": HTMLDivElement;
   "cardview": HTMLDialogElement;
   "chain": HTMLOListElement;
   "countdown": HTMLDivElement;
@@ -31,6 +31,7 @@ export interface ElementMap {
   "h-tee": HTMLElement;
   "help": HTMLDialogElement;
   "help-btn": HTMLButtonElement;
+  "help-t": HTMLDivElement;
   "hist-body": HTMLDivElement;
   "hist-btn": HTMLButtonElement;
   "hist-t": HTMLDivElement;
@@ -46,14 +47,14 @@ export interface ElementMap {
   "pips": HTMLSpanElement;
   "prompt": HTMLParagraphElement;
   "r-lbl": HTMLDivElement;
-  "r-num": HTMLSpanElement;
-  "r-par": HTMLElement;
+  "r-meta": HTMLDivElement;
   "r-pips": HTMLDivElement;
   "reopen": HTMLButtonElement;
   "replay": HTMLButtonElement;
   "resbar": HTMLDivElement;
   "result": HTMLDialogElement;
   "result-title": HTMLDivElement;
+  "rstrip": HTMLDivElement;
   "set-t": HTMLDivElement;
   "settings": HTMLDialogElement;
   "settings-btn": HTMLButtonElement;

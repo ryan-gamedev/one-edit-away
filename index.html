@@ -38,6 +38,10 @@
 
   <div class="dock" id="dock">
     <p id="prompt" role="status" aria-live="polite"></p>
+    <div class="rstrip" id="rstrip" role="region" aria-label="Your stats" hidden>
+      <div class="rstats" id="stats"><div><b data-s="played">0</b><small>played</small></div><div><b data-s="streak">0</b><small>🔥 day streak</small></div><div><b data-s="best">0</b><small>best streak</small></div></div>
+      <div id="countdown"></div>
+    </div>
     <div class="resbar" id="resbar" hidden><button id="reopen" type="button" class="gold">Show scorecard</button><button id="replay" type="button" class="gold alt">Replay</button></div>
     <div class="tray" id="tray">
       <span class="chip" id="t-chip" role="status" aria-live="polite"></span>
@@ -49,6 +53,7 @@
 </main>
 
 <dialog id="help" aria-labelledby="help-t"><div class="panel pd">
+  <div class="lbl" id="help-t">How to play</div>
   <div class="vp"><div class="slides" id="slides"></div></div>
   <div class="dots" id="dots" aria-hidden="true"></div>
   <div class="nav"><button type="button" class="gold alt" id="h-prev">Back</button><button type="button" class="gold" id="h-next">Next</button></div>
@@ -62,43 +67,38 @@
     <div class="sw" id="sw-stats-row" hidden><span id="sw-stats-l">Share anonymous play stats</span><button type="button" class="switch" id="sw-stats" role="switch" aria-checked="true" aria-labelledby="sw-stats-l"><i></i></button></div>
   </div>
   <p class="hint" id="stats-note" hidden>Counts how puzzles go (strokes, par, whether you finished). Never your words, and never who you are.</p>
-  <button type="button" class="gold alt hclose" data-close>Done</button>
 </div></dialog>
 
 <dialog id="history" aria-labelledby="hist-t"><div class="panel pd">
   <div class="lbl" id="hist-t">Past results &amp; archive</div>
   <button type="button" class="gold" id="arch-btn">Play a past puzzle ›</button>
   <div id="hist-body"></div>
-  <button type="button" class="gold alt hclose" data-close>Close</button>
 </div></dialog>
 
 <dialog id="archive" aria-labelledby="arch-t"><div class="panel pd">
   <div class="lbl" id="arch-t" tabindex="-1">Archive</div>
   <p class="hint">Past puzzles are practice rounds: nothing is saved, and your streak and history stay as they are.</p>
   <div id="arch-body"></div>
-  <button type="button" class="gold alt hclose" data-close>Close</button>
 </div></dialog>
 
 <dialog id="result" aria-labelledby="result-title"><div class="panel pd">
-  <div class="lbl" id="r-lbl"></div>
-  <div class="verdict" id="result-title"></div>
-  <div class="num"><span id="r-num">0</span><small id="r-par"></small></div>
-  <div class="rpips" id="r-pips"></div>
+  <div class="lbl" id="r-lbl">Scorecard</div>
+  <div class="lbl rmeta" id="r-meta"></div>
+  <div class="score">
+    <div class="verdict" id="result-title"></div>
+    <div class="rpips" id="r-pips"></div>
+  </div>
   <div id="tk-note"></div>
   <div class="best" id="best"><div class="lbl" id="best-lbl">Best path</div><ol id="best-path"></ol></div>
-  <div id="badge" hidden></div>
-  <div class="rstats" id="stats"><div><b data-s="played">0</b><small>played</small></div><div><b data-s="streak">0</b><small>🔥 streak</small></div><div><b data-s="best">0</b><small>best</small></div><div><b data-s="birdies">0</b><small>birdies</small></div><div><b data-s="perfect">0</b><small>pars</small></div></div>
   <pre id="share-text" hidden></pre>
-  <div class="two"><button id="share" type="button" class="gold">Share</button><button type="button" class="gold alt" data-close>Close</button></div>
-  <button id="othermode" type="button" class="gold alt"></button>
-  <button id="to-card" type="button" class="gold" hidden>Back to my scorecard</button>
-  <button id="to-today" type="button" class="gold" hidden>Back to today's puzzle</button>
-  <div id="countdown"></div>
+  <div class="two"><button id="share" type="button" class="gold">Share</button><button id="othermode" type="button" class="gold alt"></button></div>
+  <button id="to-card" type="button" class="gold alt" hidden>Back to my scorecard</button>
+  <button id="to-today" type="button" class="gold alt" hidden>Back to today's puzzle</button>
 </div></dialog>
-<dialog id="cardview" aria-label="Your scorecard"><div class="panel pd">
+<dialog id="cardview" aria-labelledby="card-t"><div class="panel pd">
+  <div class="lbl" id="card-t">Your scorecard</div>
   <img id="card-img" alt="Your Word Golf scorecard">
   <p class="hint" id="card-note"></p>
-  <button type="button" class="gold alt hclose" data-close>Close</button>
 </div></dialog>
 <script type="module" src="src/main.js"></script>
 </body>
