@@ -8,7 +8,8 @@ const ROWS: readonly (readonly [tier: string, over: number, text: string])[] = [
   ["par", 0, "Exactly par"],
   ["bogey", 1, "One stroke over"],
   ["double", 2, "Two strokes over"],
-  ["rough", 3, "Three over (four or more: In the rough)"],
+  ["rough", 3, "Three strokes over"],
+  ["rough", 4, "Four or more over"],
 ];
 
 function fillScoring(): void {
@@ -17,7 +18,7 @@ function fillScoring(): void {
     "<b>Par</b> is the target: the shortest route, plus one stroke. On your scorecard each pip is a stroke, and the <b>pill</b> holds the strokes up to par. Ringed pips past it are over.";
   const list = el("div", "scoring");
   for (const [tier, over, text] of ROWS) {
-    const badge = el("span", "verdict", scoreName(5 + over, 5).toUpperCase() + (tier === "rough" ? "+" : ""));
+    const badge = el("span", "verdict", scoreName(5 + over, 5).toUpperCase());
     badge.dataset.tier = tier;
     list.append(badge, el("span", "", text));
   }
