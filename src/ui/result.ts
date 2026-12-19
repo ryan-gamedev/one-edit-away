@@ -33,6 +33,7 @@ import {
   replay,
   isBack9,
 } from "../state/store";
+import { cleanNow } from "../state/retention";
 import { refreshCrowd } from "./crowd";
 import { gradeOf } from "./stroke";
 
@@ -145,6 +146,7 @@ export function fillResult() {
     streak: practice ? 0 : (finalStats()?.streak ?? 0),
     tb,
     tag,
+    clean: practice || tb || b9 ? 0 : cleanNow().current,
   });
   $("rstrip").hidden = practice; // archive plays and replays leave no trace: no stats, streak or countdown (the strip sits on the board)
   const toToday = $("to-today");

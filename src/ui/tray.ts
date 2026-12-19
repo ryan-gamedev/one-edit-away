@@ -3,6 +3,7 @@ import { $ } from "./dom";
 import { cue, CUE } from "../feedback/cues";
 
 import { S, path, done, mulligans, ready } from "../state/store";
+import { cleanNow } from "../state/retention";
 import { modalOpen } from "./modal";
 
 import { dispatch, isReady } from "../state/game-store";
@@ -20,6 +21,18 @@ export const disarm = () => {
       armed.lastElementChild.textContent = BTN_LABEL[armed.id === "t-undo" ? "t-undo" : "t-restart"];
   }
   armed = null;
+  paintChip();
+};
+// The chip says whether the card is clean. While a button is armed on a clean card it warns what the second tap costs.
+const paintChip = (warn = false) => {
+  const c = $("t-chip"),
+    streak = cleanNow().current,
+    html = mulligans()
+      ? `<b class="pencil">Mulligan</b><small>used</small>`
+      : warn
+        ? `<b class="warn">✕ Clean card ends</b><small>${streak >= 2 ? `ends ${streak}-day streak` : "if you confirm"}</small>`
+        : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
+  if (c.innerHTML !== html) c.innerHTML = html;
 };
 export function confirmed(id: TrayButton): boolean {
   // true on the second tap
@@ -33,6 +46,7 @@ export function confirmed(id: TrayButton): boolean {
   b.classList.add("arm");
   if (b.lastElementChild) b.lastElementChild.textContent = "Confirm";
   armT = setTimeout(disarm, 3000);
+  paintChip(true);
   cue(CUE.RESTART_ARM);
   return false;
 }
@@ -48,16 +62,10 @@ export function undo() {
   dispatch({ type: "undo" });
 }
 export function renderTray() {
-  const can = isReady() && !done() && path().length > 1,
-    tb = mulligans();
-  disarm(); // any board change (a stroke, a mode flip) cancels an armed button
+  const can = isReady() && !done() && path().length > 1;
+  disarm(); // any board change (a stroke, a mode flip) cancels an armed button; it also repaints the chip
   $("t-restart").disabled = !can;
   $("t-undo").disabled = !can;
-  const c = $("t-chip"),
-    html = tb
-      ? `<b class="pencil">Mulligan</b><small>used</small>`
-      : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
-  if (c.innerHTML !== html) c.innerHTML = html;
 }
 
 /** Attach this module's listeners to the page. Call once, at boot. */

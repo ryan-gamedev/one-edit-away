@@ -79,7 +79,11 @@ export function calendarSection(close: () => void): HTMLElement {
         const x = c.entries.find((e) => e.m === r.code);
         return x ? [`${r.name} ${scoreName(x.s, x.p)}`] : [];
       });
-      const state = results.length ? `: ${results.join(", ")}` : c.kind === "missed" ? ": not played" : "";
+      const card = c.entries.length ? (c.entries.some((e) => e.t) ? "mull" : "clean") : "";
+      if (card) b.classList.add(card); // solid ring and tick = clean card, dashed outline = mulligan used
+      const state =
+        (results.length ? `: ${results.join(", ")}` : c.kind === "missed" ? ": not played" : "") +
+        (card === "mull" ? ", mulligan used" : card === "clean" ? ", clean card" : "");
       if (c.entries.length) {
         const marks = el("span", "marks"); // one small dot per mode: Classic left, Bunker right, empty when not played
         for (const r of PUBLIC_MODES.map(rulesFor)) {
@@ -122,9 +126,8 @@ export function calendarSection(close: () => void): HTMLElement {
       next.focus();
       next.click();
     });
-    const cap = el("p", "calcap", "Left dot Classic · right dot Bunker · – not played");
     show();
-    root.replaceChildren(head, grid, cap, strip);
+    root.replaceChildren(head, grid, strip);
   };
   draw();
   return root;

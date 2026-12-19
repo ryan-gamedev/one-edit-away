@@ -26,6 +26,8 @@ export interface ShareOptions {
   hints?: number;
   url?: string;
   streak?: number;
+  /** Clean days in a row, this one included; shown on a clean card from 2. */
+  clean?: number;
   /** Mulligans: tracked as a count, but the text only says whether one was used. */
   tb?: number;
   /** "archive" / "replay" marks a practice round so it never reads as the daily score. */
@@ -38,7 +40,7 @@ export function shareText(
   path: Word[],
   opts: ShareOptions = {},
 ): string {
-  const { hints = 0, url = "", streak = 0, tb = 0, tag = "" } = opts;
+  const { hints = 0, url = "", streak = 0, tb = 0, tag = "", clean = 0 } = opts;
   const strokes = path.length - 1,
     d = strokes - p.par;
   const icon = { "~": "🟡", "+": "🟢", "-": "🔴" }; // the game's own edit colours: swap gold, add green, remove red
@@ -55,7 +57,7 @@ export function shareText(
     `${p.start.toUpperCase()} → ${p.goal.toUpperCase()}${rules.shareDetail(p)}`,
     icons,
     stats,
-    tb ? "Mulligan Used" : "✓ clean card",
+    tb ? "Mulligan Used" : `✓ clean card${clean >= 2 ? ` · ${clean} in a row` : ""}`,
     ...(url ? [url] : []),
   ].join("\n");
 }

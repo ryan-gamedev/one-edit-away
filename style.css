@@ -563,3 +563,15 @@ body.back9 .top { border-bottom-color:var(--red); }
 .hmini small { font:600 .56rem var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
 .hmini b { font:700 .95rem var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; } .hmini b.mn { text-align:left; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; }
 #history .panel { padding-bottom:10px; }
+
+/* clean card: calendar rings, day note, history tiles, the chip warning */
+.calday.clean { border:2px solid var(--pine); }
+.calday.mull { border:2px dashed var(--bunker-edge); background:color-mix(in srgb, var(--bunker-edge) 13%, transparent); }
+.calday.sel { border-style:solid; }
+.dnote { grid-column:1 / -1; margin:0; text-align:center; font:600 .66rem var(--mono); color:var(--bunker-edge); }
+.hstats.cleanrow { grid-template-columns:repeat(3,1fr); gap:6px; margin:6px 0 4px; }
+.hstats.cleanrow b { font-size:1.15rem; line-height:1.1; } .hstats.cleanrow small { font-size:.5rem; }
+.cleanrow > div { padding:3px 4px; border:1px solid color-mix(in srgb, var(--pine) 20%, transparent); border-radius:10px; }
+.cleanrow .cleanbox { border:2px solid var(--add); }
+.chip .warn { color:#a52e22; } .chip .pencil { color:#7a5c00; }
+:root[data-theme="dark"] .chip .warn { color:#f07062; } :root[data-theme="dark"] .chip .pencil { color:#e6c34a; }

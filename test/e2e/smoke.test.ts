@@ -101,6 +101,7 @@ test("loads today's Classic puzzle and plays a move, undo and restart", async ()
   await expect.poll(strokes).toBe("2");
 
   await page.locator("#t-undo").click(); // first tap arms, second does it
+  expect(await page.locator("#t-chip").textContent()).toContain("Clean card ends"); // the chip warns while armed
   await page.locator("#t-undo").click();
   await expect.poll(strokes).toBe("1");
   expect(await page.locator("#t-chip").textContent()).toContain("Mulligan");
@@ -318,7 +319,7 @@ test("the calendar shows the streak and days coloured like the scorecard; a day 
   await open("", { "oea:history": log });
   await page.locator("#hist-btn").click();
   await expect.poll(() => page.locator("#history").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
-  expect(await page.locator("#hist-t").textContent()).toBe("Calendar"); // a streak of under 2 days is not shown
+  expect(await page.locator("#hist-t").textContent()).toBe("Calendar");
   expect(await page.locator(".calmonth").textContent()).toBe("December 2026");
   for (const tier of ["birdie", "par", "double"])
     expect(await page.locator(`.calday .mk[data-tier=${tier}]`).count()).toBe(1);
@@ -332,7 +333,8 @@ test("the calendar shows the streak and days coloured like the scorecard; a day 
   expect(await page.locator(".daystrip .dbtn").nth(1).getAttribute("href")).toBe("#bunker&date=2026-12-14");
   expect(await page.locator(".calday.future").first().isDisabled()).toBe(true); // future days cannot be opened
   expect(await page.locator(".calnav").count()).toBe(0); // one month so far: nothing to page through
-  expect(await page.locator(".calcap").textContent()).toBe("Left dot Classic · right dot Bunker · – not played");
+  expect(await page.locator(".calday.clean").count()).toBeGreaterThan(0);
+  expect(await page.locator(".cleanrow").textContent()).toContain("clean streak");
   expect(page.errors).toEqual([]);
 });
 
@@ -345,7 +347,8 @@ test("the calendar title's streak counts days played in any mode", async () => {
   ];
   await open("", { "oea:history": log });
   await page.locator("#hist-btn").click();
-  expect(await page.locator("#hist-t").textContent()).toBe("Calendar · 3-day streak");
+  expect(await page.locator("#hist-t").textContent()).toBe("Calendar");
+  expect(await page.locator(".cleanrow").textContent()).toContain("3day streak");
 });
 
 test("calendar days are keyboard reachable: today is focused and marked, arrows move and pick", async () => {

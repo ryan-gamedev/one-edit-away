@@ -3,15 +3,34 @@ import { $, el } from "./dom";
 import { back9CourseSummary, load } from "../state/storage";
 import { EMPTY_STATS, type Stats } from "../state/stats";
 import { isBack9 } from "../state/store";
+import { cleanNow } from "../state/retention";
 import { calendarSection, currentStreak } from "./calendar";
 import { closeModal, openModal } from "./modal";
+
+/** Day streak, clean streak (with its best) and clean days: a mulligan resets the middle one and nothing else. */
+function cleanTiles(dayStreak: number): HTMLElement {
+  const c = cleanNow(),
+    row = el("div", "hstats cleanrow");
+  for (const [val, lab, cls] of [
+    [dayStreak, "day streak", ""],
+    [c.current, c.best > c.current ? `clean streak · best ${c.best}` : "clean streak", "cleanbox"],
+    [c.played ? `${c.clean}/${c.played}` : 0, "clean days", ""],
+  ] as const) {
+    const t = el("div", cls);
+    t.append(el("b", "", val), el("small", "", lab));
+    row.append(t);
+  }
+  return row;
+}
 
 // ---- history: lifetime stats per mode + the most recent finished games (games are logged from now on) ----
 export function fillHistory() {
   const body = $("hist-body"),
     streak = currentStreak();
-  $("hist-t").textContent = streak >= 2 ? `Calendar · ${streak}-day streak` : "Calendar"; // streaks show from 2 days, as on the scorecard
-  body.replaceChildren(calendarSection(() => closeModal($("history"))));
+  body.replaceChildren(
+    cleanTiles(streak),
+    calendarSection(() => closeModal($("history"))),
+  );
   const sec = el("section", "hsec hmini");
   for (const lab of ["", "played", "best", "birdies", "pars"]) sec.append(el("small", "", lab));
   for (const { name, statsKey: sk } of PUBLIC_MODES.map(rulesFor)) {

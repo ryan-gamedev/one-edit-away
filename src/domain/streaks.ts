@@ -19,6 +19,8 @@ export interface PlayedEntry {
   n: number;
   s: number;
   p: number;
+  /** Mulligans used on this hole; absent on a clean card (and in older saves). */
+  t?: number;
 }
 
 export interface StreakStep {
