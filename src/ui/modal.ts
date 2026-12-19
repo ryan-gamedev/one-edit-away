@@ -70,26 +70,30 @@ function closeRow(): HTMLElement {
   return row;
 }
 
+/** Wire Close ✕ row, Esc/backdrop close, and focus-drop onto a `<dialog>`. */
+export function wireDialog(d: HTMLDialogElement): void {
+  const panel = d.querySelector<HTMLElement>(".panel");
+  if (panel && !panel.querySelector(".xrow")) {
+    const row = closeRow();
+    const title = panel.firstElementChild;
+    if (title?.classList.contains("lbl")) row.prepend(title); // the title shares the Close row
+    panel.prepend(row);
+    panel.tabIndex = -1; // a dialog opens focused on itself, not on the ✕ that comes first
+    panel.autofocus = true;
+  }
+  d.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    closeModal(d);
+  }); // Esc
+  d.addEventListener("click", (e) => {
+    if (e.target === d || targetEl(e).closest("[data-close]")) closeModal(d);
+  }); // backdrop / ✕ / buttons
+  d.addEventListener("close", dropFocus);
+}
+
 /** Attach this module's listeners to the page. Call once, at boot. */
 export function initModal(): void {
-  for (const d of document.querySelectorAll("dialog")) {
-    const panel = d.querySelector<HTMLElement>(".panel");
-    if (panel) {
-      const row = closeRow();
-      const title = panel.firstElementChild;
-      if (title?.classList.contains("lbl")) row.prepend(title); // the title shares the Close row
-      panel.prepend(row);
-      panel.tabIndex = -1; // a dialog opens focused on itself, not on the ✕ that comes first
-      panel.autofocus = true;
-    }
-    d.addEventListener("cancel", (e) => {
-      e.preventDefault();
-      closeModal(d);
-    }); // Esc
-    d.addEventListener("click", (e) => {
-      if (e.target === d || targetEl(e).closest("[data-close]")) closeModal(d);
-    }); // backdrop / ✕ / buttons
-  }
+  for (const d of document.querySelectorAll("dialog")) wireDialog(d);
 
   addEventListener(
     "pointerdown",
@@ -106,8 +110,6 @@ export function initModal(): void {
     },
     true,
   );
-
-  for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", dropFocus);
 
   document.querySelector(".top")?.addEventListener("click", () => setTimeout(dropFocus, 0));
 }

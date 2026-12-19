@@ -3,6 +3,7 @@
 :root {
   --paper:#f4efe0; --card:#fbf7e8; --ink:#1f2a1f; --muted:#5f5f4c; --pine:#1f4a2c;
   --gold:#c9a227; --swap:#b98e00; --sand:#d9c27a; --bunker:#d9c27a; --bunker-edge:#8a6d00; --red:#c0392b; --add:#1f7a40;
+  --water:#d5eaf2; --water-fill:#24657b; --water-edge:#174757; --hot:#d9531e; --hot-bg:#fff1e3; --hot-glow:#d9531e4d; --cart:#7b7763; --cart-bg:#ece6d0;
   --bar:#1f4a2c; --on-bar:#f4efe0; --on-gold:#1f2a1f;   /* solid fills (header, keys, won tiles) vs --pine = lines & text */
   --tile:#fffdf3; --tray:#ebe4cc; --grid:#1f4a2c14; --edge:#1f4a2c; --flash1:#ee9a8f; --flash2:#f6d3cd; --div:#b59a3a; --ok:#1f7a40; --delfill:#c0392b;
   --serif:"Fredoka",ui-rounded,"Nunito","Varela Round",system-ui,sans-serif; --mono:"Fredoka",ui-rounded,"Nunito",system-ui,sans-serif;
@@ -252,6 +253,7 @@ dialog { scroll-padding-top:52px; }
 .modes a.on { color:var(--on-gold); }
 @media (max-width:370px) { .modes a { padding:6px 8px; letter-spacing:.04em; } .top { gap:8px; padding-left:12px; padding-right:12px; } h1 { font-size:1.4rem; } }
 body.bunker .top { border-bottom-color:var(--bunker); }
+body.back9 .top { border-bottom-color:var(--red); }
 
 /* ===== history button + dialog ===== */
 #hist-btn { font-size:1rem; }
@@ -316,7 +318,8 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 :root[data-theme="light"] { color-scheme:light; } :root[data-theme="dark"] { color-scheme:dark; }
   :root[data-theme="dark"] { --paper:#0e1812; --card:#15231a; --tile:#1c3024; --tray:#0a110c; --ink:#eef0e2; --muted:#9fb0a0; --pine:#cfe3b8;
     --sand:#050b07; --bunker-edge:#e0c76a; --bar:#1f5535; --gold:#b8932a; --grid:#ffffff0a; --edge:#000;
-    --flash1:#8a4038; --flash2:#4a2a27; --red:#f07062; --ok:#4fbf7a; --div:#8a7a3a; --delfill:#c8402f; }   /* dark = light's tokens, minus the muddy olive: gold/add/del are shared with the light theme, shadows are near-black */
+    --flash1:#8a4038; --flash2:#4a2a27; --red:#f07062; --ok:#4fbf7a; --div:#8a7a3a; --delfill:#c8402f;
+    --water:#152e38; --water-fill:#347d96; --water-edge:#86cfe8; --hot:#ff884d; --hot-bg:#331e14; --hot-glow:#ff884d59; --cart:#8c9c8e; --cart-bg:#1a291f; }   /* dark = light's tokens, minus the muddy olive: gold/add/del are shared with the light theme, shadows are near-black */
   :root[data-theme="dark"] .t.lock, :root[data-theme="dark"] .play li.won .t.lock { background:repeating-linear-gradient(135deg,#e6d6a0 0 var(--sw),#c8ae5c var(--sw) calc(var(--sw) * 2)); color:#1f2a1f; border-color:#8a6d00; }
   :root[data-theme="dark"] .t.chg.add, :root[data-theme="dark"] .lab.add { color:#fff; }
   :root[data-theme="dark"] .t.ghost { background:#e0584a33; }
@@ -459,4 +462,74 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .load-error { list-style:none; display:flex; flex-direction:column; align-items:center; gap:.5rem; padding:2rem 1rem; text-align:center; }
 .load-error p { margin:0; font-weight:700; }
 .load-error small { color:var(--muted); }
+
+/* ===== Back 9: sticky course rules strip, 6 hazard affordances, and 18-hole picker ===== */
+.hazards { padding:6px 14px; background:var(--paper); border-bottom:2px solid var(--pine); }
+.hazards[hidden] { display:none; }
+.hz-row { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.hz-hole { flex:none; height:22px; padding:0 8px; border:1.5px solid var(--pine); border-radius:6px; background:var(--bar); color:var(--on-bar); box-shadow:1.5px 1.5px 0 var(--sand); font:700 .62rem/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; }
+.hz-pills { display:flex; flex-wrap:wrap; align-items:center; gap:5px; flex:1; min-width:0; }
+.hz { display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 7px; border:1.5px solid var(--pine); border-radius:6px; background:var(--card); color:var(--ink); box-shadow:1.5px 1.5px 0 var(--sand); font:700 .6rem/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; }
+.hz[data-hz="bunker"] { border-color:var(--bunker-edge); }
+.hz[data-hz="water"] { border-color:var(--water-edge); color:var(--water-edge); background:var(--water); }
+.hz[data-hz="dogleg"] { border-color:var(--bunker-edge); }
+.hz[data-hz="hot"] { border-color:var(--hot); background:var(--hot-bg); }
+.hz[data-hz="no_putts"] { border-color:var(--red); color:var(--red); }
+.hz[data-hz="cart_path"] { border-color:var(--cart); background:var(--cart-bg); }
+.hz.done { border-color:var(--ok); color:var(--ok); background:var(--card); opacity:.85; }
+.hz.urgent { background:var(--hot); color:#fff; border-color:var(--pine); animation:hotpulse 1s ease-in-out infinite alternate; }
+.hz.warn { background:var(--red); color:#fff; border-color:var(--pine); }
+.hz[aria-expanded="true"] { background:var(--pine); color:var(--card); border-color:var(--pine); }
+.hz-brief { margin:6px 0 1px; padding:4px 8px; border-left:3px solid var(--gold); background:var(--card); border-radius:0 6px 6px 0; font:500 .78rem/1.3 var(--serif); color:var(--ink); }
+.hz-brief[hidden] { display:none; }
+
+.dl-pill { display:inline-flex; align-items:center; padding:1px 6px; border:1.5px dashed var(--bunker-edge); border-radius:5px; font:700 .7rem/1.15 var(--mono); color:var(--bunker-edge); text-transform:uppercase; }
+.dl-pill.done { border-style:solid; border-color:var(--ok); color:var(--ok); }
+.dl-pill[hidden], #h-to2[hidden] { display:none; }
+
+/* Water Hazard keys on #kb */
+.kb button.water { color:var(--water-edge); }
+.kb button.water::before { background:var(--water); box-shadow:0 1px 0 var(--water-edge); transform:translateY(2px); }
+.kb button.water::after { content:"≈"; position:absolute; left:0; right:0; bottom:7px; font-size:.6rem; line-height:1; opacity:.85; pointer-events:none; }
+.kb button.dogleg::before { box-shadow:0 3px 0 var(--gold), inset 0 0 0 2px var(--gold); }
+
+/* Dogleg + No Putts on goal row */
+.play li.goal { position:relative; }
+.play li.goal.dogleg-locked .t.pin, .play li.goal.dogleg-locked .t.lock { opacity:.46; border-style:dashed; box-shadow:none; }
+.play li.goal.dogleg-locked .lab.flag { border-style:dashed; opacity:.75; }
+.no-putt { position:absolute; top:-10px; right:0; height:18px; padding:0 7px; border:1.5px solid var(--red); border-radius:999px; background:var(--card); color:var(--red); font:700 .56rem/15px var(--mono); letter-spacing:.07em; text-transform:uppercase; }
+.no-putt.warn { background:var(--red); color:#fff; }
+
+/* Hot Tile badge via data-hot + ::after (no child elements inside .t) */
+.t.hot { background:var(--hot-bg); border-color:var(--hot); color:var(--ink); }
+.t.hot::after, .t.hot-ok::after { content:attr(data-hot); position:absolute; top:-6px; right:-5px; min-width:16px; height:16px; padding:0 3px; border-radius:999px; border:1.5px solid var(--pine); background:var(--hot); color:#fff; font:800 .58rem/13px var(--mono); display:grid; place-items:center; z-index:2; pointer-events:none; }
+.t.hot.hot-now { box-shadow:0 0 0 3px var(--hot-glow), 3px 3px 0 var(--sand); animation:hotpulse .9s ease-in-out infinite alternate; }
+.t.hot.hot-now::after { background:var(--red); }
+.t.hot-ok::after { background:var(--ok); }
+@keyframes hotpulse { from { box-shadow:0 0 0 1px var(--hot-glow), 3px 3px 0 var(--sand); } to { box-shadow:0 0 0 4px var(--hot-glow), 3px 3px 0 var(--sand); } }
+.t.bad { background:var(--flash1); border-color:var(--red); }
+
+/* Cart Path column pad & cooldown bar */
+.cart-pad { width:var(--t); height:calc(var(--t) * 1.08); border:1.5px dashed var(--cart); border-radius:calc(var(--t) * .18); background:var(--cart-bg); opacity:.55; pointer-events:none; box-shadow:inset 0 -4px 0 var(--cart); }
+.t.cart-cool { box-shadow:inset 0 -4px 0 var(--cart), 3px 3px 0 var(--sand); }
+
+/* Course rules summary in scorecard + 18-hole picker dialog */
+.r-hazards { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:6px 0 2px; }
+.r-hazards[hidden] { display:none; }
+.holes-sum { margin:0 0 10px; font:600 .8rem var(--mono); color:var(--muted); text-align:center; }
+.holes-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; max-height:58dvh; overflow-y:auto; padding:2px; }
+@media (min-width:440px) { .holes-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+.hole-card { display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding:8px 9px; border:2px solid var(--pine); border-radius:10px; background:var(--tile); box-shadow:2px 2px 0 var(--sand); text-align:left; }
+.hole-card.cur { border-color:var(--red); box-shadow:0 0 0 2px var(--red), 2px 2px 0 var(--sand); }
+.hole-card.done { background:var(--card); }
+.hole-card .hc-top { width:100%; display:flex; justify-content:space-between; align-items:center; font:700 .72rem var(--mono); color:var(--pine); }
+.hole-card .hc-badge { padding:1px 5px; border-radius:999px; font-size:.62rem; background:var(--tray); color:var(--ink); }
+.hole-card .hc-badge.u { background:var(--add); color:#fff; }
+.hole-card .hc-badge.o { background:var(--red); color:#fff; }
+.hole-card .hc-words { font:700 .76rem/1.15 var(--serif); text-transform:uppercase; color:var(--ink); }
+.hole-card .hc-meta { font:600 .62rem var(--mono); color:var(--muted); }
+@media (max-width:360px) {
+  .hazards { padding:5px 10px; }
+  .hz-hole, .hz { height:20px; font-size:.56rem; padding:0 6px; }
+}
 .load-error .retry { margin-top:.4rem; padding:.55rem 1.2rem; border:2px solid var(--ink); border-radius:999px; background:transparent; font-weight:700; }

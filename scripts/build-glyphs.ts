@@ -6,7 +6,7 @@ import { SCALE } from "../worker/src/share/preview-size";
 
 // Sizes as scene.ts gives them; each is baked at SCALE times that.
 const SCENE_SIZES: Record<number, string> = {
-  "34": "WORDGLFHEBUNK #0123456789",
+  "34": "WORDGLFHEBUNKAC #0123456789",
   "112": "BIRDEPAOGY",
   "82": "DOUBLETRIPGYINHEA ",
   "44": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789strokepa ·",

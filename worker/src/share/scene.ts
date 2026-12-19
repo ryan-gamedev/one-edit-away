@@ -153,7 +153,7 @@ export function scene(round: SharedRound, row: PuzzleRow, goalStuck: number): Sh
     verdict = scoreName(strokes, row.par).toUpperCase(),
     long = verdict.length > 8,
     note = round.practice ? "Practice round" : round.mulligan ? "Mulligan used" : "",
-    noun = round.mode === "bunker" ? "BUNKER" : "HOLE";
+    noun = round.mode === "back9" ? "BACK 9" : round.mode === "bunker" ? "BUNKER" : "HOLE";
   const out: Shape[] = [
     { kind: "text", x: 66, y: 86, size: 34, spacing: 5, text: "WORD GOLF", fill: CREAM, anchor: "start" },
     {

@@ -8,7 +8,8 @@ import { roundSvg } from "./svg";
 export const openAfter = (strokes: number): number => 1.75 + strokes * Math.min(2, 8.25 / strokes);
 
 /** Where "Play this hole" goes. The game ignores a date that isn't in the past, so today's link opens today's round. */
-export const playPath = (round: SharedRound): string => `/#${round.mode}&date=${dayOfPuzzle(round.number)}`;
+export const playPath = (round: SharedRound): string =>
+  round.mode === "back9" ? `/#back9&hole=${round.number}` : `/#${round.mode}&date=${dayOfPuzzle(round.number)}`;
 
 export function sharePage(
   round: SharedRound,
@@ -18,7 +19,7 @@ export function sharePage(
 ): string {
   const { origin, code } = at;
   const strokes = round.kinds.length,
-    noun = round.mode === "bunker" ? "Bunker" : "Hole",
+    noun = round.mode === "back9" ? "Back 9" : round.mode === "bunker" ? "Bunker" : "Hole",
     title = `Word Golf ${noun} #${round.number}: ${row.start.toUpperCase()} → ${row.goal.toUpperCase()}`,
     description = `${scoreName(strokes, row.par)} in ${strokes} (par ${row.par}). Can you beat it?`,
     url = `${origin}/s/${code}`,

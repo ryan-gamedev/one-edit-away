@@ -1,10 +1,11 @@
 import type { HistoryEntry } from "../state/stats";
 import { $, el } from "./dom";
-import { MODES, dateKey, puzzleNumber, rulesFor } from "../domain";
+import { PUBLIC_MODES, dateKey, puzzleNumber, rulesFor } from "../domain";
 import { LIVE_DAY } from "../state/launch";
 import { load } from "../state/storage";
 import { modeName, replaying } from "../state/store";
 import { closeModal, openModal, pointerNav } from "./modal";
+import { openHolesModal } from "./hazards";
 import { endReplay } from "./replay";
 
 // ---- archive: every past puzzle, playable as a throwaway round (?date= reloads the page in archive mode, which saves nothing) ----
@@ -51,7 +52,7 @@ export function fillArchive() {
       n = puzzleNumber(k);
     const li = document.createElement("li"),
       tx = el("span", "", `#${n} · ${when}`);
-    const done = MODES.map(rulesFor)
+    const done = PUBLIC_MODES.map(rulesFor)
       .map((r) => {
         const x = played.get(k + r.code);
         return x ? `${r.name} ${x.s}` : null;
@@ -59,7 +60,7 @@ export function fillArchive() {
       .filter(Boolean);
     if (done.length) tx.append(el("small", "", "✓ " + done.join(" · ")));
     li.append(tx);
-    for (const { id: m, name, code: c } of MODES.map(rulesFor)) {
+    for (const { id: m, name, code: c } of PUBLIC_MODES.map(rulesFor)) {
       const a = el("a", "", name),
         x = played.get(k + c);
       a.href = `#${m}&date=${k}`;
@@ -84,7 +85,12 @@ export function initArchive(): void {
     if (!pointerNav) $("hist-btn").focus();
   });
   // keyboard users land back on the button that opened it
-  $("to-today").addEventListener("click", goToday);
+  $("to-today").addEventListener("click", (e) => {
+    if ($("to-today").dataset.holes) {
+      closeModal($("result"));
+      openHolesModal();
+    } else goToday(e);
+  });
 
   $("arch-home").addEventListener("click", (e) => {
     if (replaying()) {

@@ -1,7 +1,8 @@
-import { MODES, rulesFor } from "../domain";
+import { BACK9_HOLES, PUBLIC_MODES, rulesFor } from "../domain";
 import { $, el } from "./dom";
-import { load } from "../state/storage";
+import { back9CourseSummary, load } from "../state/storage";
 import { EMPTY_STATS, type HistoryEntry, type Stats } from "../state/stats";
+import { isBack9 } from "../state/store";
 import { openModal } from "./modal";
 
 // ---- history: lifetime stats per mode + the most recent finished games (games are logged from now on) ----
@@ -9,7 +10,7 @@ export function fillHistory() {
   const log = load<HistoryEntry[]>("oea:history", []),
     body = $("hist-body");
   body.replaceChildren();
-  for (const { name, statsKey: sk, code: m } of MODES.map(rulesFor)) {
+  for (const { name, statsKey: sk, code: m } of PUBLIC_MODES.map(rulesFor)) {
     const s = load<Stats>(sk, { ...EMPTY_STATS }),
       sec = el("section", "hsec");
     sec.append(el("h3", "", name));
@@ -47,6 +48,23 @@ export function fillHistory() {
       }
       sec.append(ul);
     } else sec.append(el("p", "hempty", "Finished games will be listed here."));
+    body.append(sec);
+  }
+  const b9 = back9CourseSummary();
+  if (isBack9() || b9.played > 0) {
+    const sec = el("section", "hsec");
+    sec.append(el("h3", "", "Back 9"));
+    const g = el("div", "hstats");
+    for (const [val, lab] of [
+      [`${b9.played}/${BACK9_HOLES}`, "holes"],
+      [b9.birdies, "birdies"],
+      [b9.perfect, "pars"],
+    ] as const) {
+      const c = document.createElement("div");
+      c.append(el("b", "", val), el("small", "", lab));
+      g.append(c);
+    }
+    sec.append(g);
     body.append(sec);
   }
 }

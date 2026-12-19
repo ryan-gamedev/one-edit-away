@@ -24,13 +24,14 @@ const row = { start: "pole", goal: "hired", par: 6 };
 
 describe("share codes", () => {
   it("round-trips modes and flags", () => {
-    for (const mode of ["classic", "bunker"] as const)
+    for (const mode of ["classic", "bunker", "back9"] as const)
       for (const mulligan of [false, true])
         for (const practice of [false, true]) {
           const r = { ...round, mode, mulligan, practice };
           expect(parseShareCode(shareCode(r)!)).toEqual(r);
         }
     expect(shareCode(round)).toBe("c6-sadss");
+    expect(shareCode({ ...round, mode: "back9" })).toBe("n6-sadss");
   });
   it("reads edit kinds off a path", () => {
     expect(editKinds(["cat", "cot", "coat", "cot"])).toEqual(["~", "+", "-"]);
@@ -58,6 +59,7 @@ describe("share page", () => {
   it("links to that day's puzzle in that mode", () => {
     expect(playPath(round)).toBe("/#classic&date=2026-12-17");
     expect(playPath({ ...round, mode: "bunker", number: 1 })).toBe("/#bunker&date=2026-12-12");
+    expect(playPath({ ...round, mode: "back9", number: 4 })).toBe("/#back9&hole=4");
   });
   it("opens the game by itself, without a redirect a preview bot would follow", () => {
     expect(html).toContain("location.replace(link.href)");
@@ -112,7 +114,7 @@ describe("preview image", () => {
     for (const color of ["e5483a", "f2cf5b", "6fdc8c", "ff8f7f", "f4efe0"]) expect(palette).toContain(color);
   });
   it("has a baked glyph for every character it can draw (missing? npm run build:glyphs)", () => {
-    for (const mode of ["classic", "bunker"] as const)
+    for (const mode of ["classic", "bunker", "back9"] as const)
       for (let strokes = 1; strokes <= 12; strokes++)
         for (const [mulligan, practice] of [
           [true, false],

@@ -1,5 +1,5 @@
 import { isOneEdit, type WordGraph } from "./graph";
-import type { MoveResult, Word } from "./types";
+import type { EditOp, MoveResult, Word } from "./types";
 
 export const MINLEN = 3; // dictionary words are 3–6 letters
 
@@ -15,18 +15,35 @@ export function checkMove(current: Word, next: string, graph: Pick<WordGraph, "h
   return { ok: true, word: next };
 }
 
-/** Where the locked tile can sit after moving cur -> next without touching the tile at index L (usually one index; two when an equal letter is inserted beside it). */
-export function lockStep(cur: Word, L: number, next: Word): number[] {
-  const out = new Set<number>(),
-    n = cur.length;
+/** All 1-edit alignments transforming `cur` into `next` (usually 1; 2+ when adjacent identical letters are inserted/deleted). */
+export function editsBetween(cur: Word, next: Word): EditOp[] {
+  const n = cur.length,
+    ops: EditOp[] = [];
   if (next.length === n) {
     let e = 0;
     while (e < n && cur[e] === next[e]) e++;
-    if (e < n && e !== L && cur.slice(e + 1) === next.slice(e + 1)) out.add(L); // swap
+    if (e < n && cur.slice(e + 1) === next.slice(e + 1)) ops.push({ kind: "~", at: e });
   } else if (next.length === n + 1) {
-    for (let p = 0; p <= n; p++) if (cur.slice(0, p) + next[p] + cur.slice(p) === next) out.add(p <= L ? L + 1 : L); // add
+    for (let p = 0; p <= n; p++) if (cur.slice(0, p) + next[p] + cur.slice(p) === next) ops.push({ kind: "+", at: p });
   } else if (next.length === n - 1) {
-    for (let q = 0; q < n; q++) if (q !== L && cur.slice(0, q) + cur.slice(q + 1) === next) out.add(q < L ? L - 1 : L); // remove
+    for (let q = 0; q < n; q++) if (cur.slice(0, q) + cur.slice(q + 1) === next) ops.push({ kind: "-", at: q });
+  }
+  return ops;
+}
+
+/** New index of a tracked tile at `idx` after `op`, or `null` if `op` edited/deleted that tile. */
+export function slideIndex(idx: number, op: EditOp): number | null {
+  if (op.kind === "~") return op.at === idx ? null : idx;
+  if (op.kind === "+") return op.at <= idx ? idx + 1 : idx;
+  return op.at === idx ? null : op.at < idx ? idx - 1 : idx;
+}
+
+/** Where the locked tile can sit after moving cur -> next without touching the tile at index L (usually one index; two when an equal letter is inserted beside it). */
+export function lockStep(cur: Word, L: number, next: Word): number[] {
+  const out = new Set<number>();
+  for (const op of editsBetween(cur, next)) {
+    const nextL = slideIndex(L, op);
+    if (nextL !== null) out.add(nextL);
   }
   return [...out];
 }

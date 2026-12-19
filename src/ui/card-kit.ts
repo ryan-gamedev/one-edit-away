@@ -23,6 +23,7 @@ export const CW = 1080,
 export const CARD_THEME: Record<Mode, { hole: string; text: string; chip: string }> = {
   classic: { hole: "rgba(244,239,224,.45)", text: "rgba(244,239,224,.9)", chip: "#0d2a18" },
   bunker: { hole: "rgba(43,36,17,.55)", text: "#2b2411", chip: "#4a3a12" },
+  back9: { hole: "rgba(244,239,224,.45)", text: "rgba(244,239,224,.9)", chip: "#2b1512" },
 };
 
 export const CREAM = "#f4efe0",

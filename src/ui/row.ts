@@ -14,8 +14,20 @@ export const kindHtml = (k: KindInfo) =>
   `<span class="g" role="img" aria-label="${k[2]}"></span><span class="w" aria-hidden="true"> ${k[2]}</span>`; // glyph (drawn in CSS) always, word hidden on narrow screens
 export const KIND_NAME: Record<Kind, string> = { "~": "swap", "+": "add", "-": "remove" };
 
+export interface RowOpts {
+  withGhost?: boolean;
+  hotAt?: number[];
+  hotLabel?: string;
+}
+
 /** One stroke row. Every row sits on the same 7-column grid, left-aligned, so unchanged letters stay under the row above. */
-export function rowEl(prev: Word | null, w: Word, locks: number[] = [], withGhost = false): HTMLLIElement {
+export function rowEl(
+  prev: Word | null,
+  w: Word,
+  locks: number[] = [],
+  opts: boolean | RowOpts = false,
+): HTMLLIElement {
+  const { withGhost = false, hotAt = [], hotLabel = "" } = typeof opts === "boolean" ? { withGhost: opts } : opts;
   const li = document.createElement("li");
   const kind = prev ? editKind(prev, w) : null;
   let at = -1;
@@ -35,15 +47,20 @@ export function rowEl(prev: Word | null, w: Word, locks: number[] = [], withGhos
     tiles.append(t);
   }; // explicit row so the ghost may share a cell
   [...w].forEach((c, k) => {
-    put(
+    const t =
       locks.includes(k) && !(kind === "+" && k === at)
         ? tile(c, "lock")
         : k === at && kind === "~"
           ? tile(c, "chg sub")
           : k === at && kind === "+"
             ? tile(c, locks.includes(k) ? "chg add lock" : "chg add")
-            : tile(c),
-    );
+            : tile(c);
+    if (hotAt.includes(k) && hotLabel) {
+      t.classList.add("hot");
+      if (hotLabel === "!") t.classList.add("hot-now");
+      t.dataset.hot = hotLabel;
+    }
+    put(t);
   });
   if (kind === "-" && withGhost) {
     // the removed letter sits where it stood, underneath; enter() slides the new word over it, then drops it

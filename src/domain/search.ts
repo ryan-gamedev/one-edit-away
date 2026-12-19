@@ -1,7 +1,8 @@
 import { need, nth } from "./util";
 import type { WordGraph } from "./graph";
+import { hazardBestPath } from "./hazard-search";
 import { lockStep } from "./moves";
-import type { BestRoute, BfsNode, Word } from "./types";
+import type { BestRoute, BfsNode, HazardSpec, Word } from "./types";
 
 /** True if some shortest start→goal route in `g` (length `d`) contains an add or remove, not only letter swaps. */
 export function hasLengthChange(g: WordGraph, start: Word, goal: Word, d: number): boolean {
@@ -129,8 +130,9 @@ export function bestPath(
   graph: WordGraph,
   start: Word,
   goal: Word,
-  { rank, lock = -1 }: { rank: Map<Word, number>; lock?: number },
+  { rank, lock = -1, hazards }: { rank: Map<Word, number>; lock?: number; hazards?: readonly HazardSpec[] },
 ): BestRoute | null {
+  if (hazards?.length) return hazardBestPath(graph, start, goal, { hazards, rank });
   const bunker = lock >= 0,
     sk = (w: Word, l: number) => w + "|" + l;
   const SWAP = 0.15; // a small cost per letter swap: among equal routes, show the one that adds/removes letters

@@ -1,9 +1,9 @@
-import { DICT, done, rules } from "../state/store";
-import { $, $opt, tile, lastChild, nth, firstChild, cloneEl } from "./dom";
-import { isOneEdit, lockStep, editKind, tryMove } from "../domain";
+import { DICT, done } from "../state/store";
+import { $, $opt, el, tile, lastChild, nth, firstChild, cloneEl } from "./dom";
+import { detectDeadEnd, draftMarks, isOneEdit, editKind, tryMove } from "../domain";
 import { calm, anim, pop, bump, wobble } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
-import { current, lockIdx } from "../state/store";
+import { activeHazards, current, path, puzzle, stepState } from "../state/store";
 import { KIND, KIND_NAME, firstDiff, kindHtml } from "./row";
 import { live } from "../state/game-store";
 
@@ -43,8 +43,14 @@ export interface DraftStatus {
 
 export function status(): DraftStatus {
   const cur = current(),
-    w = word();
-  if (!w) return { msg: `One edit from <b>${cur}</b>: swap, add or remove a letter` };
+    w = word(),
+    hz = activeHazards();
+  if (!w) {
+    const dead = hz.length
+      ? detectDeadEnd({ cur, goal: puzzle().goal, nextStroke: path().length, state: stepState(), hazards: hz }, DICT)
+      : null;
+    return dead ? { msg: dead, bad: true } : { msg: `One edit from <b>${cur}</b>: swap, add or remove a letter` };
+  }
   if (w === cur)
     return { msg: "Tap a letter to <b>swap</b> it, or the gap between letters to <b>add</b> one. ⌫ <b>removes</b>." };
   const r = tryMove(live(), w, DICT);
@@ -52,7 +58,7 @@ export function status(): DraftStatus {
   const one = isOneEdit(cur, w);
   return {
     kind: one ? editKind(cur, w) : null,
-    at: r.lock ? -1 : one ? firstDiff(cur, w) : -1,
+    at: r.culpritAt !== undefined ? r.culpritAt : r.lock ? -1 : one ? firstDiff(cur, w) : -1,
     msg: r.reason,
     bad: true,
   };
@@ -174,24 +180,6 @@ addEventListener(
 );
 addEventListener("resize", () => placePrompt());
 
-/** Bunker: which draft tiles are the stuck sand tile. A one-edit draft gets the exact answer; while it's still being typed, the stuck letter
- *  is guessed at the tile where it could be (same spot, or one either side), so the sand tile stays visible the whole way. */
-export function lockMarks() {
-  const marks = new Set();
-  if (!rules().tracksLock || !D.draft.length) return marks;
-  const cur = current(),
-    w = word(),
-    Ls = lockIdx();
-  if (w !== cur) for (const L of Ls) for (const q of lockStep(cur, L, w)) marks.add(q);
-  if (!marks.size)
-    for (const L of Ls)
-      for (const q of [L, L - 1, L + 1])
-        if (D.draft[q] === cur[L] && (q === L || D.draft.length > L)) {
-          marks.add(q);
-          break;
-        }
-  return marks;
-}
 export function renderSlot(errMsg?: string): void {
   const li = $opt("draft");
   if (!li || done()) return;
@@ -210,12 +198,38 @@ export function renderSlot(errMsg?: string): void {
   if (lab.innerHTML !== text) lab.innerHTML = text;
   if (k) lab.setAttribute("aria-label", k[2]);
   else lab.removeAttribute("aria-label");
-  const sand = lockMarks();
+  const marks = draftMarks({
+    cur,
+    draft: word(),
+    state: stepState(),
+    nextStroke: path().length,
+    hazards: activeHazards(),
+  });
+  const tilesEl = box();
+  let pad = tilesEl.querySelector<HTMLElement>(".cart-pad");
+  if (marks.cartBlocked >= 0) {
+    if (!pad) {
+      pad = el("span", "cart-pad");
+      pad.setAttribute("aria-hidden", "true");
+      tilesEl.prepend(pad);
+    }
+    pad.style.gridColumn = String(marks.cartBlocked + 1);
+    pad.style.gridRow = "1";
+  } else pad?.remove();
   D.dEls.forEach((t, i) => {
-    t.classList.toggle("lock", sand.has(i));
+    t.classList.toggle("lock", marks.locks.has(i));
+    const hb = marks.hots.get(i) ?? "";
+    t.classList.toggle("hot", !!hb && hb !== "✓");
+    t.classList.toggle("hot-now", hb === "!");
+    t.classList.toggle("hot-ok", hb === "✓");
+    if (hb) t.dataset.hot = hb;
+    else delete t.dataset.hot;
+    t.classList.toggle("cart-cool", marks.cartBlocked === i && D.draft[i] === cur[i]);
+    if (errMsg == null) t.classList.toggle("bad", marks.water.has(i));
     const sub = st.kind === "~" && i === st.at,
       add = st.kind === "+" && i === st.at;
     t.style.gridColumn = String(i + 1);
+    t.style.gridRow = marks.cartBlocked >= 0 ? "1" : "";
     t.dataset.i = String(i);
     t.classList.toggle("chg", sub || add);
     t.classList.toggle("sub", sub);
@@ -223,9 +237,10 @@ export function renderSlot(errMsg?: string): void {
     t.classList.toggle("sel", D.stop === i * 2 + 1);
   });
   li.setAttribute("aria-label", `Your next word: ${word() || "empty"}`);
+  const nudge = !word() && st.bad;
   prompt(
-    errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind ?? "~"]}</b> ${cur} → ${word()}` : ""),
-    errMsg ? "err" : st.ok ? "ok" : "",
+    errMsg ?? (st.ok ? `<b>${KIND_NAME[st.kind ?? "~"]}</b> ${cur} → ${word()}` : nudge ? st.msg : ""),
+    errMsg || nudge ? "err" : st.ok ? "ok" : "",
   );
   const go = document.querySelector<HTMLElement>("#kb .go");
   go?.classList.toggle("ready", !!st.ok);

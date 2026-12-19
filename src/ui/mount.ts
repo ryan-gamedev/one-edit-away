@@ -1,10 +1,11 @@
 import { $, el, tile, nth } from "./dom";
 import { EASE, anim, pop } from "../feedback/fx";
 
-import type { Puzzle } from "../domain";
+import { bunkerHazard, doglegHazard, hasHazard, stepAt, type Puzzle } from "../domain";
 import { live } from "../state/game-store";
-import { S, rules } from "../state/store";
+import { S, rules, stepState } from "../state/store";
 import { D, prompt, renderSlot } from "./draft-row";
+import { hotRowInfo } from "./hazards";
 import { buildSlides, fillGoal } from "./help";
 import { fillResult } from "./result";
 import { renderPanels } from "./panels";
@@ -15,14 +16,19 @@ export function goalRow(p: Puzzle): HTMLElement {
   const li = el("li", "goal"),
     lab = el("span", "lab flag"),
     tiles = el("div", "tiles");
+  const dogleg = doglegHazard(p);
+  if (dogleg && !stepState().doglegMet) li.classList.add("dogleg-locked");
   lab.innerHTML =
     '<svg viewBox="2 0 11.5 18" width="9.4" height="15" aria-hidden="true"><path d="M3 1v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.5 1.5l10 3.5-10 3.5z" fill="#c0392b"/></svg><span class="w"> pin</span>';
+  const b = bunkerHazard(p);
   [...p.goal].forEach((c, i) => {
-    const t = tile(c, c === rules().stuckLetter(p) ? "lock" : "pin");
+    const isBunker = b?.goalIndex !== undefined ? i === b.goalIndex : c === rules().stuckLetter(p);
+    const t = tile(c, isBunker ? "lock" : "pin");
     t.style.gridColumn = String(i + 1);
     tiles.append(t);
   });
   li.append(lab, tiles);
+  if (hasHazard(p, "no_putts")) li.append(el("span", "no-putt", "~̸ no putt · +/−"));
   return li;
 }
 
@@ -43,7 +49,9 @@ export function mount(): Mounted {
     ...[...p.goal].map((c) => (c === lockCh ? el("span", "lk", c) : document.createTextNode(c))),
   ); // the stuck letter, wherever it can land in the goal
   $("h-par").textContent = String(p.par);
-  const rows = st.path.map((w, i) => rowEl(i ? nth(st.path, i - 1) : null, w, st.locks[i] ?? []));
+  const rows = st.path.map((w, i) =>
+    rowEl(i ? nth(st.path, i - 1) : null, w, st.locks[i] ?? [], isDone ? false : hotRowInfo(p, i, stepAt(g, i))),
+  );
   D.dEls = [];
   D.draft = [];
   D.stop = 0;

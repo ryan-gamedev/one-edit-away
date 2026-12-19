@@ -23,12 +23,15 @@ export interface ElementMap {
   "dock": HTMLDivElement;
   "dots": HTMLDivElement;
   "gear-hole": SVGMaskElement;
+  "h-dogleg": HTMLSpanElement;
   "h-next": HTMLButtonElement;
   "h-par": HTMLElement;
   "h-pin": HTMLElement;
   "h-prev": HTMLButtonElement;
   "h-strokes": HTMLElement;
   "h-tee": HTMLElement;
+  "h-to2": HTMLElement;
+  "hazards": HTMLDivElement;
   "help": HTMLDialogElement;
   "help-btn": HTMLButtonElement;
   "help-t": HTMLDivElement;
@@ -38,6 +41,9 @@ export interface ElementMap {
   "history": HTMLDialogElement;
   "hole": HTMLSpanElement;
   "hud": HTMLDivElement;
+  "hz-brief": HTMLParagraphElement;
+  "hz-holes": HTMLButtonElement;
+  "hz-pills": HTMLDivElement;
   "kb": HTMLDivElement;
   "m-bunker": HTMLAnchorElement;
   "m-classic": HTMLAnchorElement;

@@ -34,7 +34,7 @@ export interface ShareOptions {
 
 /** The share text: verdict first, the same names as the card. */
 export function shareText(
-  p: Pick<Puzzle, "number" | "start" | "goal" | "par" | "bunker" | "lock">,
+  p: Pick<Puzzle, "number" | "start" | "goal" | "par" | "bunker" | "lock" | "mode" | "hazards">,
   path: Word[],
   opts: ShareOptions = {},
 ): string {

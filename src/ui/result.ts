@@ -1,6 +1,7 @@
 import { nth } from "./dom";
 import { $, el } from "./dom";
 import {
+  BACK9_HOLES,
   WordGraph,
   bestPath,
   dateKey,
@@ -17,8 +18,20 @@ import { calm, EASE, anim } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 import { DICTIONARY, KNOWN } from "../data/words";
 import { LIVE_DAY, key, loadedOn } from "../state/launch";
-import { gameKey, load, type SavedGame } from "../state/storage";
-import { S, path, mulligans, parkedDone, rules, done, replaying, puzzle, finalStats, replay } from "../state/store";
+import { back9CourseSummary, gameKey, load, type SavedGame } from "../state/storage";
+import {
+  S,
+  path,
+  mulligans,
+  parkedDone,
+  rules,
+  done,
+  replaying,
+  puzzle,
+  finalStats,
+  replay,
+  isBack9,
+} from "../state/store";
 import { gradeOf } from "./stroke";
 
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
@@ -44,7 +57,11 @@ export function fillBest() {
       ...b.path.map((w, i) => {
         const li = el("li", i ? { "~": "sub", "+": "add", "-": "del" }[editKind(nth(b.path, i - 1), w)] : "end");
         [...w].forEach((c, k) =>
-          li.append(rules().tracksLock && k === b.locks[i] ? el("span", "lk", c) : document.createTextNode(c)),
+          li.append(
+            (rules().tracksLock || rules().stuckIndex(p) >= 0) && k === b.locks[i]
+              ? el("span", "lk", c)
+              : document.createTextNode(c),
+          ),
         );
         return li;
       }),
@@ -57,7 +74,11 @@ export function fillBest() {
   ol.replaceChildren();
   setTimeout(() => {
     fullGraph ??= new WordGraph(DICTIONARY);
-    const b = bestPath(fullGraph, p.start, p.goal, { rank: RANK, lock: rules().stuckIndex(p) });
+    const b = bestPath(fullGraph, p.start, p.goal, {
+      rank: RANK,
+      lock: rules().stuckIndex(p),
+      hazards: p.hazards,
+    });
     if (b) {
       bests.set(p, b);
       show(b);
@@ -65,8 +86,12 @@ export function fillBest() {
   }, 60);
 }
 
-/** The link that goes out with a share: this page (plus #bunker in Bunker mode), no query, so a practice ?date= link never leaks. */
-export const shareUrl = () => location.origin + location.pathname.replace(/index\.html$/, "") + rules().shareHash;
+/** The link that goes out with a share: this page (plus #bunker or #back9&hole=N), no query, so a practice ?date= link never leaks. */
+export const shareUrl = () =>
+  location.origin +
+  location.pathname.replace(/index\.html$/, "") +
+  rules().shareHash +
+  (isBack9() ? `&hole=${puzzle().number}` : "");
 /** The link to this finished round, whose preview shows its path. Null where nothing serves such links. */
 export function roundUrl(): string | null {
   if (!import.meta.env.VITE_SHARE_LINKS) return null;
@@ -82,9 +107,11 @@ export function roundUrl(): string | null {
 const TIERS = ["birdie", "par", "bogey", "double", "rough"];
 const tierOf = (over: number) => nth(TIERS, over < 0 ? 0 : Math.min(over + 1, 4));
 export function fillResult() {
-  const moves = path().length - 1;
-  $("r-meta").textContent =
-    `${rules().noun} #${puzzle().number} · ${$("date").textContent}${replaying() ? " · Replay" : LIVE_DAY ? "" : " · Archive"}`;
+  const moves = path().length - 1,
+    b9 = isBack9();
+  $("r-meta").textContent = b9
+    ? `Back 9 · Hole #${puzzle().number} of ${BACK9_HOLES}${replaying() ? " · Replay" : ""}`
+    : `${rules().noun} #${puzzle().number} · ${$("date").textContent}${replaying() ? " · Replay" : LIVE_DAY ? "" : " · Archive"}`;
   const pips = Array.from({ length: Math.max(puzzle().par, moves) }, (_, i) =>
     el(
       "i",
@@ -120,21 +147,58 @@ export function fillResult() {
     tag,
   });
   $("rstrip").hidden = practice; // archive plays and replays leave no trace: no stats, streak or countdown (the strip sits on the board)
-  $("to-today").hidden = LIVE_DAY;
+  const toToday = $("to-today");
+  if (b9 && !saved) {
+    toToday.hidden = false;
+    toToday.textContent = "All 18 holes";
+    toToday.dataset.holes = "1";
+  } else {
+    toToday.hidden = LIVE_DAY;
+    toToday.textContent = "Back to today's puzzle";
+    delete toToday.dataset.holes;
+  }
   $("to-card").hidden = !saved;
   const s = finalStats();
-  document.querySelectorAll<HTMLElement>("#stats [data-s]").forEach((n) => {
-    const f = n.dataset.s;
-    if (isCount(f)) n.textContent = String(s ? s[f] : 0);
+  const statLabels: Record<string, string> = b9
+    ? { played: "played", streak: "birdies", best: "pars" }
+    : { played: "played", streak: "🔥 day streak", best: "best streak" };
+  document.querySelectorAll<HTMLElement>("#stats > div").forEach((cell) => {
+    const b = cell.querySelector<HTMLElement>("[data-s]"),
+      sm = cell.querySelector<HTMLElement>("small"),
+      f = b?.dataset.s;
+    if (b && isCount(f)) {
+      const val = !s ? 0 : b9 && f === "streak" ? s.birdies : b9 && f === "best" ? s.perfect : s[f];
+      b.textContent = String(val);
+    }
+    if (sm && f && statLabels[f]) sm.textContent = statLabels[f];
   }); // the strip sits on the board, so it always shows the current totals
   fillBest();
   tickCountdown();
-  const other = rulesFor(rules().other),
-    g = load<SavedGame | null>(gameKey(other.id), null);
-  const otherDone = parkedDone(other.id) || (LIVE_DAY && g && g.d === key && g.path?.at?.(-1) === g.goal);
-  $("othermode").textContent = otherDone ? `${other.name} result` : `Try ${other.name}`; // short: it shares a row with Share
-  $("othermode").setAttribute("aria-label", otherDone ? `See today's ${other.name} result` : other.invite);
-  $("othermode").dataset.mode = other.id;
+  const otherBtn = $("othermode");
+  if (b9) {
+    const sum = back9CourseSummary();
+    const cur = puzzle().number;
+    const nextUnplayed = sum.holes.find((h) => h.hole > cur && !h.done)?.hole ?? sum.holes.find((h) => !h.done)?.hole;
+    const nextH = nextUnplayed ?? (cur < BACK9_HOLES ? cur + 1 : 0);
+    if (nextH) {
+      otherBtn.textContent = `Next hole (#${nextH})`;
+      otherBtn.setAttribute("aria-label", `Play Back 9 hole ${nextH}`);
+      otherBtn.dataset.hole = String(nextH);
+    } else {
+      otherBtn.textContent = "All 18 holes";
+      otherBtn.setAttribute("aria-label", "View all 18 Back 9 holes");
+      otherBtn.dataset.hole = "all";
+    }
+    delete otherBtn.dataset.mode;
+  } else {
+    delete otherBtn.dataset.hole;
+    const other = rulesFor(rules().other),
+      g = load<SavedGame | null>(gameKey(other.id), null);
+    const otherDone = parkedDone(other.id) || (LIVE_DAY && g && g.d === key && g.path?.at?.(-1) === g.goal);
+    otherBtn.textContent = otherDone ? `${other.name} result` : `Try ${other.name}`; // short: it shares a row with Share
+    otherBtn.setAttribute("aria-label", otherDone ? `See today's ${other.name} result` : other.invite);
+    otherBtn.dataset.mode = other.id;
+  }
 }
 export function playStats() {
   // the badge slams in and the pips drop in every time the scorecard opens; the streak fanfare plays only the first time
@@ -171,6 +235,11 @@ export function playStats() {
   if (first && s && s.streak >= 2) cue(CUE.RESULT_STREAK, { best: s.streak === s.best, delay: 0.56 });
 }
 export function tickCountdown() {
+  if (isBack9()) {
+    const sum = back9CourseSummary();
+    $("countdown").textContent = `${sum.played} of ${BACK9_HOLES} holes completed`;
+    return;
+  }
   const n = new Date(),
     next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
   const s = Math.max(0, Math.floor((next.getTime() - n.getTime()) / 1000)),
@@ -178,7 +247,7 @@ export function tickCountdown() {
   $("countdown").textContent = `Next puzzle in ${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
 export function checkNewDay() {
-  if (LIVE_DAY && dateKey() !== loadedOn) location.reload();
+  if (!isBack9() && LIVE_DAY && dateKey() !== loadedOn) location.reload();
 }
 
 /** Attach this module's listeners to the page. Call once, at boot. */

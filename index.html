@@ -24,12 +24,19 @@
   <div id="arch-banner" role="status" hidden><span class="tx"><b id="ab-t">Archive round</b><small id="ab-s">Not saved · leaving restarts it</small></span><a href="#classic" id="arch-home">Today ›</a></div>
 
   <div id="hud">
-    <div class="ends"><b id="h-tee"></b><i class="to">→</i><b id="h-pin"></b></div>
+    <div class="ends"><b id="h-tee"></b><i class="to">→</i><span id="h-dogleg" class="dl-pill" hidden></span><i class="to" id="h-to2" hidden>→</i><b id="h-pin"></b></div>
     <div class="stat">
       <span class="pips" id="pips"></span>
       <span class="cnt"><b id="h-strokes"></b><small>strokes</small></span>
       <span class="par"><small>par</small><b id="h-par"></b></span>
     </div>
+  </div>
+  <div id="hazards" class="hazards" hidden>
+    <div class="hz-row">
+      <button type="button" class="hz-hole" id="hz-holes" aria-haspopup="dialog"></button>
+      <div class="hz-pills" id="hz-pills" role="group" aria-label="Active course rules"></div>
+    </div>
+    <p class="hz-brief" id="hz-brief" role="status" aria-live="polite" hidden></p>
   </div>
   </div>
 

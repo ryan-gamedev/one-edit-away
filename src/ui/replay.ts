@@ -4,6 +4,7 @@ import { isMode } from "../domain";
 import { dispatch } from "../state/game-store";
 import { done, ready, replaying } from "../state/store";
 import { closeModal, openModal } from "./modal";
+import { openHolesModal } from "./hazards";
 import { switchMode } from "./mode-switch";
 export function endReplay() {
   // back to the saved scorecard
@@ -27,6 +28,13 @@ export function initReplay(): void {
   $("to-card").addEventListener("click", endReplay);
 
   $("othermode").addEventListener("click", () => {
+    const hole = $("othermode").dataset.hole;
+    if (hole) {
+      closeModal($("result"));
+      if (hole === "all") openHolesModal();
+      else switchMode("back9", Number(hole));
+      return;
+    }
     const m = $("othermode").dataset.mode;
     if (!isMode(m)) return;
     closeModal($("result"));

@@ -4,6 +4,7 @@ import type { CueOptions } from "../feedback/sounds";
 import { calm, EASE, anim, pop, bump } from "../feedback/fx";
 import { cue, CUE, strokeCue } from "../feedback/cues";
 import { modeName } from "../state/store";
+import { back9SlideItems } from "./hazards";
 import { closeModal, openModal } from "./modal";
 import { KIND, firstDiff, kindHtml, rowEl } from "./row";
 
@@ -143,6 +144,15 @@ const SEQUENCE: Record<Mode, () => Slide[]> = {
     demoSet(BUNKER_DEMO, BUNKER_DEMO_LOCK);
     return [nth(BASE_SLIDES, 0), BUNKER_SLIDE, BUNKER_DEMO_SLIDE];
   },
+  back9: () => {
+    demoSet(BUNKER_DEMO, BUNKER_DEMO_LOCK);
+    return [
+      nth(BASE_SLIDES, 0),
+      ["k-bunker", "This hole's rules", "", "", "", "back9-cur"],
+      ["k-bunker", "Back 9 rulebook", "", "", "", "back9-all"],
+      ["k-demo", "Course demo", "", "", "", "demo"],
+    ];
+  },
 };
 export let SLIDES: Slide[] = [],
   slideN = 0;
@@ -175,6 +185,21 @@ export function buildSlides() {
       const ol = el("ol", "demo");
       ol.id = "demo-rows";
       sl.append(h, ends, ol);
+      $("slides").append(sl);
+      $("dots").append(el("i", ""));
+      continue;
+    }
+    if (kind === "back9-cur" || kind === "back9-all") {
+      const items = back9SlideItems(kind === "back9-cur");
+      const ul = el("ul", "moves");
+      for (const [icon, desc] of items) {
+        const li = document.createElement("li");
+        li.innerHTML = `<span class="lab">${icon}</span><span>${desc}</span>`;
+        ul.append(li);
+      }
+      const p = el("div", "gp");
+      p.append(ul);
+      sl.append(h, p);
       $("slides").append(sl);
       $("dots").append(el("i", ""));
       continue;

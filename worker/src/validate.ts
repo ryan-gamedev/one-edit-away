@@ -10,8 +10,14 @@ export const REASONS = [
   "not_one_edit",
   "not_in_list",
   "bunker_letter",
+  "water_letter",
+  "hot_early",
+  "hot_missed",
+  "cart_path",
+  "dogleg_missed",
+  "no_putts",
 ] as const;
-export const MODES = ["classic", "bunker"] as const;
+export const MODES = ["classic", "bunker", "back9"] as const;
 export const MAX_EVENTS = 20;
 export const MAX_BODY = 8192;
 

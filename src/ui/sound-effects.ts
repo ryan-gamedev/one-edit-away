@@ -4,7 +4,11 @@ import { editKind, currentWord, isLive, strokes, type Mode } from "../domain";
 import { subscribe } from "../state/game-store";
 import { cue, CUE, strokeCue } from "../feedback/cues";
 
-const MODE_CUE: Record<Mode, string> = { classic: CUE.MODE_CLASSIC, bunker: CUE.MODE_BUNKER };
+const MODE_CUE: Record<Mode, string> = {
+  classic: CUE.MODE_CLASSIC,
+  bunker: CUE.MODE_BUNKER,
+  back9: CUE.MODE_BUNKER,
+};
 
 /** Start playing the game's sounds. Call once, at boot. */
 export function startFeedback(): void {

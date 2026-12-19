@@ -3,7 +3,7 @@ import { test, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import { fileURLToPath } from "node:url";
 import { serve, type Served } from "./serve";
-import { route } from "./solve";
+import { route, back9Hole } from "./solve";
 import { must } from "../helpers";
 import {
   DAY,
@@ -254,4 +254,56 @@ test("a puzzle that cannot be loaded shows an error with a retry, not a skeleton
   expect(await page.locator(".load-error").textContent()).toContain("Couldn't load this puzzle");
   expect(await page.locator(".load-error .retry").count()).toBe(1);
   expect(await page.locator("#h-tee").textContent()).not.toBe("");
+});
+
+test("Back 9 stays hidden from the main screen and works end-to-end via #back9", async () => {
+  await open("#reset");
+  expect(await page.locator(".modes a").count()).toBe(2);
+  expect(await page.locator("#hazards").isVisible()).toBe(false);
+  await context.close();
+
+  const h1 = back9Hole(1);
+  await open("#back9", { "oea:seen-back9": "1" });
+  expect(await page.evaluate(() => document.body.classList.contains("back9"))).toBe(true);
+  expect(await page.locator("#hole").textContent()).toBe("1/18");
+  expect(await page.locator("#date").textContent()).toBe("Back 9");
+  expect(await page.locator("#hazards").isVisible()).toBe(true);
+
+  // Tap first hazard pill to show briefing
+  await page.locator("#hz-pills .hz").first().click();
+  expect(await page.locator("#hz-brief").isVisible()).toBe(true);
+
+  // Water hazard key rejects without typing into draft
+  const water = h1.hazards.find((h) => h.kind === "water");
+  if (water && water.kind === "water") {
+    await page.keyboard.press(water.letters[0]!);
+    await expect.poll(() => page.locator("#prompt").textContent()).toContain("water");
+    expect(await page.locator("#draft .t").count()).toBe(0);
+  }
+
+  // Solve Hole #1 and verify scorecard + persistence across reload
+  await playRoute(h1.path.slice(1));
+  await expect.poll(() => page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+  expect(await page.locator("#r-meta").textContent()).toContain("Back 9 · Hole #1 of 18");
+  expect(await page.locator("#othermode").textContent()).toBe("Next hole (#2)");
+
+  // Advance to Hole #2
+  await page.locator("#othermode").click();
+  await expect.poll(() => page.locator("#hole").textContent()).toBe("2/18");
+
+  // Open 18-hole picker and jump to Hole #5
+  await page.locator("#hz-holes").click();
+  await expect.poll(() => page.locator(".holes-dlg").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+  expect(await page.locator(".holes-dlg .hole-card").count()).toBe(18);
+  await page.locator(".holes-dlg .hole-card").nth(4).click();
+  await expect.poll(() => page.locator("#hole").textContent()).toBe("5/18");
+
+  // Reloading keeps Back 9 Hole #5 and returns cleanly to Classic when clicking tab
+  await page.reload();
+  await page.waitForSelector("#hud:not(.loading)");
+  expect(await page.locator("#hole").textContent()).toBe("5/18");
+  await page.locator("#m-classic").click();
+  await expect.poll(() => page.evaluate(() => document.body.classList.contains("classic"))).toBe(true);
+  expect(await page.locator("#hazards").isVisible()).toBe(false);
+  expect(page.errors).toEqual([]);
 });

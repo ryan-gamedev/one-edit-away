@@ -1,11 +1,12 @@
 // The one place the game lives. Everything else reads `game()` and changes it with `dispatch`.
 import { initialApp, isLive, reduce, type Action, type AppState, type Game, type Live } from "../domain";
-import { key, startMode } from "./launch";
+import { key, startHole, startMode } from "./launch";
 
 /** What a subscriber hears: the new state, the action that made it, and the state before. */
 export type Listener = (next: AppState, action: Action, prev: AppState) => void;
 
-let app: AppState = initialApp(startMode(), key);
+const initialMode = startMode();
+let app: AppState = initialApp(initialMode, key, initialMode === "back9" ? startHole() : undefined);
 const listeners = new Set<Listener>();
 /** Actions dispatched while subscribers are still running wait here, so every subscriber sees every action in order. */
 const queue: Action[] = [];

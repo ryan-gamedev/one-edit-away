@@ -1,7 +1,7 @@
 // What the UI still needs besides the game: transient flags, and the dictionary. The game itself is in `game-store.ts`.
 import { DICTIONARY } from "../data/words";
-import type { Mode, Puzzle, Word } from "../domain";
-import { currentLocks, currentWord } from "../domain";
+import type { HazardSpec, Mode, Puzzle, StepState, Word } from "../domain";
+import { currentLocks, currentStep, currentWord, hazardsOf } from "../domain";
 import { game, isReady, live, state } from "./game-store";
 import type { FinalStats, Rules, Saved } from "../domain";
 import { rulesFor } from "../domain";
@@ -23,6 +23,9 @@ export const path = (): Word[] => live().round.path;
 export const current = (): Word => currentWord(live());
 /** Indices the stuck tile could be at in the current word (Bunker). */
 export const lockIdx = (): number[] => currentLocks(live());
+export const stepState = (): StepState => currentStep(live());
+export const activeHazards = (): readonly HazardSpec[] => hazardsOf(puzzle());
+export const isBack9 = (): boolean => game().mode === "back9";
 
 /** Validation only needs set membership. The expensive word graph is built lazily, and only when a puzzle has to be computed. */
 export const DICT = new Set<string>(DICTIONARY);
