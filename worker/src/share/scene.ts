@@ -83,6 +83,40 @@ function tiles(word: string, edge: "left" | "right", fill: string, stuck: number
   });
 }
 
+// Widths of the two marks' text at size 30, measured in the font: the underline and check are placed from them.
+const TAKEN_W = 201,
+  CLEAN_W = 146,
+  GOLD = "#ffd24a",
+  GREEN = "#6fdc8c";
+
+/** A straight bar as a quad: the check mark's two strokes. */
+function bar(a: Pt, b: Pt, w: number, fill: string): Shape {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    nx = (-(b[1] - a[1]) / len) * (w / 2),
+    ny = ((b[0] - a[0]) / len) * (w / 2);
+  const p = (x: number, y: number): Pt => [r1(x), r1(y)];
+  return {
+    kind: "polygon",
+    points: [p(a[0] - nx, a[1] - ny), p(b[0] - nx, b[1] - ny), p(b[0] + nx, b[1] + ny), p(a[0] + nx, a[1] + ny)], // clockwise, as the polygon painter needs
+    fill,
+  };
+}
+
+/** Under the score line, right-aligned: gold "Mulligan taken" when one was used, else a green "Clean card" with a check. */
+function roundMark(mulligan: boolean): Shape[] {
+  const right = W - 66,
+    color = mulligan ? GOLD : GREEN,
+    text = mulligan ? "Mulligan taken" : "Clean card",
+    width = mulligan ? TAKEN_W : CLEAN_W,
+    lead = mulligan ? 0 : 44; // room for the check
+  const left = right - width - lead,
+    out: Shape[] = [{ kind: "text", x: right, y: 202, size: 30, text, fill: color, anchor: "end" }];
+  if (!mulligan)
+    out.push(bar([left + 4, 192], [left + 14, 202], 6, color), bar([left + 14, 202], [left + 32, 180], 6, color));
+  out.push({ kind: "arc", from: [left, 222], control: [r1((left + right) / 2), 222], to: [right, 222], color });
+  return out;
+}
+
 function route(round: SharedRound): Shape[] {
   const n = round.kinds.length,
     pad = 105,
@@ -152,7 +186,7 @@ export function scene(round: SharedRound, row: PuzzleRow, goalStuck: number): Sh
     color = tierColor(strokes, row.par),
     verdict = scoreName(strokes, row.par).toUpperCase(),
     long = verdict.length > 8,
-    note = round.practice ? "Practice round" : round.mulligan ? "Mulligan used" : "",
+    note = round.practice ? "Practice round" : "",
     noun = round.mode === "back9" ? "BACK 9" : round.mode === "bunker" ? "BUNKER" : "HOLE";
   const out: Shape[] = [
     { kind: "text", x: 66, y: 86, size: 34, spacing: 5, text: "WORD GOLF", fill: CREAM, anchor: "start" },
@@ -188,6 +222,7 @@ export function scene(round: SharedRound, row: PuzzleRow, goalStuck: number): Sh
   ];
   if (note)
     out.push({ kind: "text", x: W - 66, y: 195, size: 30, text: note, fill: CREAM, anchor: "end", opacity: 0.75 });
+  else out.push(...roundMark(round.mulligan));
   out.push(
     ...route(round),
     ...tiles(row.start, "left", "#fffdf3", row.lock ?? -1),
