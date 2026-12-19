@@ -29,6 +29,7 @@
       <span class="pips" id="pips"></span>
       <span class="cnt"><b id="h-strokes"></b><small>strokes</small></span>
       <span class="par"><small>par</small><b id="h-par"></b></span>
+      <span class="par hardtag"><small>mode</small><b>HARD</b></span>
     </div>
   </div>
   <div id="hazards" class="hazards" hidden>
@@ -71,8 +72,10 @@
   <div class="switches">
     <div class="sw"><span id="sw-sound-l">Sound</span><button type="button" class="switch" id="sw-sound" role="switch" aria-checked="true" aria-labelledby="sw-sound-l"><i></i></button></div>
     <div class="sw"><span id="sw-dark-l">Dark mode</span><button type="button" class="switch" id="sw-dark" role="switch" aria-checked="false" aria-labelledby="sw-dark-l"><i></i></button></div>
+    <div class="sw"><span id="sw-hard-l">Hard mode</span><button type="button" class="switch" id="sw-hard" role="switch" aria-checked="false" aria-labelledby="sw-hard-l"><i></i></button></div>
     <div class="sw" id="sw-stats-row" hidden><span id="sw-stats-l">Share anonymous play stats</span><button type="button" class="switch" id="sw-stats" role="switch" aria-checked="true" aria-labelledby="sw-stats-l"><i></i></button></div>
   </div>
+  <p class="hint" id="hard-note">Hard mode hides par until the round ends, and removes Undo and Restart.</p>
   <p class="hint" id="stats-note" hidden>Counts how puzzles go (strokes, par, whether you finished). Never your words, and never who you are.</p>
 </div></dialog>
 

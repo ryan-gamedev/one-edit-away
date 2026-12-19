@@ -28,6 +28,7 @@ export interface ElementMap {
   "h-strokes": HTMLElement;
   "h-tee": HTMLElement;
   "h-to2": HTMLElement;
+  "hard-note": HTMLParagraphElement;
   "hazards": HTMLDivElement;
   "help": HTMLDialogElement;
   "help-btn": HTMLButtonElement;
@@ -72,6 +73,8 @@ export interface ElementMap {
   "stats-note": HTMLParagraphElement;
   "sw-dark": HTMLButtonElement;
   "sw-dark-l": HTMLSpanElement;
+  "sw-hard": HTMLButtonElement;
+  "sw-hard-l": HTMLSpanElement;
   "sw-sound": HTMLButtonElement;
   "sw-sound-l": HTMLSpanElement;
   "sw-stats": HTMLButtonElement;

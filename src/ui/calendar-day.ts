@@ -1,17 +1,5 @@
 // The strip under the calendar: one button per mode for the picked day, showing the result chip (or "Play") and opening that puzzle.
-import {
-  PUBLIC_MODES,
-  addDays,
-  cleanRunEndingOn,
-  dayCleanliness,
-  rulesFor,
-  scoreName,
-  tierOf,
-  type CalCell,
-  type DayKey,
-  type Rules,
-} from "../domain";
-import { loadHistory } from "../state/retention";
+import { PUBLIC_MODES, rulesFor, scoreName, tierOf, type CalCell, type DayKey, type Rules } from "../domain";
 import { el } from "./dom";
 
 function modeButton(c: CalCell, r: Rules, today: DayKey, close: () => void): HTMLElement {
@@ -35,10 +23,5 @@ export function dayStrip(c: CalCell, today: DayKey, close: () => void): HTMLElem
   box.setAttribute("aria-live", "polite");
   if (c.kind === "prelaunch" || c.kind === "future") return box;
   for (const r of PUBLIC_MODES.map(rulesFor)) box.append(modeButton(c, r, today, close));
-  if (c.entries.some((e) => e.t)) {
-    // what the mulligan cost: the clean streak that ran up to this day, if it was one worth naming
-    const ended = cleanRunEndingOn(dayCleanliness(loadHistory()), addDays(c.key, -1));
-    box.append(el("p", "dnote", `Mulligan used${ended >= 2 ? ` · ended a ${ended}-day clean streak` : ""}`));
-  }
   return box;
 }

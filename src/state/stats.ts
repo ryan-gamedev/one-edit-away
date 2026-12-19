@@ -2,6 +2,7 @@
 import { streakAfter, type FinalStats, type ModeCode, type Stats } from "../domain";
 import { LIVE_DAY, key } from "./launch";
 import { back9Stats, load, save, statsKey } from "./storage";
+import { hardMode } from "./hard-mode";
 import { path, rules } from "./store";
 import { mulligans, puzzle } from "../state/store";
 
@@ -13,6 +14,7 @@ export interface HistoryEntry {
   s: number;
   p: number;
   t?: number;
+  h?: 1;
 }
 
 export type { Stats };
@@ -44,6 +46,7 @@ export function recordStats(): FinalStats | null {
     s: strokes,
     p: puzzle().par,
     ...(mulligans() ? { t: mulligans() } : {}),
+    ...(hardMode() ? { h: 1 as const } : {}),
   });
   save("oea:history", log.slice(-90));
   save(statsKey(), s);

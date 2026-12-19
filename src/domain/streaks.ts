@@ -21,6 +21,8 @@ export interface PlayedEntry {
   p: number;
   /** Mulligans used on this hole; absent on a clean card (and in older saves). */
   t?: number;
+  /** 1 when the hole was played in hard mode (par hidden, no mulligans); absent otherwise and in older saves. */
+  h?: 1;
 }
 
 export interface StreakStep {

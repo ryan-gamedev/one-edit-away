@@ -2,7 +2,10 @@ import { $, must } from "./dom";
 import { cue, CUE } from "../feedback/cues";
 import { sounds } from "../feedback/sounds";
 import { setTelemetry, telemetryConfigured, telemetryOn } from "../state/telemetry";
+import { hardMode, setHardMode } from "../state/hard-mode";
 import { openModal } from "./modal";
+import { renderPanels } from "./panels";
+import { isReady } from "../state/game-store";
 
 // ---- theme: light/dark toggle. The inline script in index.html sets <html data-theme> before first paint; the choice is remembered, and until one is made we follow the OS. ----
 export const osDark = matchMedia("(prefers-color-scheme:dark)");
@@ -19,6 +22,7 @@ export function applyTheme(t: "light" | "dark", saved: boolean): void {
 
 // ---- settings: sound and dark mode as switches (the sounds themselves live in src/sounds.js; haptics are unaffected) ----
 export const syncSoundSwitch = () => $("sw-sound").setAttribute("aria-checked", String(sounds.enabled));
+const syncHardSwitch = () => $("sw-hard").setAttribute("aria-checked", String(hardMode()));
 const syncStatsSwitch = () => $("sw-stats").setAttribute("aria-checked", String(telemetryOn()));
 
 /** Attach this module's listeners to the page. Call once, at boot. */
@@ -51,6 +55,14 @@ export function initSettings(): void {
     cue(CUE.SOUND_ON);
   });
 
+  syncHardSwitch();
+  $("sw-hard").addEventListener("click", () => {
+    setHardMode(!hardMode());
+    syncHardSwitch();
+    if (isReady()) renderPanels(); // par and the tray appear or vanish at once
+    cue(CUE.SOUND_ON);
+  });
+
   // the anonymous-stats switch only exists in builds that send stats
   $("sw-stats-row").hidden = $("stats-note").hidden = !telemetryConfigured();
   $("sw-stats").addEventListener("click", () => {
@@ -61,6 +73,7 @@ export function initSettings(): void {
 
   $("settings-btn").addEventListener("click", () => {
     syncSoundSwitch();
+    syncHardSwitch();
     syncStatsSwitch();
     openModal($("settings"));
   });

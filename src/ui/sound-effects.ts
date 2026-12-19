@@ -3,6 +3,7 @@
 import { editKind, currentWord, isLive, strokes, type Mode } from "../domain";
 import { subscribe } from "../state/game-store";
 import { cue, CUE, strokeCue } from "../feedback/cues";
+import { hardMode } from "../state/hard-mode";
 
 const MODE_CUE: Record<Mode, string> = {
   classic: CUE.MODE_CLASSIC,
@@ -20,7 +21,7 @@ export function startFeedback(): void {
         cue(strokeCue(editKind(currentWord(prev.game), currentWord(g))));
         if (g.phase === "finished")
           cue(CUE.HOLED_OUT, { delay: 0.09 }); // the ball drops in the cup, just after the stroke lands
-        else if (strokes(g) === g.puzzle.par + 1) cue(CUE.OVER_PAR, { delay: 0.12 }); // the stroke that goes past par
+        else if (!hardMode() && strokes(g) === g.puzzle.par + 1) cue(CUE.OVER_PAR, { delay: 0.12 }); // the stroke that goes past par
         break;
       case "restart":
       case "undo":

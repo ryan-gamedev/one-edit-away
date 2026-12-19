@@ -79,11 +79,14 @@ export function calendarSection(close: () => void): HTMLElement {
         const x = c.entries.find((e) => e.m === r.code);
         return x ? [`${r.name} ${scoreName(x.s, x.p)}`] : [];
       });
+      const hard = c.entries.some((e) => e.h);
       const card = c.entries.length ? (c.entries.some((e) => e.t) ? "mull" : "clean") : "";
-      if (card) b.classList.add(card); // solid ring and tick = clean card, dashed outline = mulligan used
+      if (hard) b.classList.add("hard"); // a hole on this day was played in hard mode
+      if (card) b.classList.add(card); // solid ring = clean card; an amber corner = mulligan used (a red corner = hard mode)
       const state =
         (results.length ? `: ${results.join(", ")}` : c.kind === "missed" ? ": not played" : "") +
-        (card === "mull" ? ", mulligan used" : card === "clean" ? ", clean card" : "");
+        (card === "mull" ? ", mulligan used" : card === "clean" ? ", clean card" : "") +
+        (hard ? ", hard mode" : "");
       if (c.entries.length) {
         const marks = el("span", "marks"); // one small dot per mode: Classic left, Bunker right, empty when not played
         for (const r of PUBLIC_MODES.map(rulesFor)) {

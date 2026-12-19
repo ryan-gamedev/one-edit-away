@@ -369,6 +369,9 @@ body.back9 .top { border-bottom-color:var(--red); }
 .tray button:active:not(:disabled) { transform:translateY(1px); box-shadow:1px 1px 0 var(--sand); }
 .tray button:disabled { opacity:.45; box-shadow:none; }
 .tray button i { font-style:normal; font-size:1.1rem; line-height:1; }
+.tray.off { display:none; } .tray.off + .kb { border-top:2px solid var(--pine); padding-top:4px; }
+#hud.blind .par { display:none; } #hud .hardtag { display:none; } #hud.blind .hardtag { display:inline-flex; }
+#hud .hardtag b { font-size:1rem; letter-spacing:.08em; color:var(--red); }
 .tray .chip { flex:0 0 30%; min-width:0; overflow:hidden; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 .tray .chip b { font:700 .88rem/1.1 var(--serif); letter-spacing:.06em; }
 .tray .chip small { font:600 .56rem/1.1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
@@ -549,7 +552,6 @@ body.back9 .top { border-bottom-color:var(--red); }
 .calday:disabled { color:var(--muted); opacity:.4; border-color:color-mix(in srgb, var(--pine) 10%, transparent); cursor:default; }
 .calday .dn { font:500 .85rem/1 var(--mono); }
 .calday.today .dn { font-weight:700; }
-.calday.today::before { content:""; position:absolute; top:3px; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--pine); }
 .calday.sel { border:2px solid var(--pine); }
 .calday .marks { display:flex; gap:4px; height:7px; } .calday .mk { width:7px; height:7px; border-radius:50%; }
 .calday .miss { display:block; width:10px; height:2px; margin-top:2px; border-radius:1px; background:var(--muted); opacity:.6; }
@@ -566,9 +568,11 @@ body.back9 .top { border-bottom-color:var(--red); }
 
 /* clean card: calendar rings, day note, history tiles, the chip warning */
 .calday.clean { border:2px solid var(--pine); }
-.calday.mull { border:2px dashed var(--bunker-edge); background:color-mix(in srgb, var(--bunker-edge) 13%, transparent); }
-.calday.sel { border-style:solid; }
-.dnote { grid-column:1 / -1; margin:0; text-align:center; font:600 .66rem var(--mono); color:var(--bunker-edge); }
+/* a folded corner marks the day: red = hard mode, amber = a mulligan was used (hard wins if both ever meet). It is part of the
+   cell's background, so the ring is drawn over it and stays whole; the sub-pixel ramp keeps the diagonal smooth. */
+.calday.hard, .calday.mull { background-repeat:no-repeat; background-size:18px 18px; background-position:top right; background-origin:border-box; }
+.calday.mull { background-image:linear-gradient(225deg, var(--bunker-edge) calc(50% - .35px), transparent calc(50% + .35px)); }
+.calday.hard { background-image:linear-gradient(225deg, var(--red) calc(50% - .35px), transparent calc(50% + .35px)); }
 .hstats.cleanrow { grid-template-columns:repeat(3,1fr); gap:6px; margin:6px 0 4px; }
 .hstats.cleanrow b { font-size:1.15rem; line-height:1.1; } .hstats.cleanrow small { font-size:.5rem; }
 .cleanrow > div { padding:3px 4px; border:1px solid color-mix(in srgb, var(--pine) 20%, transparent); border-radius:10px; }
@@ -583,3 +587,4 @@ body.back9 .top { border-bottom-color:var(--red); }
 .tray button.sub span small { font:600 .5rem/1 var(--mono); letter-spacing:0; margin-top:2px; white-space:nowrap; animation:subin .12s ease-out; }
 @keyframes subin { from { transform:translateY(4px); opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .tray button.sub span small { animation:none; } }
+
