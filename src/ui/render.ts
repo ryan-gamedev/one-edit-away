@@ -2,7 +2,7 @@
 // Mode switches are the exception: they are an animated sequence of their own (see mode-switch.ts) and mount the board themselves.
 import { isLive } from "../domain";
 import { subscribe } from "../state/game-store";
-import { S, path, replaying } from "../state/store";
+import { S, replaying } from "../state/store";
 import { $ } from "./dom";
 import { keepVisible } from "./scroll";
 import { mount } from "./mount";
@@ -10,16 +10,12 @@ import { renderPanels } from "./panels";
 import { fillResult } from "./result";
 import { landStroke } from "./stroke";
 import { EASE, anim } from "../feedback/fx";
-import { takeGhosts } from "./motion";
-import { goneRows, leave } from "./undo-motion";
 
 /** Rebuild the board after Restart or Undo; the draft and flag rows glide to their new spots instead of jumping. */
 function rebuildBoard(): void {
   const d0 = $("draft").getBoundingClientRect().top,
     g0 = $("chain").querySelector(".goal")?.getBoundingClientRect().top;
-  const ghosts = takeGhosts(goneRows(path().length));
   const m = mount();
-  leave(ghosts);
   anim(m.draft, [{ transform: `translateY(${d0 - m.draft.getBoundingClientRect().top}px)` }, { transform: "none" }], {
     duration: 300,
     easing: EASE.out,
