@@ -23,7 +23,6 @@ import { ensureLoaded } from "./ui/load";
 import { MODE_TAB, paintMode, placeThumb, switchMode, updateHeaderMeta } from "./ui/mode-switch";
 import { intro, mount } from "./ui/mount";
 import { $ } from "./ui/dom";
-import { initMotion } from "./ui/motion";
 
 paintMode();
 updateHeaderMeta();
@@ -56,7 +55,6 @@ startEffects();
 startTelemetry();
 startFeedback();
 startViews();
-initMotion();
 initSettings();
 initHistory();
 initArchive();

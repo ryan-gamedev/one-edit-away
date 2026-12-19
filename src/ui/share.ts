@@ -9,10 +9,15 @@ import { openModal } from "./modal";
 import { roundUrl, shareUrl } from "./result";
 import { track } from "../state/telemetry";
 
+const restoreTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 export const flashLabel = (b: HTMLElement, msg: string, was: string, bad?: boolean) => {
+  clearTimeout(restoreTimers.get(b)); // a second click must not let the first one's timer put a stale label back
   b.textContent = msg;
   bad ? wobble(b) : bump(b, 1.08);
-  setTimeout(() => (b.textContent = was), 1600);
+  restoreTimers.set(
+    b,
+    setTimeout(() => (b.textContent = was), 1600),
+  );
 };
 // The scorecard image: share sheet where files are supported (phones), else copy the PNG, else download it.
 export let cardCache: { id: string; file: File } | null = null,

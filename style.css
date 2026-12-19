@@ -589,15 +589,19 @@ body.back9 .top { border-bottom-color:var(--red); }
 @media (prefers-reduced-motion: reduce) { .tray button.sub span small { animation:none; } }
 
 
-/* ===== animation proposals: tray arm (a: tint + bump, b: red wipe + label roll, c: wipe + draining timer) ===== */
+/* ===== restart tray: arming wipes the button red from the left; a thin bar drains over the 3 s it stays armed ===== */
 .tray button { position:relative; overflow:hidden; transition:background-color .16s, border-color .16s, color .16s, box-shadow .16s; }
 .tray button > * { position:relative; z-index:1; }
-html[data-anim-tray="b"] .tray button.arm, html[data-anim-tray="c"] .tray button.arm { background:var(--card); }
-html[data-anim-tray="b"] .tray button::before, html[data-anim-tray="c"] .tray button::before { content:""; position:absolute; inset:0; z-index:0; background:var(--red); transform:scaleX(0); transform-origin:left; transition:transform .24s cubic-bezier(.16,1,.3,1); }
-html[data-anim-tray="b"] .tray button.arm::before, html[data-anim-tray="c"] .tray button.arm::before { transform:scaleX(1); }
-html[data-anim-tray="c"] .tray button::after { content:""; position:absolute; left:0; right:0; bottom:0; height:4px; z-index:2; background:#fff; opacity:0; transform-origin:left; }
-:root[data-theme="dark"][data-anim-tray="c"] .tray button::after { background:#1f2a1f; }
-html[data-anim-tray="c"] .tray button.arm::after { opacity:.85; animation:drain 3s linear .24s both; }
+.tray button.arm { background:var(--card); }
+.tray button::before { content:""; position:absolute; inset:0; z-index:0; background:var(--red); transform:scaleX(0); transform-origin:left; transition:transform .24s cubic-bezier(.16,1,.3,1); }
+.tray button.arm::before { transform:scaleX(1); }
+.tray button::after { content:""; position:absolute; left:0; right:0; bottom:0; height:4px; z-index:2; background:#fff; opacity:0; transform-origin:left; }
+:root[data-theme="dark"] .tray button::after { background:#1f2a1f; }
+.tray button.arm::after { opacity:.85; animation:drain 3s linear .24s both; }
 @keyframes drain { to { transform:scaleX(0); } }
 .load-error .retry { transition:transform .1s, background-color .15s; } .load-error .retry:active { transform:scale(.95); }
 .ghost { list-style:none; }
+
+/* pressed state for the small controls that had only a hover */
+.calnav, .calday, .hz, #arch-home { transition:transform .1s; }
+.calnav:active, .calday:active, .hz:active, #arch-home:active { transform:scale(.94); }

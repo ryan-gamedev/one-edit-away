@@ -1,28 +1,11 @@
-// SCAFFOLD for the animation proposals (docs/ANIMATION-PROPOSALS.md): every high-impact fix has variants "a" | "b" | "c",
-// picked by localStorage `oea:anim` (e.g. {"undo":"b"}). Once a winner is chosen the losers and this switch are deleted.
-import { load } from "../state/storage";
+// Ghosts: a node that is about to leave the page is cloned at the same spot, so it can animate out after the page has changed.
 import { calm } from "../feedback/fx";
 
-export type Fix = "undo" | "tray" | "hard" | "error";
-export type Variant = "a" | "b" | "c";
-
-const FIXES: Fix[] = ["undo", "tray", "hard", "error"];
-const pick = (fix: Fix): Variant => {
-  const v = load<Partial<Record<Fix, Variant>>>("oea:anim", {})[fix];
-  return v === "b" || v === "c" ? v : "a";
-};
-export const variant = pick;
-
-/** Mirror the choices onto <html> so CSS variants can key off them. Call once, at boot. */
-export function initMotion(): void {
-  for (const f of FIXES) document.documentElement.dataset[`anim${f[0]!.toUpperCase()}${f.slice(1)}`] = pick(f);
-}
-
-/** A node that is about to leave the page, kept as a clone at the same spot so it can animate out. */
 export interface Ghost {
   node: HTMLElement;
   rect: DOMRect;
 }
+/** Clone the nodes and remember where they are. Returns nothing when motion is off. Call before the page changes. */
 export const takeGhosts = (nodes: Element[]): Ghost[] =>
   calm.matches
     ? []
@@ -35,7 +18,7 @@ export function placeGhosts(host: Element, ghosts: Ghost[]): HTMLElement[] {
   return ghosts.map(({ node, rect }) => {
     node.classList.add("ghost");
     node.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;margin:0;pointer-events:none;z-index:3`;
-    node.removeAttribute("id");
+    for (const n of [node, ...node.querySelectorAll("[id]")]) n.removeAttribute("id"); // the real element keeps the id
     host.append(node);
     return node;
   });
