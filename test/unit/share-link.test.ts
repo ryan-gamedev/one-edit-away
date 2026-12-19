@@ -71,17 +71,17 @@ describe("share page", () => {
       expect(openAfter(n)).toBeLessThanOrEqual(10.01);
     }
   });
-  it("draws one badge and one animated arc per stroke, plus the dotted line under the round's mark", () => {
+  it("draws one badge and one animated arc per stroke, and a mulligan adds a dotted line under its mark", () => {
     expect(roundSvg(round, row, -1).match(/rx="23"/g)).toHaveLength(5);
-    expect(roundSvg(round, row, -1).match(/<mask/g)).toHaveLength(6);
+    expect(roundSvg(round, row, -1).match(/<mask/g)).toHaveLength(5);
+    expect(roundSvg({ ...round, mulligan: true }, row, -1).match(/<mask/g)).toHaveLength(6);
   });
-  it("marks a round as a clean card or a taken mulligan, and a practice round as neither", () => {
-    expect(roundSvg(round, row, -1)).toContain(">Clean card<");
+  it("says Mulligan taken only for a mulligan: a clean or practice round has no mark", () => {
     expect(roundSvg({ ...round, mulligan: true }, row, -1)).toContain(">Mulligan taken<");
+    expect(roundSvg(round, row, -1)).not.toMatch(/Mulligan|Clean card/);
     const practice = roundSvg({ ...round, mulligan: true, practice: true }, row, -1);
     expect(practice).toContain(">Practice round<");
     expect(practice).not.toContain("Mulligan taken");
-    expect(practice).not.toContain("Clean card");
   });
 });
 

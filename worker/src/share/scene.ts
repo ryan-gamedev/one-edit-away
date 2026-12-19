@@ -83,38 +83,19 @@ function tiles(word: string, edge: "left" | "right", fill: string, stuck: number
   });
 }
 
-// Widths of the two marks' text at size 30, measured in the font: the underline and check are placed from them.
+// Width of "Mulligan taken" at size 30, measured in the font: the underline is placed from it.
 const TAKEN_W = 201,
-  CLEAN_W = 146,
-  GOLD = "#ffd24a",
-  GREEN = "#6fdc8c";
+  GOLD = "#ffd24a";
 
-/** A straight bar as a quad: the check mark's two strokes. */
-function bar(a: Pt, b: Pt, w: number, fill: string): Shape {
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]),
-    nx = (-(b[1] - a[1]) / len) * (w / 2),
-    ny = ((b[0] - a[0]) / len) * (w / 2);
-  const p = (x: number, y: number): Pt => [r1(x), r1(y)];
-  return {
-    kind: "polygon",
-    points: [p(a[0] - nx, a[1] - ny), p(b[0] - nx, b[1] - ny), p(b[0] + nx, b[1] + ny), p(a[0] + nx, a[1] + ny)], // clockwise, as the polygon painter needs
-    fill,
-  };
-}
-
-/** Under the score line, right-aligned: gold "Mulligan taken" when one was used, else a green "Clean card" with a check. */
-function roundMark(mulligan: boolean): Shape[] {
+/** Under the score line, right-aligned: gold "Mulligan taken" with a dotted line. A clean round says nothing. */
+function mulliganMark(): Shape[] {
   const right = W - 66,
-    color = mulligan ? GOLD : GREEN,
-    text = mulligan ? "Mulligan taken" : "Clean card",
-    width = mulligan ? TAKEN_W : CLEAN_W,
-    lead = mulligan ? 0 : 44; // room for the check
-  const left = right - width - lead,
-    out: Shape[] = [{ kind: "text", x: right, y: 202, size: 30, text, fill: color, anchor: "end" }];
-  if (!mulligan)
-    out.push(bar([left + 4, 192], [left + 14, 202], 6, color), bar([left + 14, 202], [left + 32, 180], 6, color));
-  out.push({ kind: "arc", from: [left, 222], control: [r1((left + right) / 2), 222], to: [right, 222], color });
-  return out;
+    left = right - TAKEN_W;
+  return [
+    { kind: "text", x: right, y: 190, size: 30, text: "Mulligan taken", fill: GOLD, anchor: "end" },
+    // sits above the tallest arc badge, which reaches about y 225
+    { kind: "arc", from: [left, 206], control: [r1((left + right) / 2), 206], to: [right, 206], color: GOLD },
+  ];
 }
 
 function route(round: SharedRound): Shape[] {
@@ -222,7 +203,7 @@ export function scene(round: SharedRound, row: PuzzleRow, goalStuck: number): Sh
   ];
   if (note)
     out.push({ kind: "text", x: W - 66, y: 195, size: 30, text: note, fill: CREAM, anchor: "end", opacity: 0.75 });
-  else out.push(...roundMark(round.mulligan));
+  else if (round.mulligan) out.push(...mulliganMark());
   out.push(
     ...route(round),
     ...tiles(row.start, "left", "#fffdf3", row.lock ?? -1),

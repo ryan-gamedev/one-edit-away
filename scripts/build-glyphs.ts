@@ -10,7 +10,7 @@ const SCENE_SIZES: Record<number, string> = {
   "112": "BIRDEPAOGY",
   "82": "DOUBLETRIPGYINHEA ",
   "44": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789strokepa ·",
-  "30": "Mulliganusedractceo PCk",
+  "30": "Mulliganusedractceo Pk",
   "33": "~+−",
 };
 const SIZES = Object.fromEntries(Object.entries(SCENE_SIZES).map(([size, chars]) => [Number(size) * SCALE, chars]));
