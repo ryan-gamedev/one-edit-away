@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Golf: animation proposals</title>
+<meta name="claude:search" content="Review document for a word game. For each of four interaction fixes (undo and restart, arming a button, hard mode, load error) it shows two or three animation options as GIFs recorded in the running game, with a recommendation. Also called an animation design review.">
+<style>
+:root{--ink:#1c2b21;--muted:#5d6b60;--paper:#f7f3e6;--card:#fffdf5;--line:#d9d2b8;--pine:#1f4a2c;--gold:#b8860b}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:1.9rem;margin:0 0 6px}h2{font-size:1.35rem;margin:48px 0 6px;padding-top:20px;border-top:2px solid var(--line)}
+.lede{color:var(--muted);margin:0 0 20px;max-width:70ch}.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:16px 0;max-width:80ch}
+.sum{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:16px 0}
+.sum td,.sum th{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:.95rem}.sum th{background:#efe9d2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:14px}
+.v{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px}.v.rec{border-color:var(--pine);box-shadow:4px 4px 0 var(--gold)}
+.v h3{margin:0 0 4px;font-size:1.05rem}.v p{margin:0 0 10px;color:var(--muted);font-size:.93rem}
+.tag{display:inline-block;background:var(--pine);color:#fff;border-radius:999px;font-size:.72rem;padding:2px 9px;margin-left:6px;vertical-align:middle;letter-spacing:.04em}
+.gifs{display:flex;gap:10px;flex-wrap:wrap}.gifs figure{margin:0}.gifs img{display:block;width:100%;max-width:300px;border:1px solid var(--line);border-radius:8px;background:#fff}
+figcaption{font-size:.75rem;color:var(--muted);margin-top:3px}
+.reco{margin-top:16px;border-left:5px solid var(--pine);background:var(--card);padding:10px 16px;border-radius:0 10px 10px 0;max-width:80ch}
+</style></head><body><main>
+<h1>Word Golf: animation proposals</h1>
+<p class="lede">Each of the four high-impact gaps found in the animation review has three implemented options, recorded in the running game (Chromium, 400 px wide, the real build). Nothing here is a mock-up.</p>
+<div class="note"><b>How to read the GIFs.</b> Short animations are recorded at 0.35× speed so the motion can be judged, and the blue circle marks a tap. The draining timer in 2C is the one real-speed clip. Real durations are given in each option's description.</div>
+<table class="sum"><tr><th>Fix</th><th>Recommended</th><th>Why, in a line</th></tr>
+<tr><td>1 · Undo and Restart</td><td><b>A</b></td><td>Cheapest and quickest, and it matches the direction the draft already slides.</td></tr>
+<tr><td>2 · Arming Undo / Restart</td><td><b>C</b></td><td>It is the only version that explains why the button goes back to normal: the bar shows the time left.</td></tr>
+<tr><td>3 · Hard mode on / off, and the par reveal</td><td><b>A</b></td><td>It reuses the pop already used for pips and tiles, so the reveal feels like the rest of the game.</td></tr>
+<tr><td>4 · Loading error and Try again</td><td><b>C</b></td><td>The skeleton is what the player was just looking at, so letting it fall away keeps the screen continuous.</td></tr>
+</table>
+<h2>1 · Undo and Restart</h2>
+<p class="lede"><b>Before:</b> Taking a word back used to remove the row instantly: nothing showed which word was undone, and a Restart wiped the whole chain in one frame.</p>
+<p class="lede"><b>Approach:</b> Removed rows are cloned as ghosts and animate out while the draft and goal rows glide into their new spots (that glide already existed). Restart peels rows from the bottom up, 40 ms apart.</p>
+<div class="grid">
+<section class="v rec"><h3>A. Slide away<span class="tag">RECOMMENDED</span></h3><p>The row slides 44 px left and fades (220 ms). Restart staggers from the bottom up.</p><div class="gifs"><figure><img src="animations/undo-a.gif" alt="Undo" loading="lazy"><figcaption>Undo</figcaption></figure><figure><img src="animations/restart-a.gif" alt="Restart" loading="lazy"><figcaption>Restart</figcaption></figure></div></section>
+<section class="v"><h3>B. Tiles scatter</h3><p>Each tile is picked up in turn: it shrinks, tilts and drops (240 ms, 28 ms apart per tile).</p><div class="gifs"><figure><img src="animations/undo-b.gif" alt="Undo" loading="lazy"><figcaption>Undo</figcaption></figure><figure><img src="animations/restart-b.gif" alt="Restart" loading="lazy"><figcaption>Restart</figcaption></figure></div></section>
+<section class="v"><h3>C. Shutter fold</h3><p>The row folds up from its top edge while the rows below close the gap (260 ms).</p><div class="gifs"><figure><img src="animations/undo-c.gif" alt="Undo" loading="lazy"><figcaption>Undo</figcaption></figure><figure><img src="animations/restart-c.gif" alt="Restart" loading="lazy"><figcaption>Restart</figcaption></figure></div></section>
+</div>
+<div class="reco"><b>Recommendation: A.</b> Cheapest and quickest, and it matches the direction the draft already slides. Undo is used often, so it should stay under a quarter of a second. B is the most playful but reaches about 400 ms on a five-letter row. C is fine for Undo but looks odd on Restart, where five rows fold at once.</div>
+<h2>2 · Arming Undo / Restart</h2>
+<p class="lede"><b>Before:</b> Tapping once turned the button red and swapped its label with no transition. The 3-second timeout that disarms it was invisible, and disarming snapped back.</p>
+<p class="lede"><b>Approach:</b> All three animate the colour change. The label always rolls up to “Confirm”.</p>
+<div class="grid">
+<section class="v"><h3>A. Tint and bump</h3><p>Colours cross-fade (160 ms) and the button bumps 7 %.</p><div class="gifs"><figure><img src="animations/tray-a.gif" alt="Tap Restart once" loading="lazy"><figcaption>Tap Restart once</figcaption></figure></div></section>
+<section class="v"><h3>B. Red wipe</h3><p>A red fill wipes in from the left (240 ms). Disarming wipes it back.</p><div class="gifs"><figure><img src="animations/tray-b.gif" alt="Tap Restart once" loading="lazy"><figcaption>Tap Restart once</figcaption></figure></div></section>
+<section class="v rec"><h3>C. Wipe + draining timer<span class="tag">RECOMMENDED</span></h3><p>Same wipe, plus a thin bar along the bottom that drains over the 3 s the button stays armed. Shown at real speed.</p><div class="gifs"><figure><img src="animations/tray-c.gif" alt="Tap Restart once" loading="lazy"><figcaption>Tap Restart once</figcaption></figure></div></section>
+</div>
+<div class="reco"><b>Recommendation: C.</b> It is the only version that explains why the button goes back to normal: the bar shows the time left. The cost is one pseudo-element and a CSS keyframe, nothing in JS. The timer clip is the only one recorded at normal speed.</div>
+<h2>3 · Hard mode on / off, and the par reveal</h2>
+<p class="lede"><b>Before:</b> Switching hard mode made the tray vanish and par swap for a HARD tag instantly. When a hard round ends, par just appears.</p>
+<p class="lede"><b>Approach:</b> Hiding the tray leaves a ghost of it; showing it animates the real one. The par readout (or HARD tag) arrives with an animation. The same effect plays when a hard round finishes and par is revealed.</p>
+<div class="grid">
+<section class="v rec"><h3>A. Slide and pop<span class="tag">RECOMMENDED</span></h3><p>Tray slides down 18 px and fades (240 ms); par or the HARD tag pops in with the game's usual spring.</p><div class="gifs"><figure><img src="animations/hard-toggle-a.gif" alt="Hard mode switched on, then off" loading="lazy"><figcaption>Hard mode switched on, then off</figcaption></figure><figure><img src="animations/hard-reveal-a.gif" alt="Hard round ends: par revealed" loading="lazy"><figcaption>Hard round ends: par revealed</figcaption></figure></div></section>
+<section class="v"><h3>B. Fold and count</h3><p>Tray folds shut like a shutter; the HARD tag rolls up and par counts up to its value (520 ms).</p><div class="gifs"><figure><img src="animations/hard-toggle-b.gif" alt="Hard mode switched on, then off" loading="lazy"><figcaption>Hard mode switched on, then off</figcaption></figure><figure><img src="animations/hard-reveal-b.gif" alt="Hard round ends: par revealed" loading="lazy"><figcaption>Hard round ends: par revealed</figcaption></figure></div></section>
+<section class="v"><h3>C. Fade and flip</h3><p>Tray only fades (160 ms); par and the tag flip down like a card.</p><div class="gifs"><figure><img src="animations/hard-toggle-c.gif" alt="Hard mode switched on, then off" loading="lazy"><figcaption>Hard mode switched on, then off</figcaption></figure><figure><img src="animations/hard-reveal-c.gif" alt="Hard round ends: par revealed" loading="lazy"><figcaption>Hard round ends: par revealed</figcaption></figure></div></section>
+</div>
+<div class="reco"><b>Recommendation: A.</b> It reuses the pop already used for pips and tiles, so the reveal feels like the rest of the game. B's count-up is misleading: a number climbing to 6 reads like a score. C's flip is striking but easy to miss next to the round-end celebration. The reveal clips play that celebration at the same moment.</div>
+<h2>4 · Loading error and Try again</h2>
+<p class="lede"><b>Before:</b> The error message appeared with no transition, and Try again swapped it straight for the skeleton. (This also fixed a layout bug: the message was squeezed into the board's two-column row grid.)</p>
+<p class="lede"><b>Approach:</b> The skeleton tiles are kept as ghosts so they can leave, then the message arrives; on retry the message lifts away while the skeleton fades back in.</p>
+<div class="grid">
+<section class="v"><h3>A. Rise</h3><p>The message rises 12 px and fades in (260 ms). Retry is a plain swap.</p><div class="gifs"><figure><img src="animations/error-a.gif" alt="Puzzle fails to load, then Try again" loading="lazy"><figcaption>Puzzle fails to load, then Try again</figcaption></figure></div></section>
+<section class="v"><h3>B. Rise and shake</h3><p>Rise, then a shake at 160 ms, like a refused move. Retry cross-fades.</p><div class="gifs"><figure><img src="animations/error-b.gif" alt="Puzzle fails to load, then Try again" loading="lazy"><figcaption>Puzzle fails to load, then Try again</figcaption></figure></div></section>
+<section class="v rec"><h3>C. Crumble<span class="tag">RECOMMENDED</span></h3><p>The skeleton tiles drop and tilt away one by one, then the message rises in. Retry cross-fades.</p><div class="gifs"><figure><img src="animations/error-c.gif" alt="Puzzle fails to load, then Try again" loading="lazy"><figcaption>Puzzle fails to load, then Try again</figcaption></figure></div></section>
+</div>
+<div class="reco"><b>Recommendation: C.</b> The skeleton is what the player was just looking at, so letting it fall away keeps the screen continuous. It is a network problem, not the player's mistake, so B's shake reads as scolding. It costs about 300 ms more than A, but the player has already waited for the load to fail.</div>
+<h2>Shipped</h2>
+<p class="lede">The recommended option of each fix is now the game's behaviour (commit “Animations: …”). All three options remain in the history: the commit before it contains the switchable variants and the recorder (<code>localStorage oea:anim</code> picks one, for example <code>{"undo":"b"}</code>).</p>
+<p class="lede">Also in that commit: the share and copy label no longer restores a stale value after rapid clicks, small controls (calendar arrows and days, hazard pills, “Today”) have a pressed state, and the error view's layout bug and the count-up's reliance on the frame timestamp are fixed. Every animation is skipped when the player asks for reduced motion, and each uses only transform and opacity.</p>
+</main></body></html>
