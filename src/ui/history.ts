@@ -50,8 +50,9 @@ export function fillHistory() {
     } else sec.append(el("p", "hempty", "Finished games will be listed here."));
     body.append(sec);
   }
+  // Secret mode: only ever shown while inside #back9, never to someone who has merely played it before.
   const b9 = back9CourseSummary();
-  if (isBack9() || b9.played > 0) {
+  if (isBack9()) {
     const sec = el("section", "hsec");
     sec.append(el("h3", "", "Back 9"));
     const g = el("div", "hstats");
