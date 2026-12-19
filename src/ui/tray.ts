@@ -6,7 +6,7 @@ import { hardMode } from "../state/hard-mode";
 import { S, path, done, mulligans, ready } from "../state/store";
 import { cleanNow } from "../state/retention";
 import { modalOpen } from "./modal";
-import { tick } from "../feedback/fx";
+import { anim } from "../feedback/fx";
 
 import { dispatch, isReady } from "../state/game-store";
 
@@ -15,12 +15,14 @@ export let armT: ReturnType<typeof setTimeout> | undefined,
   armed: HTMLElement | null = null;
 type TrayButton = "t-restart" | "t-undo";
 export const BTN_LABEL: Record<TrayButton, string> = { "t-restart": "Restart", "t-undo": "Undo" };
+const fade = (b: Element) => anim(b.querySelector("span"), [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
 export const disarm = () => {
   clearTimeout(armT);
   if (armed) {
     armed.classList.remove("arm", "sub");
     if (armed.lastElementChild)
       armed.lastElementChild.textContent = BTN_LABEL[armed.id === "t-undo" ? "t-undo" : "t-restart"];
+    fade(armed);
   }
   armed = null;
   paintChip();
@@ -54,7 +56,7 @@ export function confirmed(id: TrayButton): boolean {
   const cost = paintChip(true);
   if (cost && b.lastElementChild) b.lastElementChild.append(el("small", "", cost)); // the warning inside the button
   b.classList.toggle("sub", !!cost);
-  tick(b.querySelector("span")); // the label rolls up to "Confirm"
+  fade(b); // the label fades over to "Confirm"
   cue(CUE.RESTART_ARM);
   return false;
 }

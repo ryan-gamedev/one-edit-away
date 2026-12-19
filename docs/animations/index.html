@@ -23,7 +23,7 @@ figcaption{font-size:.75rem;color:var(--muted);margin-top:3px}
 <div class="note"><b>How to read the GIFs.</b> Short animations are recorded at 0.35× speed so the motion can be judged, and the blue circle marks a tap. The draining timer in 2C is the one real-speed clip. Real durations are given in each option's description.</div>
 <table class="sum"><tr><th>Fix</th><th>Recommended</th><th>Why, in a line</th></tr>
 <tr><td>1 · Undo and Restart</td><td><b>None</b></td><td>The existing glide of the draft and goal rows covering the old spot is best.</td></tr>
-<tr><td>2 · Arming Undo / Restart</td><td><b>C</b></td><td>It is the only version that explains why the button goes back to normal: the bar shows the time left.</td></tr>
+<tr><td>2 · Arming Undo / Restart</td><td><b>Quiet fade (revised)</b></td><td>It is the only version that explains why the button goes back to normal: the bar shows the time left.</td></tr>
 <tr><td>3 · Hard mode on / off, and the par reveal</td><td><b>A</b></td><td>It reuses the pop already used for pips and tiles, so the reveal feels like the rest of the game.</td></tr>
 <tr><td>4 · Loading error and Try again</td><td><b>C</b></td><td>The skeleton is what the player was just looking at, so letting it fall away keeps the screen continuous.</td></tr>
 </table>
@@ -37,6 +37,7 @@ figcaption{font-size:.75rem;color:var(--muted);margin-top:3px}
 </div>
 <div class="reco"><b>Decision: no extra animation.</b> The game's existing behaviour is best: the draft and goal rows glide up and cover the spot the removed rows leave. None of the three options was kept, and the code for them is gone.</div>
 <h2>2 · Arming Undo / Restart</h2>
+<div class="reco"><b>Revised: the shipped version is quieter than all three options below.</b> Arming now only tweens opacity: the button label fades over to “Confirm”, the button colour changes over 200 ms, and the clean-card chip fades down. No wipe and no timer bar. The GIFs below are the original, louder options.</div>
 <p class="lede"><b>Before:</b> Tapping once turned the button red and swapped its label with no transition. The 3-second timeout that disarms it was invisible, and disarming snapped back.</p>
 <p class="lede"><b>Approach:</b> All three animate the colour change. The label always rolls up to “Confirm”.</p>
 <div class="grid">

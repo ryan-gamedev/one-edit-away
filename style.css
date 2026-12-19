@@ -581,7 +581,7 @@ body.back9 .top { border-bottom-color:var(--red); }
 :root[data-theme="dark"] .chip .pencil { color:#e6c34a; }
 
 /* armed on a clean card: the chip dims and the red button says what the second tap costs, under "Confirm" */
-.tray .chip { transition:opacity .12s; } .tray .chip.dim { opacity:.45; }
+.tray .chip { transition:opacity .2s; } .tray .chip.dim { opacity:.45; }
 .tray button span { display:flex; flex-direction:column; align-items:center; }
 .tray button.sub > svg { display:none; }
 .tray button.sub span small { font:600 .5rem/1 var(--mono); letter-spacing:0; margin-top:2px; white-space:nowrap; animation:subin .12s ease-out; }
@@ -589,16 +589,8 @@ body.back9 .top { border-bottom-color:var(--red); }
 @media (prefers-reduced-motion: reduce) { .tray button.sub span small { animation:none; } }
 
 
-/* ===== restart tray: arming wipes the button red from the left; a thin bar drains over the 3 s it stays armed ===== */
-.tray button { position:relative; overflow:hidden; transition:background-color .16s, border-color .16s, color .16s, box-shadow .16s; }
-.tray button > * { position:relative; z-index:1; }
-.tray button.arm { background:var(--card); }
-.tray button::before { content:""; position:absolute; inset:0; z-index:0; background:var(--red); transform:scaleX(0); transform-origin:left; transition:transform .24s cubic-bezier(.16,1,.3,1); }
-.tray button.arm::before { transform:scaleX(1); }
-.tray button::after { content:""; position:absolute; left:0; right:0; bottom:0; height:4px; z-index:2; background:#fff; opacity:0; transform-origin:left; }
-:root[data-theme="dark"] .tray button::after { background:#1f2a1f; }
-.tray button.arm::after { opacity:.85; animation:drain 3s linear .24s both; }
-@keyframes drain { to { transform:scaleX(0); } }
+/* ===== restart tray: arming only tweens opacity and colour (the label and the clean chip fade; see tray.ts) ===== */
+.tray button { transition:background-color .2s, border-color .2s, color .2s; }
 .load-error .retry { transition:transform .1s, background-color .15s; } .load-error .retry:active { transform:scale(.95); }
 .ghost { list-style:none; }
 
