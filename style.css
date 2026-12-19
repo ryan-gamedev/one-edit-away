@@ -460,9 +460,9 @@ body.back9 .top { border-bottom-color:var(--red); }
   background:linear-gradient(to top right,transparent 50%,var(--add) 50%),repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:#fff; text-shadow:0 0 2px #1f2a1f,0 0 2px #1f2a1f,0 1px 3px #1f2a1f; border-color:#14562c #14562c #8a6d00 #8a6d00; }
 
 /* ===== puzzle could not be loaded ===== */
-.load-error { list-style:none; display:flex; flex-direction:column; align-items:center; gap:.5rem; padding:2rem 1rem; text-align:center; }
-.load-error p { margin:0; font-weight:700; }
-.load-error small { color:var(--muted); }
+.play li.load-error { list-style:none; display:flex; flex-direction:column; align-items:center; gap:.5rem; padding:2rem 1rem; text-align:center; }
+.play li.load-error p { margin:0; font-weight:700; }
+.play li.load-error small { color:var(--muted); }
 
 /* ===== Back 9: sticky course rules strip, 6 hazard affordances, and 18-hole picker ===== */
 .hazards { padding:6px 14px; background:var(--paper); border-bottom:2px solid var(--pine); }
@@ -588,3 +588,16 @@ body.back9 .top { border-bottom-color:var(--red); }
 @keyframes subin { from { transform:translateY(4px); opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .tray button.sub span small { animation:none; } }
 
+
+/* ===== animation proposals: tray arm (a: tint + bump, b: red wipe + label roll, c: wipe + draining timer) ===== */
+.tray button { position:relative; overflow:hidden; transition:background-color .16s, border-color .16s, color .16s, box-shadow .16s; }
+.tray button > * { position:relative; z-index:1; }
+html[data-anim-tray="b"] .tray button.arm, html[data-anim-tray="c"] .tray button.arm { background:var(--card); }
+html[data-anim-tray="b"] .tray button::before, html[data-anim-tray="c"] .tray button::before { content:""; position:absolute; inset:0; z-index:0; background:var(--red); transform:scaleX(0); transform-origin:left; transition:transform .24s cubic-bezier(.16,1,.3,1); }
+html[data-anim-tray="b"] .tray button.arm::before, html[data-anim-tray="c"] .tray button.arm::before { transform:scaleX(1); }
+html[data-anim-tray="c"] .tray button::after { content:""; position:absolute; left:0; right:0; bottom:0; height:4px; z-index:2; background:#fff; opacity:0; transform-origin:left; }
+:root[data-theme="dark"][data-anim-tray="c"] .tray button::after { background:#1f2a1f; }
+html[data-anim-tray="c"] .tray button.arm::after { opacity:.85; animation:drain 3s linear .24s both; }
+@keyframes drain { to { transform:scaleX(0); } }
+.load-error .retry { transition:transform .1s, background-color .15s; } .load-error .retry:active { transform:scale(.95); }
+.ghost { list-style:none; }

@@ -5,6 +5,7 @@ import { dispatch, game } from "../state/game-store";
 import { restore } from "../state/storage";
 import { $, el } from "./dom";
 import { showSkeleton } from "./mount";
+import { arrive, holdSkeleton, retrying } from "./error-motion";
 
 function loadRow(row: Parameters<typeof puzzleFromRow>[2], hole?: number): void {
   const g = game();
@@ -19,10 +20,12 @@ function showError(message: string, retry: () => void): void {
   li.setAttribute("role", "alert");
   const retryBtn = el("button", "retry", "Try again");
   retryBtn.type = "button";
-  retryBtn.addEventListener("click", retry);
+  retryBtn.addEventListener("click", () => retrying(li, retry));
   li.append(el("p", "", "Couldn't load this puzzle."), el("small", "", message), retryBtn);
   $("hud").classList.remove("loading");
+  const tiles = holdSkeleton();
   $("chain").replaceChildren(li);
+  arrive(li, tiles);
 }
 
 /**

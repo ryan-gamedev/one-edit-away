@@ -145,8 +145,8 @@ export function countUp(
   }
   node.textContent = String(from);
   const t0 = performance.now() + delay;
-  const step = (now: number) => {
-    const p = Math.min(1, Math.max(0, (now - t0) / ms));
+  const step = () => {
+    const p = Math.min(1, Math.max(0, (performance.now() - t0) / ms));
     node.textContent = String(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))));
     if (p < 1) requestAnimationFrame(step);
   };

@@ -1,4 +1,5 @@
 import { $, must } from "./dom";
+import { done } from "../state/store";
 import { cue, CUE } from "../feedback/cues";
 import { sounds } from "../feedback/sounds";
 import { setTelemetry, telemetryConfigured, telemetryOn } from "../state/telemetry";
@@ -6,6 +7,7 @@ import { hardMode, setHardMode } from "../state/hard-mode";
 import { openModal } from "./modal";
 import { renderPanels } from "./panels";
 import { isReady } from "../state/game-store";
+import { arrive, holdTray, moveTray } from "./hard-motion";
 
 // ---- theme: light/dark toggle. The inline script in index.html sets <html data-theme> before first paint; the choice is remembered, and until one is made we follow the OS. ----
 export const osDark = matchMedia("(prefers-color-scheme:dark)");
@@ -57,9 +59,14 @@ export function initSettings(): void {
 
   syncHardSwitch();
   $("sw-hard").addEventListener("click", () => {
+    const ghost = holdTray();
     setHardMode(!hardMode());
     syncHardSwitch();
-    if (isReady()) renderPanels(); // par and the tray appear or vanish at once
+    if (isReady()) {
+      renderPanels(); // par and the tray appear or vanish
+      moveTray(hardMode(), ghost);
+      arrive(hardMode() && !done());
+    }
     cue(CUE.SOUND_ON);
   });
 

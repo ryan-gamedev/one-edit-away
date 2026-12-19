@@ -6,6 +6,8 @@ import { hardMode } from "../state/hard-mode";
 import { S, path, done, mulligans, ready } from "../state/store";
 import { cleanNow } from "../state/retention";
 import { modalOpen } from "./modal";
+import { bump, tick } from "../feedback/fx";
+import { variant } from "./motion";
 
 import { dispatch, isReady } from "../state/game-store";
 
@@ -53,6 +55,9 @@ export function confirmed(id: TrayButton): boolean {
   const cost = paintChip(true);
   if (cost && b.lastElementChild) b.lastElementChild.append(el("small", "", cost)); // the warning inside the button
   b.classList.toggle("sub", !!cost);
+  const a = variant("tray");
+  if (a === "a") bump(b, 1.07, { duration: 240 });
+  else tick(b.querySelector("span"));
   cue(CUE.RESTART_ARM);
   return false;
 }

@@ -3,6 +3,7 @@ import { EASE, pop, bump, tick } from "../feedback/fx";
 import { isReady } from "../state/game-store";
 import { hardMode } from "../state/hard-mode";
 import { done, path, puzzle } from "../state/store";
+import { arrive } from "./hard-motion";
 
 // ---- HUD: updated in place; numbers roll, new pips pop ----
 export const tiny = matchMedia("(max-width:360px)");
@@ -13,7 +14,9 @@ export function renderHud(animate: boolean) {
   const strokes = path().length - 1,
     s = $("h-strokes");
   const blind = hardMode() && !done(); // hard mode: par stays hidden until the round is over, so nothing may hint at it
+  const wasBlind = $("hud").classList.contains("blind");
   $("hud").classList.toggle("blind", blind);
+  if (animate && wasBlind && !blind) arrive(false); // the round just ended: par is revealed
   const wasOver = s.classList.contains("over"),
     isOver = !blind && strokes > puzzle().par;
   s.classList.toggle("over", isOver);
