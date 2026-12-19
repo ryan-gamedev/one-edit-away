@@ -1,4 +1,4 @@
-import { $ } from "./dom";
+import { $, el } from "./dom";
 
 import { cue, CUE } from "../feedback/cues";
 
@@ -16,23 +16,26 @@ export const BTN_LABEL: Record<TrayButton, string> = { "t-restart": "Restart", "
 export const disarm = () => {
   clearTimeout(armT);
   if (armed) {
-    armed.classList.remove("arm");
+    armed.classList.remove("arm", "sub");
     if (armed.lastElementChild)
       armed.lastElementChild.textContent = BTN_LABEL[armed.id === "t-undo" ? "t-undo" : "t-restart"];
   }
   armed = null;
   paintChip();
 };
-// The chip says whether the card is clean. While a button is armed on a clean card it warns what the second tap costs.
-const paintChip = (warn = false) => {
+// The chip says whether the card is clean. While a button is armed on a clean card the chip dims and this returns
+// what the second tap costs, for the button to show.
+const paintChip = (warn = false): string => {
   const c = $("t-chip"),
-    streak = cleanNow().current,
-    html = mulligans()
+    used = !!mulligans(),
+    html = used
       ? `<b class="pencil">Mulligan</b><small>used</small>`
-      : warn
-        ? `<b class="warn">✕ Clean card ends</b><small>${streak >= 2 ? `ends ${streak}-day streak` : "if you confirm"}</small>`
-        : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
+      : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
   if (c.innerHTML !== html) c.innerHTML = html;
+  c.classList.toggle("dim", warn && !used);
+  if (used || !warn) return "";
+  const streak = cleanNow().current;
+  return streak >= 2 ? `ends 🔥${streak}-day streak` : "ends clean card";
 };
 export function confirmed(id: TrayButton): boolean {
   // true on the second tap
@@ -46,7 +49,9 @@ export function confirmed(id: TrayButton): boolean {
   b.classList.add("arm");
   if (b.lastElementChild) b.lastElementChild.textContent = "Confirm";
   armT = setTimeout(disarm, 3000);
-  paintChip(true);
+  const cost = paintChip(true);
+  if (cost && b.lastElementChild) b.lastElementChild.append(el("small", "", cost)); // the warning inside the button
+  b.classList.toggle("sub", !!cost);
   cue(CUE.RESTART_ARM);
   return false;
 }

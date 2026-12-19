@@ -101,7 +101,8 @@ test("loads today's Classic puzzle and plays a move, undo and restart", async ()
   await expect.poll(strokes).toBe("2");
 
   await page.locator("#t-undo").click(); // first tap arms, second does it
-  expect(await page.locator("#t-chip").textContent()).toContain("Clean card ends"); // the chip warns while armed
+  expect(await page.locator("#t-undo").textContent()).toContain("ends clean card"); // the armed button says what it costs
+  expect(await page.locator("#t-chip").getAttribute("class")).toContain("dim");
   await page.locator("#t-undo").click();
   await expect.poll(strokes).toBe("1");
   expect(await page.locator("#t-chip").textContent()).toContain("Mulligan");

@@ -369,7 +369,7 @@ body.back9 .top { border-bottom-color:var(--red); }
 .tray button:active:not(:disabled) { transform:translateY(1px); box-shadow:1px 1px 0 var(--sand); }
 .tray button:disabled { opacity:.45; box-shadow:none; }
 .tray button i { font-style:normal; font-size:1.1rem; line-height:1; }
-.tray .chip { flex:.9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+.tray .chip { flex:0 0 30%; min-width:0; overflow:hidden; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 .tray .chip b { font:700 .88rem/1.1 var(--serif); letter-spacing:.06em; }
 .tray .chip small { font:600 .56rem/1.1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
 .seal { color:var(--add); } .pencil { color:var(--swap); }
@@ -573,5 +573,13 @@ body.back9 .top { border-bottom-color:var(--red); }
 .hstats.cleanrow b { font-size:1.15rem; line-height:1.1; } .hstats.cleanrow small { font-size:.5rem; }
 .cleanrow > div { padding:3px 4px; border:1px solid color-mix(in srgb, var(--pine) 20%, transparent); border-radius:10px; }
 .cleanrow .cleanbox { border:2px solid var(--add); }
-.chip .warn { color:#a52e22; } .chip .pencil { color:#7a5c00; }
-:root[data-theme="dark"] .chip .warn { color:#f07062; } :root[data-theme="dark"] .chip .pencil { color:#e6c34a; }
+.chip .pencil { color:#7a5c00; }
+:root[data-theme="dark"] .chip .pencil { color:#e6c34a; }
+
+/* armed on a clean card: the chip dims and the red button says what the second tap costs, under "Confirm" */
+.tray .chip { transition:opacity .12s; } .tray .chip.dim { opacity:.45; }
+.tray button span { display:flex; flex-direction:column; align-items:center; }
+.tray button.sub > svg { display:none; }
+.tray button.sub span small { font:600 .5rem/1 var(--mono); letter-spacing:0; margin-top:2px; white-space:nowrap; animation:subin .12s ease-out; }
+@keyframes subin { from { transform:translateY(4px); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .tray button.sub span small { animation:none; } }
