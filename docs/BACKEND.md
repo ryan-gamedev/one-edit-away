@@ -10,6 +10,9 @@ The code is the mode, puzzle number and each stroke's edit type, e.g. `c6-ssssa`
 The game only hands out these links when built with `VITE_SHARE_LINKS=1` (`build:cloudflare` sets it); other builds share the image card.
 Previews are painted by a small purpose-built renderer (`worker/src/share/raster.ts`) to fit the Workers Free plan's 10 ms CPU limit: at 900x473, about 5 ms for a typical round on a desktop, more for very long rounds or a cold isolate. A general SVG renderer took 24-50 ms. The Worker does ten throwaway renders at startup, because a first render before V8 has warmed up takes ~38 ms. Images are cached after the first request. After changing the preview's text, run `npm run build:glyphs`.
 
+## How everyone did
+`GET /h?n=<puzzle>&mode=classic|bunker` returns `{total, counts}`: how many devices finished that live hole in each stroke count (each device's best). Counts only, cached for two minutes. The scorecard shows it only with 50+ players, and not at all when stats are off, opted out, Do Not Track, or the request fails. `/h` is in `run_worker_first` in `wrangler.jsonc`; no schema change.
+
 ## What it records
 Counts and scores only: `view`, `first_stroke`, `finish` (strokes, par, mulligans), `undo`, `restart`, `replay`, `share`, `reject` (a reason code such as `not_in_list`),
 with the mode, puzzle number, and a random per-device id. Never a word, a path, an IP address or an account.

@@ -30,3 +30,9 @@ export function dayOfPuzzle(n: number): DayKey {
   const [y = 0, m = 0, d = 0] = EPOCH.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + n - 1)).toISOString().slice(0, 10) as DayKey;
 }
+
+/** The day `n` days after `key` (negative for before). Pure calendar arithmetic, no clock. */
+export function addDays(key: DayKey, n: number): DayKey {
+  const [y = 0, m = 0, d = 0] = key.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10) as DayKey;
+}

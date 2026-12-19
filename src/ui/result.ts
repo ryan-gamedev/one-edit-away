@@ -10,6 +10,7 @@ import {
   shareCode,
   shareText,
   scoreName,
+  tierOf,
   type BestRoute,
   type Puzzle,
   rulesFor,
@@ -32,6 +33,7 @@ import {
   replay,
   isBack9,
 } from "../state/store";
+import { refreshCrowd } from "./crowd";
 import { gradeOf } from "./stroke";
 
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
@@ -104,8 +106,6 @@ export function roundUrl(): string | null {
   });
   return code && `${location.origin}/s/${code}`;
 }
-const TIERS = ["birdie", "par", "bogey", "double", "rough"];
-const tierOf = (over: number) => nth(TIERS, over < 0 ? 0 : Math.min(over + 1, 4));
 export function fillResult() {
   const moves = path().length - 1,
     b9 = isBack9();
@@ -124,7 +124,7 @@ export function fillResult() {
   $("r-pips").replaceChildren(...pips); // strokes past par keep their red ring, in the same row
   const name = scoreName(moves, puzzle().par).toUpperCase(); // same names as the share card
   $("result-title").textContent = name;
-  $("result-title").dataset.tier = tierOf(moves - puzzle().par); // each score has its own badge colour
+  $("result-title").dataset.tier = tierOf(moves, puzzle().par); // each score has its own badge colour
   $("result-title").classList.toggle("long", name.length > 7); // DOUBLE BOGEY, IN THE ROUGH: a smaller stamp so it fits the stub
   const tb = mulligans(),
     note = $("tk-note");
@@ -173,6 +173,7 @@ export function fillResult() {
     if (sm && f && statLabels[f]) sm.textContent = statLabels[f];
   }); // the strip sits on the board, so it always shows the current totals
   fillBest();
+  refreshCrowd();
   tickCountdown();
   const otherBtn = $("othermode");
   if (b9) {

@@ -1,5 +1,5 @@
 // Lifetime stats and the finished-games log. A finished live game is recorded once; archive rounds and replays never are.
-import { dateKey, type FinalStats, type ModeCode, type Stats } from "../domain";
+import { streakAfter, type FinalStats, type ModeCode, type Stats } from "../domain";
 import { LIVE_DAY, key } from "./launch";
 import { back9Stats, load, save, statsKey } from "./storage";
 import { path, rules } from "./store";
@@ -25,10 +25,9 @@ export function recordStats(): FinalStats | null {
   const s = load<Stats>(statsKey(), { ...EMPTY_STATS });
   if (s.lastDay === key) return s;
   const was0 = { streak: s.streak, best: s.best }; // totals before this game
-  const prev = new Date(key + "T00:00:00");
-  prev.setDate(prev.getDate() - 1);
-  const kept = s.lastDay === dateKey(prev);
-  s.streak = kept ? s.streak + 1 : 1;
+  const step = streakAfter(s, key);
+  const kept = step.kept;
+  s.streak = step.streak;
   s.best = Math.max(s.best, s.streak);
   s.played++;
   s.lastDay = key;

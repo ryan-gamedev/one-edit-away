@@ -17,3 +17,5 @@ export * from "./game";
 export * from "./util";
 export * from "./events";
 export * from "./share-link";
+export * from "./streaks";
+export * from "./crowd";

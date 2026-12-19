@@ -1,55 +1,27 @@
 import { BACK9_HOLES, PUBLIC_MODES, rulesFor } from "../domain";
 import { $, el } from "./dom";
 import { back9CourseSummary, load } from "../state/storage";
-import { EMPTY_STATS, type HistoryEntry, type Stats } from "../state/stats";
+import { EMPTY_STATS, type Stats } from "../state/stats";
 import { isBack9 } from "../state/store";
-import { openModal } from "./modal";
+import { calendarSection, currentStreak } from "./calendar";
+import { closeModal, openModal } from "./modal";
 
 // ---- history: lifetime stats per mode + the most recent finished games (games are logged from now on) ----
 export function fillHistory() {
-  const log = load<HistoryEntry[]>("oea:history", []),
-    body = $("hist-body");
-  body.replaceChildren();
-  for (const { name, statsKey: sk, code: m } of PUBLIC_MODES.map(rulesFor)) {
-    const s = load<Stats>(sk, { ...EMPTY_STATS }),
-      sec = el("section", "hsec");
-    sec.append(el("h3", "", name));
-    const g = el("div", "hstats");
-    for (const [k, lab] of [
-      ["played", "played"],
-      ["streak", "streak"],
-      ["best", "best"],
-      ["birdies", "birdies"],
-      ["perfect", "pars"],
-    ] as const) {
-      const c = document.createElement("div");
-      c.append(el("b", "", s[k] ?? 0), el("small", "", lab));
-      g.append(c);
-    }
-    sec.append(g);
-    const mine = log
-      .filter((x) => x.m === m)
-      .slice(-8)
-      .reverse();
-    if (mine.length) {
-      const ul = el("ul", "hlog");
-      for (const x of mine) {
-        const li = document.createElement("li"),
-          d = x.s - x.p;
-        li.append(
-          el("span", "", `#${x.n} · ${x.d}`),
-          el(
-            "span",
-            d < 0 ? "u" : d > 0 ? "o" : "",
-            `${x.s}/${x.p} ${d < 0 ? "birdie" : d === 0 ? "par" : "+" + d}${x.t ? " · mulligan" : ""}`,
-          ),
-        );
-        ul.append(li);
-      }
-      sec.append(ul);
-    } else sec.append(el("p", "hempty", "Finished games will be listed here."));
-    body.append(sec);
+  const body = $("hist-body"),
+    streak = currentStreak();
+  $("hist-t").textContent = streak >= 2 ? `Calendar · ${streak}-day streak` : "Calendar"; // streaks show from 2 days, as on the scorecard
+  body.replaceChildren(calendarSection(() => closeModal($("history"))));
+  const sec = el("section", "hsec hmini");
+  for (const lab of ["", "played", "best", "birdies", "pars"]) sec.append(el("small", "", lab));
+  for (const { name, statsKey: sk } of PUBLIC_MODES.map(rulesFor)) {
+    const s = load<Stats>(sk, { ...EMPTY_STATS });
+    sec.append(
+      el("b", "mn", name),
+      ...([s.played, s.best, s.birdies, s.perfect] as const).map((v) => el("b", "", v ?? 0)),
+    );
   }
+  body.append(sec);
   // Secret mode: only ever shown while inside #back9, never to someone who has merely played it before.
   const b9 = back9CourseSummary();
   if (isBack9()) {
@@ -75,5 +47,6 @@ export function initHistory(): void {
   $("hist-btn").addEventListener("click", () => {
     fillHistory();
     openModal($("history"));
+    document.querySelector<HTMLElement>("#hist-body .calday.sel")?.focus(); // keyboard users land on the picked day
   });
 }

@@ -121,7 +121,7 @@ test("rejects a move that is not one edit away, with a message", async () => {
 
 test("every dialog has a corner ✕ that closes it", async () => {
   await open("#reset");
-  expect(await page.locator("dialog .xbtn").count()).toBe(7);
+  expect(await page.locator("dialog .xbtn").count()).toBe(6);
   for (const [btn, dialog] of [
     ["#help-btn", "#help"],
     ["#settings-btn", "#settings"],
@@ -224,14 +224,15 @@ test("#reset never restores a save and clears what was stored", async () => {
   expect(await page.evaluate(() => localStorage.getItem("oea:game:classic"))).toBeNull();
 });
 
-test("history dialog reads old stats (no birdies/perfect keys) and the log", async () => {
+test("calendar dialog reads old stats (no birdies/perfect keys) and the log", async () => {
   await open("", { "oea:stats": statsOld, "oea:history": history });
   await page.locator("#hist-btn").click();
   await expect.poll(() => page.locator("#history").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
   const text = await page.locator("#hist-body").textContent();
   expect(text).toContain("Classic");
-  expect(text).toContain("#4 · 2026-12-15");
-  expect(text).toContain("mulligan");
+  expect(text).toContain("played");
+  await page.locator('.calday[aria-label^="Dec 15"]').click(); // the log's one day with a mulligan is on the calendar
+  expect(await page.locator(".daystrip").textContent()).toContain("Birdie 4");
   expect(page.errors).toEqual([]);
 });
 
@@ -305,5 +306,103 @@ test("Back 9 stays hidden from the main screen and works end-to-end via #back9",
   await page.locator("#m-classic").click();
   await expect.poll(() => page.evaluate(() => document.body.classList.contains("classic"))).toBe(true);
   expect(await page.locator("#hazards").isVisible()).toBe(false);
+  expect(page.errors).toEqual([]);
+});
+
+test("the calendar shows the streak and days coloured like the scorecard; a day opens a strip with Play buttons", async () => {
+  const log = [
+    { d: "2026-12-12", m: "c", n: 1, s: 5, p: 6 },
+    { d: "2026-12-13", m: "c", n: 2, s: 6, p: 6 },
+    { d: "2026-12-15", m: "c", n: 4, s: 8, p: 6 },
+  ];
+  await open("", { "oea:history": log });
+  await page.locator("#hist-btn").click();
+  await expect.poll(() => page.locator("#history").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+  expect(await page.locator("#hist-t").textContent()).toBe("Calendar"); // a streak of under 2 days is not shown
+  expect(await page.locator(".calmonth").textContent()).toBe("December 2026");
+  for (const tier of ["birdie", "par", "double"])
+    expect(await page.locator(`.calday .mk[data-tier=${tier}]`).count()).toBe(1);
+  expect(await page.locator(".calday .miss").count()).toBe(1); // only Dec 14 sits between the first play and today with nothing played
+  expect(await page.locator('.calday[aria-label="Dec 14: not played"]').count()).toBe(1);
+  await page.locator('.calday[aria-label^="Dec 12"]').click();
+  expect(await page.locator(".daystrip").textContent()).toContain("Birdie 5");
+  expect(await page.locator(".daystrip .dbtn").first().getAttribute("href")).toBe("#classic&date=2026-12-12");
+  await page.locator('.calday[aria-label^="Dec 14"]').click();
+  expect(await page.locator(".daystrip").textContent()).toContain("Play");
+  expect(await page.locator(".daystrip .dbtn").nth(1).getAttribute("href")).toBe("#bunker&date=2026-12-14");
+  expect(await page.locator(".calday.future").first().isDisabled()).toBe(true); // future days cannot be opened
+  expect(await page.locator(".calnav").count()).toBe(0); // one month so far: nothing to page through
+  expect(await page.locator(".calcap").textContent()).toBe("Left dot Classic · right dot Bunker · – not played");
+  expect(page.errors).toEqual([]);
+});
+
+test("the calendar title's streak counts days played in any mode", async () => {
+  const log = [
+    { d: "2026-12-14", m: "c", n: 3, s: 6, p: 6 },
+    { d: "2026-12-14", m: "b", n: 3, s: 6, p: 6 },
+    { d: "2026-12-15", m: "b", n: 4, s: 6, p: 6 },
+    { d: "2026-12-16", m: "c", n: 5, s: 6, p: 6 },
+  ];
+  await open("", { "oea:history": log });
+  await page.locator("#hist-btn").click();
+  expect(await page.locator("#hist-t").textContent()).toBe("Calendar · 3-day streak");
+});
+
+test("calendar days are keyboard reachable: today is focused and marked, arrows move and pick", async () => {
+  await open("", { "oea:history": history });
+  await page.locator("#hist-btn").focus();
+  await page.keyboard.press("Enter"); // keyboard users land on the picked day (a mouse click leaves focus alone)
+  const today = page.locator(".calday.today");
+  expect(await today.getAttribute("aria-current")).toBe("date");
+  expect(await today.getAttribute("aria-label")).toContain("today");
+  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("aria-current"))).toBe("date");
+  expect(await page.locator('.calday[tabindex="0"]').count()).toBe(1); // one tab stop in the grid
+  await page.keyboard.press("ArrowLeft");
+  expect(await page.locator('.calday[aria-pressed="true"]').getAttribute("aria-label")).toContain("Dec 15");
+  await page.keyboard.press("ArrowUp"); // a week back is Dec 8, before launch: wraps within the enabled days
+  expect(await page.locator('.calday[aria-pressed="true"]').count()).toBe(1);
+  await page.keyboard.press("Home");
+  expect(await page.locator('.calday[aria-pressed="true"]').getAttribute("aria-label")).toContain("Dec 13"); // Sunday of that week
+  await page.keyboard.press("End");
+  expect(await page.locator('.calday[aria-pressed="true"]').getAttribute("aria-label")).toContain("Dec 16");
+});
+
+test("month arrows appear once there is more than one month, and the next one stops at this month", async () => {
+  await open("", { "oea:history": history }, { day: "2027-01-10" });
+  await page.locator("#hist-btn").click();
+  expect(await page.locator(".calnav").count()).toBe(2);
+  expect(await page.locator(".calnav").nth(1).isDisabled()).toBe(true);
+  await page.locator(".calnav").nth(0).click();
+  expect(await page.locator(".calmonth").textContent()).toBe("December 2026");
+});
+
+test("old saves (no extra keys) still open the calendar", async () => {
+  await open("", {
+    "oea:stats": statsOld,
+    "oea:history": history,
+    "oea:freeze": { d: ["2026-12-14"] },
+    "oea:backfill": { m: "2026-12", n: 2 },
+  });
+  await page.locator("#hist-btn").click();
+  expect(await page.locator(".calday .mk[data-tier]").count()).toBe(2);
+  expect(page.errors).toEqual([]);
+});
+
+test("a past day from the calendar is a throwaway round: nothing is saved", async () => {
+  await open("#classic&date=2026-12-14");
+  expect(await page.locator("#ab-t").textContent()).toBe("Archive round");
+  const tee = (await page.locator("#h-tee").textContent()) ?? "";
+  const pin = (await page.locator("#h-pin").textContent()) ?? "";
+  await playRoute(must(route(tee, pin)).slice(1));
+  await expect.poll(() => page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("oea:history"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("oea:stats"))).toBeNull();
+});
+
+test("the 'how everyone did' panel stays out of the way when no stats server is configured", async () => {
+  await open("");
+  await playRoute(must(route("block", "yarn")).slice(1));
+  await expect.poll(() => page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+  expect(await page.locator("#crowd").isHidden()).toBe(true);
   expect(page.errors).toEqual([]);
 });

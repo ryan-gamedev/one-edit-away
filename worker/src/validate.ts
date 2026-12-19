@@ -83,3 +83,30 @@ export function parseBatch(text: string): Batch | null {
   }
   return { pid: body.pid, rows };
 }
+
+// ---- GET /h: how everyone did on one puzzle (counts of final strokes only) ----
+export const CROWD_MODES = ["classic", "bunker"] as const;
+
+/** The puzzle a histogram request asks about, or null if the query is not exactly `n` and `mode` with sane values. */
+export function parseCrowdQuery(params: URLSearchParams): { n: number; mode: string } | null {
+  const n = Number(params.get("n"));
+  const mode = params.get("mode");
+  if ([...params.keys()].some((k) => k !== "n" && k !== "mode")) return null;
+  if (!/^\d{1,5}$/.test(params.get("n") ?? "") || !int(n, 1, 99999) || !has(CROWD_MODES, mode)) return null;
+  return { n, mode };
+}
+
+/** The response body for a set of `(strokes, players)` rows. Anything out of range is dropped. */
+export function crowdBody(rows: readonly { strokes: number; c: number }[]): {
+  total: number;
+  counts: Record<string, number>;
+} {
+  const counts: Record<string, number> = {};
+  let total = 0;
+  for (const { strokes, c } of rows) {
+    if (!int(strokes, 1, 99) || !int(c, 1, 1e9)) continue;
+    counts[strokes] = (counts[strokes] ?? 0) + c;
+    total += c;
+  }
+  return { total, counts };
+}

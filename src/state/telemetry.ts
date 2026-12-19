@@ -22,6 +22,8 @@ export const telemetryOn = (): boolean => load<string | null>(OPT_OUT_KEY, null)
 export function setTelemetry(on: boolean): void {
   save(OPT_OUT_KEY, on ? "on" : "off");
 }
+/** May anything be sent or fetched at all: a server is configured, the player has not opted out, no Do Not Track. */
+export const telemetryAllowed = (): boolean => !NO_SAVE && telemetryConfigured() && telemetryOn() && !browserSaysNo();
 /** Is a destination configured at all (so Settings only shows the switch when it does something)? */
 export const telemetryConfigured = (): boolean => (import.meta.env.VITE_TELEMETRY_URL ?? "") !== "";
 

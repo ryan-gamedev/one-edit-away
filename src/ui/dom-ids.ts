@@ -5,11 +5,7 @@ export interface ElementMap {
   "ab-s": HTMLElement;
   "ab-t": HTMLElement;
   "arch-banner": HTMLDivElement;
-  "arch-body": HTMLDivElement;
-  "arch-btn": HTMLButtonElement;
   "arch-home": HTMLAnchorElement;
-  "arch-t": HTMLDivElement;
-  "archive": HTMLDialogElement;
   "best": HTMLDivElement;
   "best-lbl": HTMLDivElement;
   "best-path": HTMLOListElement;
@@ -19,6 +15,7 @@ export interface ElementMap {
   "cardview": HTMLDialogElement;
   "chain": HTMLOListElement;
   "countdown": HTMLDivElement;
+  "crowd": HTMLElement;
   "date": HTMLSpanElement;
   "dock": HTMLDivElement;
   "dots": HTMLDivElement;
