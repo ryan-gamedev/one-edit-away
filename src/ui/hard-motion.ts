@@ -11,29 +11,22 @@ export function arrive(toBlind: boolean): void {
 /** Before the tray is hidden: keep a clone of it. */
 export const holdTray = (): Ghost[] => takeGhosts([$("tray")]);
 
-/** After the tray changed. Hiding: the clone slides down and fades. Showing: the tray rises in. */
+/** After the tray changed. Hiding: the clone slides down under the keyboard. Showing: the tray slides up out from under it. */
 export function moveTray(hidden: boolean, ghost: Ghost[]): void {
   if (!hidden) {
-    anim(
-      $("tray"),
-      [
-        { transform: "translateY(16px)", opacity: 0 },
-        { transform: "none", opacity: 1 },
-      ],
-      { duration: 260 },
-    );
+    anim($("tray"), [{ transform: "translateY(48px)" }, { transform: "none" }], { duration: 260 });
     return;
   }
-  for (const g of placeGhosts($("dock"), ghost))
+  for (const g of placeGhosts($("dock"), ghost)) {
+    g.style.zIndex = "0"; // the keyboard (z-index 1) paints over it
+    const dy = g.getBoundingClientRect().height + 8;
     retire(
       g,
-      anim(
-        g,
-        [
-          { transform: "none", opacity: 1 },
-          { transform: "translateY(18px)", opacity: 0 },
-        ],
-        { duration: 240, easing: EASE.soft, fill: "both" },
-      ),
+      anim(g, [{ transform: "none" }, { transform: `translateY(${dy}px)` }], {
+        duration: 240,
+        easing: EASE.soft,
+        fill: "both",
+      }),
     );
+  }
 }

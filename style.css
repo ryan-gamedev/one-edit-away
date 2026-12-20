@@ -597,3 +597,4 @@ body.back9 .top { border-bottom-color:var(--red); }
 /* pressed state for the small controls that had only a hover */
 .calnav, .calday, .hz, #arch-home { transition:transform .1s; }
 .calnav:active, .calday:active, .hz:active, #arch-home:active { transform:scale(.94); }
+.kb { z-index:1; }   /* above the tray, so a tray sliding away or in passes under the keyboard */
