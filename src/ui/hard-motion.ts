@@ -11,18 +11,24 @@ export function arrive(toBlind: boolean): void {
 /** Before the tray is hidden: keep a clone of it. */
 export const holdTray = (): Ghost[] => takeGhosts([$("tray")]);
 
-/** After the tray changed. Hiding: the clone slides down under the keyboard. Showing: the tray slides up out from under it. */
+/** After the tray changed. Hiding: the clone slides down inside a box the size of the tray, so it disappears at the keyboard's edge
+ * and never reaches the hint line or adds overflow. Showing: the tray slides up out from under the keyboard. */
 export function moveTray(hidden: boolean, ghost: Ghost[]): void {
   if (!hidden) {
     anim($("tray"), [{ transform: "translateY(48px)" }, { transform: "none" }], { duration: 260 });
     return;
   }
-  for (const g of placeGhosts($("dock"), ghost)) {
-    g.style.zIndex = "0"; // the keyboard (z-index 1) paints over it
-    const dy = g.getBoundingClientRect().height + 8;
+  for (const g of ghost) {
+    const box = document.createElement("div");
+    box.style.cssText = `position:fixed;left:${g.rect.left}px;top:${g.rect.top}px;width:${g.rect.width}px;height:${g.rect.height}px;overflow:hidden;pointer-events:none`;
+    const [node] = placeGhosts(box, [g]);
+    if (!node) continue;
+    node.style.position = "absolute";
+    node.style.left = node.style.top = "0";
+    document.body.append(box);
     retire(
-      g,
-      anim(g, [{ transform: "none" }, { transform: `translateY(${dy}px)` }], {
+      box,
+      anim(node, [{ transform: "none" }, { transform: `translateY(${g.rect.height}px)` }], {
         duration: 240,
         easing: EASE.soft,
         fill: "both",
