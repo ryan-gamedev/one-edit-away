@@ -5,6 +5,7 @@ import { EMPTY_STATS, type Stats } from "../state/stats";
 import { isBack9 } from "../state/store";
 import { cleanNow } from "../state/retention";
 import { calendarSection, currentStreak } from "./calendar";
+import { enterHistory } from "./history-motion";
 import { closeModal, openModal } from "./modal";
 
 /** Day streak, clean streak (with its best) and clean days: a mulligan resets the middle one and nothing else. */
@@ -66,6 +67,7 @@ export function initHistory(): void {
   $("hist-btn").addEventListener("click", () => {
     fillHistory();
     openModal($("history"));
+    enterHistory($("hist-body"));
     document.querySelector<HTMLElement>("#hist-body .calday.sel")?.focus(); // keyboard users land on the picked day
   });
 }

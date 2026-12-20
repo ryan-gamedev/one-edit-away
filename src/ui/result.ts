@@ -35,6 +35,7 @@ import {
 } from "../state/store";
 import { cleanNow } from "../state/retention";
 import { refreshCrowd } from "./crowd";
+import { arrive, chipsIn, enterResult, waitChips } from "./result-motion";
 import { gradeOf } from "./stroke";
 
 // The scorecard's "best path": a true-minimum route that leans on the known (FRIENDLY) words. Needs the full word graph (~0.3s to build),
@@ -52,22 +53,27 @@ export function fillBest() {
     if (puzzle() !== p) return; // the player flipped modes meanwhile
     const n = b.path.length - 1,
       mine = path().length - 1;
-    // found it: one line says so (the chain is already on the board); missed it: show the route to learn from
-    ol.hidden = mine === n;
-    $("best-lbl").textContent =
-      mine === n ? "✓ You found the best route" : `Best path · ${n} stroke${n > 1 ? "s" : ""}`;
-    ol.replaceChildren(
-      ...b.path.map((w, i) => {
-        const li = el("li", i ? { "~": "sub", "+": "add", "-": "del" }[editKind(nth(b.path, i - 1), w)] : "end");
-        [...w].forEach((c, k) =>
-          li.append(
-            (rules().tracksLock || rules().stuckIndex(p) >= 0) && k === b.locks[i]
-              ? el("span", "lk", c)
-              : document.createTextNode(c),
-          ),
+    arrive(
+      () => {
+        // found it: one line says so (the chain is already on the board); missed it: show the route to learn from
+        ol.hidden = mine === n;
+        $("best-lbl").textContent =
+          mine === n ? "✓ You found the best route" : `Best path · ${n} stroke${n > 1 ? "s" : ""}`;
+        ol.replaceChildren(
+          ...b.path.map((w, i) => {
+            const li = el("li", i ? { "~": "sub", "+": "add", "-": "del" }[editKind(nth(b.path, i - 1), w)] : "end");
+            [...w].forEach((c, k) =>
+              li.append(
+                (rules().tracksLock || rules().stuckIndex(p) >= 0) && k === b.locks[i]
+                  ? el("span", "lk", c)
+                  : document.createTextNode(c),
+              ),
+            );
+            return li;
+          }),
         );
-        return li;
-      }),
+      },
+      () => chipsIn(ol),
     );
   };
   const hit = bests.get(p);
@@ -75,6 +81,7 @@ export function fillBest() {
   $("best-lbl").textContent = "Checking the best route…";
   ol.hidden = true;
   ol.replaceChildren();
+  if (path().length - 1 >= p.par) waitChips(ol, p.par, p.start.length); // a missed route is coming: hold its place
   setTimeout(() => {
     fullGraph ??= new WordGraph(DICTIONARY);
     const b = bestPath(fullGraph, p.start, p.goal, {
@@ -232,6 +239,7 @@ export function playStats() {
   vd.classList.remove("sheen");
   void vd.offsetWidth;
   if (!calm.matches) setTimeout(() => vd.classList.add("sheen"), 480); // foil glint after the stamp lands
+  enterResult();
   cue(CUE.RESULT_STAMP, { delay: 0.16 }); // the verdict lands
   cue(CUE.RESULT_GLINT, { tier: gradeOf(path().length - 1), delay: 0.48 }); // the foil glint
   for (let i = 0; i < pips.length; i++) cue(CUE.RESULT_TICK, { i, delay: 0.16 + i * 0.08 }); // a tick as each pip lands

@@ -6,6 +6,10 @@ import { telemetryAllowed } from "./telemetry";
 const asked = new Map<string, Promise<Crowd | null>>();
 const TIMEOUT_MS = 4000;
 
+/** Will `fetchCrowd` really ask a server for this puzzle (so a placeholder is worth showing while it answers)? */
+export const crowdEnabled = (mode: Mode, n: number): boolean =>
+  telemetryAllowed() && crowdUrl(import.meta.env.VITE_TELEMETRY_URL ?? "", mode, n) !== null;
+
 /** Today's crowd for a puzzle, or null. Never throws and never waits longer than a few seconds. */
 export function fetchCrowd(mode: Mode, n: number): Promise<Crowd | null> {
   const url = telemetryAllowed() ? crowdUrl(import.meta.env.VITE_TELEMETRY_URL ?? "", mode, n) : null;

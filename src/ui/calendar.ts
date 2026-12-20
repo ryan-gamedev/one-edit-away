@@ -13,6 +13,7 @@ import {
 import { playedEntries } from "../state/retention";
 import { dayStrip } from "./calendar-day";
 import { el } from "./dom";
+import { pageIn, stripIn } from "./history-motion";
 
 const long = (k: string, o: Intl.DateTimeFormatOptions) =>
   new Date(k + "T00:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
@@ -25,8 +26,9 @@ export function calendarSection(close: () => void): HTMLElement {
     root = el("section", "calsec");
   let month = today.slice(0, 7),
     sel: DayKey = today;
-  const draw = () => {
-    const log = playedEntries(),
+  const draw = (dir = 0) => {
+    const old = root.querySelector<HTMLElement>(".calgrid"),
+      log = playedEntries(),
       g = monthGrid(month, today, EPOCH, log);
     const prev = el("button", "calnav", "‹"),
       next = el("button", "calnav", "›");
@@ -39,7 +41,7 @@ export function calendarSection(close: () => void): HTMLElement {
       const [y = 0, m = 0] = month.split("-").map(Number);
       month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
       sel = month === today.slice(0, 7) ? today : (`${month}-01` as DayKey);
-      draw();
+      draw(n);
     };
     prev.addEventListener("click", () => shift(-1));
     next.addEventListener("click", () => shift(1));
@@ -56,13 +58,17 @@ export function calendarSection(close: () => void): HTMLElement {
     const grid = el("div", "calgrid");
     const pick = (b: HTMLElement, key: DayKey) => {
       sel = key;
+      mark(b);
+      show();
+      stripIn(strip, b);
+    };
+    const mark = (b: HTMLElement) => {
       for (const x of grid.querySelectorAll<HTMLElement>(".calday")) {
         const on = x === b;
         x.classList.toggle("sel", on);
         x.setAttribute("aria-pressed", String(on));
         if (!(x as HTMLButtonElement).disabled) x.tabIndex = on ? 0 : -1;
       }
-      show();
     };
     for (const d of ["S", "M", "T", "W", "T", "F", "S"]) grid.append(el("span", "dow", d));
     for (let i = 0; i < g.lead; i++) grid.append(el("span", "blank"));
@@ -131,6 +137,7 @@ export function calendarSection(close: () => void): HTMLElement {
     });
     show();
     root.replaceChildren(head, grid, strip);
+    if (dir) pageIn(root, dir, old);
   };
   draw();
   return root;
