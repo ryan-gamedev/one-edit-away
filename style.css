@@ -47,7 +47,7 @@ button:disabled { opacity:.4; cursor:default; }
 
 /* dock: result popup + (mobile) keyboard; typing happens in the last row of the chain */
 .dock { flex:none; position:sticky; bottom:0; margin:0; padding:0; background:var(--paper);
-  border-top:0; text-align:center; }
+  border-top:2px solid var(--pine); text-align:center; }
 #prompt { position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%); z-index:6; max-width:calc(100% - 24px); padding:6px 14px;
   border:2px solid var(--add); border-radius:999px; background:var(--card); box-shadow:2px 2px 0 var(--sand); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   font:.9rem var(--mono); color:var(--ink); pointer-events:none;
@@ -59,7 +59,7 @@ button:disabled { opacity:.4; cursor:default; }
 
 /* ===== keyboard: Wordle layout. Every cell is >= 60px tall (≈9.5 mm, the thumb-typing sweet spot) and the cells tile the tray, so the whole
    pitch is tappable; the visible cap is inset inside its cell, with a gold "lip" under it. Lowercase + solid pine, so keys never read as board tiles. ===== */
-.kb { flex:none; display:none; margin:0; padding:4px 4px calc(6px + env(safe-area-inset-bottom)); border-top:2px solid var(--pine); background:var(--tray);
+.kb { flex:none; display:none; margin:0; padding:2px 4px calc(6px + env(safe-area-inset-bottom)); border-top:0; background:var(--tray);
   flex-direction:column; user-select:none; -webkit-user-select:none; --kh:clamp(60px, 8.4dvh, 68px); }
 .kb .r { display:flex; justify-content:center; }
 .kb button { position:relative; isolation:isolate; flex:0 0 10%; height:var(--kh); padding:0; border:0; background:none; color:var(--on-bar);
@@ -363,13 +363,12 @@ body.back9 .top { border-bottom-color:var(--red); }
 .calday .mk[data-tier="rough"], .achip[data-tier="rough"] { background:#b13425; }
 
 /* ===== restart tray (above the keyboard) + clean-card marks ===== */
-.tray { display:flex; align-items:stretch; gap:8px; padding:4px 10px 3px; background:var(--tray); border-top:2px solid var(--pine); }
-.tray + .kb { border-top:0; padding-top:0; }
+.tray { display:flex; align-items:stretch; gap:8px; padding:4px 10px 1px; background:var(--tray); }
 .tray button { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:7px; height:34px; padding:0 8px; border:2px solid var(--pine); border-radius:9px; background:var(--card); box-shadow:2px 2px 0 var(--sand); color:var(--pine); font:700 .8rem/1.05 var(--mono); letter-spacing:.08em; text-transform:uppercase; }
 .tray button:active:not(:disabled) { transform:translateY(1px); box-shadow:1px 1px 0 var(--sand); }
 .tray button:disabled { opacity:.45; box-shadow:none; }
 .tray button i { font-style:normal; font-size:1.1rem; line-height:1; }
-.tray.off { display:none; } .tray.off + .kb { border-top:2px solid var(--pine); padding-top:4px; }
+.tray.off { display:none; }
 #hud.blind .par { display:none; } #hud .hardtag { display:none; } #hud.blind .hardtag { display:inline-flex; }
 #hud .hardtag b { font-size:1rem; letter-spacing:.08em; color:var(--red); }
 .tray .chip { flex:0 0 30%; min-width:0; overflow:hidden; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
@@ -597,4 +596,3 @@ body.back9 .top { border-bottom-color:var(--red); }
 /* pressed state for the small controls that had only a hover */
 .calnav, .calday, .hz, #arch-home { transition:transform .1s; }
 .calnav:active, .calday:active, .hz:active, #arch-home:active { transform:scale(.94); }
-.kb { z-index:1; }   /* above the tray, so a tray sliding away or in passes under the keyboard */
