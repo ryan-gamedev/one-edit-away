@@ -15,7 +15,17 @@ export const holdTray = (): Ghost[] => takeGhosts([$("tray")]);
  * and never reaches the hint line or adds overflow. Showing: the tray slides up out from under the keyboard. */
 export function moveTray(hidden: boolean, ghost: Ghost[]): void {
   if (!hidden) {
-    anim($("tray"), [{ transform: "translateY(48px)" }, { transform: "none" }], { duration: 260 });
+    // Slides up from its own bottom edge: the clip-path keeps everything below that edge (the keyboard or the hint line) untouched.
+    const t = $("tray"),
+      h = t.getBoundingClientRect().height;
+    anim(
+      t,
+      [
+        { transform: `translateY(${h}px)`, clipPath: `inset(0 0 ${h}px 0)` },
+        { transform: "none", clipPath: "inset(0 0 0 0)" },
+      ],
+      { duration: 260 },
+    );
     return;
   }
   for (const g of ghost) {
