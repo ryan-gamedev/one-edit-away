@@ -72,7 +72,11 @@ for (const w of words(
   `sex sexy nude porn kinky fetish lust rape naked kiss adult escort drug drugs kill killed dead death die dies`,
 ))
   PROFANE.add(w);
-export const DICT_BLOCK = new Set([...PROFANE].filter((w) => !SOFT.has(w)));
+// Slurs and junk that the SCOWL merge in build-words.ts lets in; never accepted as moves.
+const SCOWL_JUNK =
+  words(`coon poofs wanks wanked rapers ciaos coccis fracks mys cox ssh pwn pwned pwning pwns yer outta mkay lemme
+  anons guvnor peepbo tippex pseudy toyboy wadge wadges vulvae`);
+export const DICT_BLOCK = new Set([...PROFANE, ...SCOWL_JUNK].filter((w) => !SOFT.has(w)));
 
 let names = new Set();
 try {

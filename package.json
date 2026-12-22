@@ -42,6 +42,7 @@
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2",
     "word-list": "^4.1.0",
+    "wordlist-english": "^1.2.1",
     "wrangler": "^4.175.0"
   },
   "engines": {
