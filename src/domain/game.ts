@@ -3,6 +3,7 @@ import { nth } from "./util";
 // No DOM, no storage, no clock. Views read this state; only `reduce` produces the next one.
 import { evaluateMove, hazardsOf, startStepState, traceRound } from "./hazards";
 import type { WordGraph } from "./graph";
+import { practiceStep } from "./practice";
 import { rulesFor } from "./rules";
 import type { DayKey, FinalStats, Mode, MoveResult, Puzzle, StepState, Word } from "./types";
 
@@ -41,6 +42,8 @@ export interface Playing {
   round: Round;
   /** Set while a finished hole is being replayed as a throwaway round. */
   replay: Saved | null;
+  /** Set while the tutorial's practice hole is on the board: the real game to go back to. */
+  practice?: Live;
 }
 export interface Finished {
   phase: "finished";
@@ -50,6 +53,7 @@ export interface Finished {
   /** Lifetime stats after this game; null until recorded, and for practice rounds. */
   stats: FinalStats | null;
   replay: Saved | null;
+  practice?: Live;
 }
 
 export type Game = Loading | Failed | Playing | Finished;
@@ -71,7 +75,9 @@ export type Action =
   | { type: "restart" }
   | { type: "undo" }
   | { type: "replay" }
-  | { type: "endReplay" };
+  | { type: "endReplay" }
+  | { type: "practice"; puzzle: Puzzle }
+  | { type: "endPractice" };
 
 export const isLive = (g: Game): g is Live => g.phase === "playing" || g.phase === "finished";
 
@@ -93,7 +99,7 @@ export function reduce(app: AppState, a: Action): AppState {
   switch (a.type) {
     case "load": {
       const parked = { ...app.parked };
-      if (isLive(g)) parked[g.mode] = g;
+      if (isLive(g)) parked[g.mode] = g.practice ?? g; // a practice hole is never parked
       const candidate = parked[a.mode];
       const resume = candidate && (a.hole === undefined || candidate.puzzle.number === a.hole) ? candidate : undefined;
       if (resume) delete parked[a.mode];
@@ -165,6 +171,7 @@ export function reduce(app: AppState, a: Action): AppState {
                 round,
                 stats: g.replay?.stats ?? null,
                 replay: g.replay,
+                ...(g.practice ? { practice: g.practice } : {}),
               }
             : { ...g, round },
       };
@@ -187,7 +194,7 @@ export function reduce(app: AppState, a: Action): AppState {
       return { ...app, game: { ...g, round } };
     }
     case "replay": {
-      if (g.phase !== "finished") return app;
+      if (g.phase !== "finished" || g.practice) return app;
       const back: Saved = g.replay ?? { round: g.round, stats: g.stats };
       return {
         ...app,
@@ -214,6 +221,21 @@ export function reduce(app: AppState, a: Action): AppState {
         },
       };
     }
+    case "practice":
+      if (!isLive(g) || g.practice) return app;
+      return {
+        ...app,
+        game: {
+          phase: "playing",
+          mode: g.mode,
+          puzzle: a.puzzle,
+          round: freshRound(g.mode, a.puzzle),
+          replay: null,
+          practice: g,
+        },
+      };
+    case "endPractice":
+      return isLive(g) && g.practice ? { ...app, game: g.practice } : app;
   }
 }
 
@@ -226,6 +248,10 @@ export const strokes = (g: Live): number => g.round.path.length - 1;
 
 /** Judge a typed word against the game on screen. The only caller of a rule's `checkMove` / `evaluateMove`. */
 export function tryMove(g: Live, text: string, dict: Pick<WordGraph, "has">): MoveResult {
+  // the practice hole is scripted: only the next word of the script is a move
+  const scripted = g.practice ? practiceStep(g.mode, strokes(g))?.word : undefined;
+  if (scripted && text.trim().toLowerCase() !== scripted)
+    return { ok: false, code: "not_in_list", reason: `For practice, type ${scripted.toUpperCase()}` };
   const hz = hazardsOf(g.puzzle);
   if (hz.length) {
     return evaluateMove(

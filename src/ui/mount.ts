@@ -67,12 +67,13 @@ export function mount(): Mounted {
   const dock = $("dock");
   dock.classList.toggle("done", isDone);
   $("resbar").hidden = !isDone;
+  $("resbar").classList.toggle("practice", !!g.practice);
   if (isDone) {
     rows.at(-1)?.classList.add("won");
-    fillResult();
+    if (!g.practice) fillResult();
   } else renderSlot();
   buildSlides();
-  fillGoal(p);
+  fillGoal(g.practice?.puzzle ?? p); // the tutorial keeps showing today's words
   renderPanels();
   return { rows, draft: d };
 }

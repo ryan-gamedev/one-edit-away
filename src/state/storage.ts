@@ -17,7 +17,7 @@ import {
 } from "../domain";
 import { live } from "./game-store";
 import { LIVE_DAY, NO_SAVE, key } from "./launch";
-import { DICT, finalStats, modeName, ready, replaying } from "./store";
+import { DICT, finalStats, modeName, practising, ready, replaying } from "./store";
 
 export function load<T>(k: string, fallback: T): T {
   try {
@@ -110,9 +110,9 @@ export function back9Stats(): FinalStats {
   return { played: sum.played, streak: 0, best: 0, lastDay: null, birdies: sum.birdies, perfect: sum.perfect };
 }
 
-/** Save the game on screen. Daily archive puzzles and replays are never saved. */
+/** Save the game on screen. Daily archive puzzles, replays and practice are never saved. */
 export function persist(): void {
-  if (NO_SAVE || !ready() || replaying()) return;
+  if (NO_SAVE || !ready() || replaying() || practising()) return;
   const g = live();
   if (modeName() !== "back9" && !LIVE_DAY) return;
   const saved: SavedGame = {

@@ -117,6 +117,7 @@ export function navLabels() {
   const last = slideN === SLIDES.length - 1;
   $("h-next").textContent = last && demoN === DEMO.length ? "Let's play" : onDemo() ? "Skip" : "Next";
   $("h-prev").style.visibility = slideN ? "visible" : "hidden";
+  $("h-practice").hidden = !last || modeName() === "back9"; // Back 9 has no practice hole
 }
 export function helpNext() {
   if (onDemo() && demoN < DEMO.length) return demoShow(DEMO.length); // Next/Enter while it plays: skip to the finished game

@@ -2,8 +2,7 @@ import { $, el } from "./dom";
 
 import { cue, CUE } from "../feedback/cues";
 
-import { hardMode } from "../state/hard-mode";
-import { S, path, done, mulligans, ready } from "../state/store";
+import { S, path, done, hidesPar, mulligans, practising, ready } from "../state/store";
 import { cleanNow } from "../state/retention";
 import { modalOpen } from "./modal";
 import { anim } from "../feedback/fx";
@@ -61,7 +60,7 @@ export function confirmed(id: TrayButton): boolean {
   return false;
 }
 export const canMulligan = () =>
-  !hardMode() && ready() && !S.switching && !done() && path().length >= 2 && !modalOpen();
+  !hidesPar() && !practising() && ready() && !S.switching && !done() && path().length >= 2 && !modalOpen();
 export function restart() {
   // back to the tee word
   if (!canMulligan() || !confirmed("t-restart")) return;
@@ -74,7 +73,7 @@ export function undo() {
 }
 export function renderTray() {
   const can = isReady() && !done() && path().length > 1;
-  $("tray").classList.toggle("off", hardMode()); // hard mode: no mulligans, so no tray
+  $("tray").classList.toggle("off", hidesPar() || practising()); // hard mode: no mulligans, so no tray
   disarm(); // any board change (a stroke, a mode flip) cancels an armed button; it also repaints the chip
   $("t-restart").disabled = !can;
   $("t-undo").disabled = !can;

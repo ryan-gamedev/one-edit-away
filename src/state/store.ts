@@ -3,6 +3,7 @@ import { DICTIONARY } from "../data/words";
 import type { HazardSpec, Mode, Puzzle, StepState, Word } from "../domain";
 import { currentLocks, currentStep, currentWord, hazardsOf } from "../domain";
 import { game, isReady, live, state } from "./game-store";
+import { hardMode } from "./hard-mode";
 import type { FinalStats, Rules, Saved } from "../domain";
 import { rulesFor } from "../domain";
 
@@ -36,6 +37,10 @@ export const done = (): boolean => game().phase === "finished";
 /** Mulligans used this round. */
 export const mulligans = (): number => live().round.tb;
 export const replaying = (): boolean => isReady() && live().replay !== null;
+/** The tutorial's practice hole is on the board. */
+export const practising = (): boolean => isReady() && !!live().practice;
+/** Hard mode, except on the practice hole, which always shows par and allows Undo. */
+export const hidesPar = (): boolean => hardMode() && !practising();
 /** Lifetime stats after the game on screen (the saved game's, while it is replayed). */
 export function finalStats(): FinalStats | null {
   const g = game();

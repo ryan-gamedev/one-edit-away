@@ -41,8 +41,8 @@ function rememberMode(mode: Mode, hole?: number): void {
 export function startEffects(): void {
   subscribe((app, action) => {
     if (SAVED_AFTER.has(action.type)) persist();
-    // finishing a live hole records the stats (a replay is a throwaway round and never does)
-    if (action.type === "step" && app.game.phase === "finished" && !app.game.replay) {
+    // finishing a live hole records the stats (a replay or the practice hole never does)
+    if (action.type === "step" && app.game.phase === "finished" && !app.game.replay && !app.game.practice) {
       if (!LIVE_DAY && app.game.mode !== "back9") markCaughtUp(key, rulesFor(app.game.mode).code); // so catch-up moves on
       dispatch({ type: "stats", stats: recordStats() });
       if (app.game.mode !== "back9") persist();

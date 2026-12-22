@@ -34,15 +34,15 @@ export function gameEvent(name: EventName, g: Live, liveDay: boolean): GameEvent
   return ev;
 }
 
-/** The event for a submitted word being refused, or none during a practice replay. */
+/** The event for a submitted word being refused, or none during a replay or the practice hole. */
 export function rejectEvents(why: RejectReason, g: Live, liveDay: boolean): GameEvent[] {
-  return g.replay ? [] : [{ ...gameEvent("reject", g, liveDay), why }];
+  return g.replay || g.practice ? [] : [{ ...gameEvent("reject", g, liveDay), why }];
 }
 
-/** The events one dispatched action causes (usually none). Practice replays of a finished hole report only `replay`. */
+/** The events one dispatched action causes (usually none). Replays report only `replay`; the practice hole, nothing. */
 export function eventsFor(next: AppState, action: Action, prev: AppState, liveDay: boolean): GameEvent[] {
   const g = next.game;
-  if (!isLive(g)) return [];
+  if (!isLive(g) || g.practice) return [];
   const at = (name: EventName): GameEvent[] => [gameEvent(name, g, liveDay)];
   switch (action.type) {
     case "loaded":

@@ -1,5 +1,5 @@
 import { $, el, parentOf, kids, lastChild, firstChild } from "./dom";
-import { DICT, done, puzzle, ready } from "../state/store";
+import { DICT, done, practising, puzzle, ready } from "../state/store";
 import { tryMove, currentLocks, currentStep, currentWord, strokes, type Live } from "../domain";
 import { calm, EASE, anim, bump, confetti } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
@@ -150,7 +150,7 @@ export function celebrate(row: HTMLElement, moves: number): void {
   }
   setTimeout(
     () => {
-      if (isReady() && puzzle() === p0 && done()) openModal($("result"));
+      if (isReady() && puzzle() === p0 && done() && !practising()) openModal($("result"));
     },
     calm.matches ? 250 : lagMs + (tier === "par" ? 700 : 550),
   ); // let the player see the finished word land   // wait for the removed-letter gap, then the wave
@@ -161,6 +161,7 @@ export function retireKeyboard() {
   const dock = $("dock"),
     kb = $("kb"),
     bar = $("resbar");
+  bar.classList.toggle("practice", practising());
   const swap = () => {
     dock.classList.add("done");
     bar.hidden = false;

@@ -18,6 +18,7 @@ import { introMode } from "./intro";
 import { ensureLoaded } from "./load";
 import { closeModal } from "./modal";
 import { mount } from "./mount";
+import { renderCoach } from "./practice";
 
 let pendingHole: number | undefined;
 
@@ -112,6 +113,7 @@ export function switchMode(mode: Mode, hole?: number): void {
     ensureLoaded(() => {
       updateHeaderMeta();
       const m = mount();
+      renderCoach(); // switching away from the practice hole takes its coach with it
       // … in: the other mode's board arrives from the other side
       parts.forEach((n) =>
         anim(

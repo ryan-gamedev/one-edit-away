@@ -14,6 +14,9 @@ export interface ElementMap {
   "card-t": HTMLDivElement;
   "cardview": HTMLDialogElement;
   "chain": HTMLOListElement;
+  "coach": HTMLDivElement;
+  "coach-tip": HTMLParagraphElement;
+  "coachpop": HTMLDialogElement;
   "countdown": HTMLDivElement;
   "crowd": HTMLElement;
   "date": HTMLSpanElement;
@@ -24,6 +27,7 @@ export interface ElementMap {
   "h-next": HTMLButtonElement;
   "h-par": HTMLElement;
   "h-pin": HTMLElement;
+  "h-practice": HTMLButtonElement;
   "h-prev": HTMLButtonElement;
   "h-strokes": HTMLElement;
   "h-tee": HTMLElement;
@@ -49,6 +53,11 @@ export interface ElementMap {
   "othermode": HTMLButtonElement;
   "pin": HTMLDivElement;
   "pips": HTMLSpanElement;
+  "pop-ok": HTMLButtonElement;
+  "pop-t": HTMLDivElement;
+  "pop-text": HTMLParagraphElement;
+  "practice-done": HTMLButtonElement;
+  "practice-won": HTMLParagraphElement;
   "prompt": HTMLParagraphElement;
   "r-lbl": HTMLDivElement;
   "r-meta": HTMLDivElement;

@@ -2,11 +2,12 @@
 // Mode switches are the exception: they are an animated sequence of their own (see mode-switch.ts) and mount the board themselves.
 import { isLive } from "../domain";
 import { subscribe } from "../state/game-store";
-import { S, replaying } from "../state/store";
+import { S, practising, replaying } from "../state/store";
 import { $ } from "./dom";
 import { keepVisible } from "./scroll";
 import { mount } from "./mount";
 import { renderPanels } from "./panels";
+import { renderCoach } from "./practice";
 import { fillResult } from "./result";
 import { landStroke } from "./stroke";
 import { EASE, anim } from "../feedback/fx";
@@ -39,6 +40,7 @@ export function startViews(): void {
         if (isLive(prev.game)) landStroke(prev.game, app.game);
         if (app.game.phase === "finished" && replaying()) fillResult(); // a replay records nothing, so no `stats` follows
         renderPanels(true);
+        if (practising()) renderCoach();
         break;
       case "stats":
         fillResult();
@@ -46,10 +48,14 @@ export function startViews(): void {
       case "restart":
       case "undo":
         rebuildBoard();
+        renderCoach();
         break;
       case "replay":
       case "endReplay":
+      case "practice":
+      case "endPractice":
         mount();
+        renderCoach();
         break;
       default:
     }

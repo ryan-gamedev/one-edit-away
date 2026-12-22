@@ -41,6 +41,8 @@
   </div>
   </div>
 
+  <div id="coach" class="coach" role="status" aria-live="polite" hidden><p id="coach-tip"></p></div>
+
   <ol id="chain" class="play" aria-label="Your word chain"></ol>
 
 
@@ -50,7 +52,7 @@
       <div class="rstats" id="stats"><div><b data-s="played">0</b><small>played</small></div><div><b data-s="streak">0</b><small>🔥 day streak</small></div><div><b data-s="best">0</b><small>best streak</small></div></div>
       <div id="countdown"></div>
     </div>
-    <div class="resbar" id="resbar" hidden><button id="reopen" type="button" class="gold">Show scorecard</button><button id="replay" type="button" class="gold alt">Replay</button></div>
+    <div class="resbar" id="resbar" hidden><button id="reopen" type="button" class="gold">Show scorecard</button><button id="replay" type="button" class="gold alt">Replay</button><p id="practice-won">Nice, you've got it.</p><button id="practice-done" type="button" class="gold">Play today's hole</button></div>
     <div class="tray" id="tray">
       <span class="chip" id="t-chip" role="status" aria-live="polite"></span>
       <button type="button" id="t-undo" disabled><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
@@ -64,6 +66,7 @@
   <div class="lbl" id="help-t">How to play</div>
   <div class="vp"><div class="slides" id="slides"></div></div>
   <div class="dots" id="dots" aria-hidden="true"></div>
+  <button type="button" class="gold alt" id="h-practice" hidden>Try a practice hole</button>
   <div class="nav"><button type="button" class="gold alt" id="h-prev">Back</button><button type="button" class="gold" id="h-next">Next</button></div>
 </div></dialog>
 
@@ -103,6 +106,11 @@
   <div class="two"><button id="share" type="button" class="gold">Share</button><button id="othermode" type="button" class="gold alt"></button></div>
   <button id="to-card" type="button" class="gold alt" hidden>Back to my scorecard</button>
   <button id="to-today" type="button" class="gold alt" hidden>Back to today's puzzle</button>
+</div></dialog>
+<dialog id="coachpop" aria-labelledby="pop-t"><div class="panel pd">
+  <div class="lbl" id="pop-t"></div>
+  <p id="pop-text"></p>
+  <button type="button" class="gold" id="pop-ok">Got it</button>
 </div></dialog>
 <dialog id="cardview" aria-labelledby="card-t"><div class="panel pd">
   <div class="lbl" id="card-t">Your scorecard</div>

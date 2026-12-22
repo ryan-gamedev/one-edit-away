@@ -123,7 +123,7 @@ test("rejects a move that is not one edit away, with a message", async () => {
 
 test("every dialog has a corner ✕ that closes it", async () => {
   await open("#reset");
-  expect(await page.locator("dialog .xbtn").count()).toBe(6);
+  expect(await page.locator("dialog .xbtn").count()).toBe(7);
   for (const [btn, dialog] of [
     ["#help-btn", "#help"],
     ["#settings-btn", "#settings"],

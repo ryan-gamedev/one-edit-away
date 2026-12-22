@@ -18,6 +18,7 @@ import { initResult } from "./ui/result";
 import { initStroke } from "./ui/stroke";
 import { initModal } from "./ui/modal";
 import { initHazards } from "./ui/hazards";
+import { initPractice } from "./ui/practice";
 import { introHelp, introMode } from "./ui/intro";
 import { ensureLoaded } from "./ui/load";
 import { MODE_TAB, paintMode, placeThumb, switchMode, updateHeaderMeta } from "./ui/mode-switch";
@@ -68,6 +69,7 @@ initResult();
 initStroke();
 initModal();
 initHazards();
+initPractice();
 ensureLoaded(() => {
   updateHeaderMeta();
   intro(mount());
