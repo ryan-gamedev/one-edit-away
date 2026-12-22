@@ -57,35 +57,27 @@ export const EXTRA_JUNK = new Set(
 `),
 );
 
-const SOFT = new Set(
-  words(`ass hell damn crap butt bum hole poop pee wee rear sex sexy nude strip bra bras tit tits boob boobs
-  drug drugs gay lust kill killed dead death die dies naked kiss kinky fetish adult rape porn escort`),
+// Words on the profanity list (or crude/rude in general) that are fine for players: allowed as moves AND as puzzle words.
+// Only genuinely horrible words stay banned: slurs, strong profanity, explicit sexual and hateful terms.
+export const MILD_OK = new Set(
+  words(`ass asses abuse areola areole babes bimbo bimbos bong boozer bosomy bootee bugger bung chug chugs clamps cocky condom
+  crap crappy damm dammit damn damnit diddle dimwit doggie doofus dong doodoo dookie enema faeces fecal feck foobar ganja geezer
+  heroin herpes hells hooch hoser hummer hussy junkie junky kink kinky libido lusty moron naked ninny nipple nips nimrod ovum ovums
+  panti pantie panty peepee piker reefer sex sexy sexed sexual smut smutty snuff spank stoned stoner sucker sucked teat teets
+  testes testis tit tits fetish toots tush tushy vixen weenie weewee wench wuss yank`),
 );
-
-// Mild or crude words: still accepted as moves (see SOFT above), but never a puzzle start/goal and never on a shown best route.
-export const MILD = new Set([
-  ...SOFT,
-  ...words(`hell hells damn damns damned bloody balls butt butts bum bums crap crappy suck sucks sucked poop pooped poo pooed
-    fart farts boob boobs tit tits knob turd prick snatch vagina fanny busty nude nudes nudist nudism nudity sex sexy porn rape
-    rapes lust kinky voyeur escort strip strips rear hole holes pee peed wee kiss kisses kissed kill kills killed dead death die
-    dies naked nipple bastard`),
-]);
 
 let profane: string[] = [];
 try {
   profane = (require("profane-words") as string[]).filter((w) => /^[a-z]{3,6}$/.test(w));
 } catch {}
-// Everything profane is kept out of puzzles; only the strongest is removed from the accepted-move dictionary.
-export const PROFANE = new Set(profane);
-for (const w of words(
-  `sex sexy nude porn kinky fetish lust rape naked kiss adult escort drug drugs kill killed dead death die dies`,
-))
-  PROFANE.add(w);
+// Banned everywhere (never a move, never a puzzle word): the profanity list minus MILD_OK.
+export const PROFANE = new Set(profane.filter((w) => !MILD_OK.has(w)));
 // Slurs and junk that the SCOWL merge in build-words.ts lets in; never accepted as moves.
 const SCOWL_JUNK =
   words(`coon poofs wanks wanked rapers ciaos coccis fracks mys cox ssh pwn pwned pwning pwns yer outta mkay lemme
   anons guvnor peepbo tippex pseudy toyboy wadge wadges vulvae`);
-export const DICT_BLOCK = new Set([...PROFANE, ...SCOWL_JUNK].filter((w) => !SOFT.has(w)));
+export const DICT_BLOCK = new Set([...PROFANE, ...SCOWL_JUNK]);
 
 let names = new Set();
 try {
@@ -97,7 +89,7 @@ export const NAMES = names;
 
 /** True if `w` is fit to be a puzzle start/goal or a hint-route word. */
 export function isPuzzleWord(w: string): boolean {
-  if (EXTRA_JUNK.has(w) || PROFANE.has(w) || MILD.has(w)) return false;
+  if (EXTRA_JUNK.has(w) || PROFANE.has(w)) return false;
   if (NAMES.has(w) && !NAME_OK.has(w)) return false;
   return true;
 }
