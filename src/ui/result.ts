@@ -35,6 +35,7 @@ import {
 } from "../state/store";
 import { cleanNow } from "../state/retention";
 import { refreshCrowd } from "./crowd";
+import { setCatchUp } from "./catch-up";
 import { arrive, chipsIn, enterResult, waitChips } from "./result-motion";
 import { gradeOf } from "./stroke";
 
@@ -185,6 +186,8 @@ export function fillResult() {
   refreshCrowd();
   tickCountdown();
   const otherBtn = $("othermode");
+  delete otherBtn.dataset.href;
+  delete otherBtn.dataset.history;
   if (b9) {
     const sum = back9CourseSummary();
     const cur = puzzle().number;
@@ -205,6 +208,10 @@ export function fillResult() {
     const other = rulesFor(rules().other),
       g = load<SavedGame | null>(gameKey(other.id), null);
     const otherDone = parkedDone(other.id) || (LIVE_DAY && g && g.d === key && g.path?.at?.(-1) === g.goal);
+    if (otherDone && LIVE_DAY) {
+      setCatchUp(otherBtn); // both modes done: offer a past hole (or the calendar) instead of the result just seen
+      return;
+    }
     otherBtn.textContent = otherDone ? `${other.name} result` : `Try ${other.name}`; // short: it shares a row with Share
     otherBtn.setAttribute("aria-label", otherDone ? `See today's ${other.name} result` : other.invite);
     otherBtn.dataset.mode = other.id;

@@ -1,7 +1,8 @@
 // Things that happen because the game changed. Views never call these; they just dispatch.
-import type { Action, Mode } from "../domain";
+import { rulesFor, type Action, type Mode } from "../domain";
 import { dispatch, isReady, subscribe } from "./game-store";
 import { LIVE_DAY, key } from "./launch";
+import { markCaughtUp } from "./retention";
 import { recordStats } from "./stats";
 import { persist, rememberBack9Hole } from "./storage";
 
@@ -42,6 +43,7 @@ export function startEffects(): void {
     if (SAVED_AFTER.has(action.type)) persist();
     // finishing a live hole records the stats (a replay is a throwaway round and never does)
     if (action.type === "step" && app.game.phase === "finished" && !app.game.replay) {
+      if (!LIVE_DAY && app.game.mode !== "back9") markCaughtUp(key, rulesFor(app.game.mode).code); // so catch-up moves on
       dispatch({ type: "stats", stats: recordStats() });
       if (app.game.mode !== "back9") persist();
     }

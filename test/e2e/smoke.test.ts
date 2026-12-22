@@ -410,3 +410,31 @@ test("the 'how everyone did' panel stays out of the way when no stats server is 
   expect(await page.locator("#crowd").isHidden()).toBe(true);
   expect(page.errors).toEqual([]);
 });
+
+// Both modes done today: the scorecard's second button offers the latest unplayed past hole, else the calendar.
+const bunkerDone = { d: DAY, start: "yards", goal: "vary", path: ["yards", "vary"], done: true, tb: 0, stats: null };
+const both = (d: string) => [
+  { d, m: "c", n: 1, s: 5, p: 5 },
+  { d, m: "b", n: 1, s: 5, p: 5 },
+];
+async function finishClassic(storage: Record<string, unknown>) {
+  await open("", { "oea:game:bunker": bunkerDone, ...storage });
+  await playRoute(must(route("block", "yarn")).slice(1));
+  await expect.poll(() => page.locator("#result").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+}
+
+test("both modes done: the second button catches up on the latest unplayed past hole", async () => {
+  await finishClassic({ "oea:history": both("2026-12-13") });
+  expect(await page.locator("#othermode").textContent()).toBe("Catch up · Dec 15");
+  await page.locator("#othermode").click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe("#classic&date=2026-12-15");
+  expect(page.errors).toEqual([]);
+});
+
+test("both modes done and nothing to catch up on: the second button opens the calendar", async () => {
+  await finishClassic({ "oea:history": [...both("2026-12-13"), ...both("2026-12-14"), ...both("2026-12-15")] });
+  expect(await page.locator("#othermode").textContent()).toBe("History");
+  await page.locator("#othermode").click();
+  await expect.poll(() => page.locator("#history").evaluate((d) => (d as HTMLDialogElement).open)).toBe(true);
+  expect(page.errors).toEqual([]);
+});

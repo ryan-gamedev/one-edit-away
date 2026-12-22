@@ -19,4 +19,5 @@ export * from "./events";
 export * from "./share-link";
 export * from "./clean";
 export * from "./streaks";
+export * from "./catchup";
 export * from "./crowd";

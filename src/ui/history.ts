@@ -64,10 +64,12 @@ export function fillHistory() {
 
 /** Attach this module's listeners to the page. Call once, at boot. */
 export function initHistory(): void {
-  $("hist-btn").addEventListener("click", () => {
-    fillHistory();
-    openModal($("history"));
-    enterHistory($("hist-body"));
-    document.querySelector<HTMLElement>("#hist-body .calday.sel")?.focus(); // keyboard users land on the picked day
-  });
+  $("hist-btn").addEventListener("click", openHistory);
+}
+
+export function openHistory(): void {
+  fillHistory();
+  openModal($("history"));
+  enterHistory($("hist-body"));
+  document.querySelector<HTMLElement>("#hist-body .calday.sel")?.focus(); // keyboard users land on the picked day
 }
