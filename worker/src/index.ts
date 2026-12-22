@@ -1,8 +1,9 @@
 // The telemetry endpoint. POST /e stores a batch of anonymous play events; GET /admin/summary reads them back.
 // Stores no IP address, user agent or words: only the validated fields in validate.ts plus a server timestamp.
-import { SCHEMA } from "./schema";
+import { MIGRATIONS, SCHEMA } from "./schema";
+import { share } from "./share/route";
 import { summary } from "./summary";
-import { MAX_BODY, parseBatch } from "./validate";
+import { MAX_BODY, crowdBody, parseBatch, parseCrowdQuery } from "./validate";
 
 export interface Env {
   DB: D1Database;
@@ -28,7 +29,16 @@ function sameToken(a: string, b: string): boolean {
 /** Create the table once per Worker instance (IF NOT EXISTS makes repeats harmless). */
 let ready: Promise<unknown> | null = null;
 function ensureSchema(db: D1Database): Promise<unknown> {
-  ready ??= db.batch(SCHEMA.map((sql) => db.prepare(sql))).catch((err: unknown) => {
+  ready ??= (async () => {
+    await db.batch(SCHEMA.map((sql) => db.prepare(sql)));
+    for (const sql of MIGRATIONS)
+      await db
+        .prepare(sql)
+        .run()
+        .catch((err: unknown) => {
+          if (!String(err).includes("duplicate column")) throw err;
+        });
+  })().catch((err: unknown) => {
     ready = null;
     throw err;
   });
@@ -45,10 +55,10 @@ async function store(req: Request, env: Env): Promise<Response> {
   await ensureSchema(env.DB);
   const now = Date.now();
   const insert = env.DB.prepare(
-    "INSERT INTO events (ts, pid, e, mode, n, live, strokes, par, tb) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO events (ts, pid, e, mode, n, live, strokes, par, tb, why) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
   await env.DB.batch(
-    batch.rows.map((r) => insert.bind(now, batch.pid, r.e, r.mode, r.n, r.live, r.strokes, r.par, r.tb)),
+    batch.rows.map((r) => insert.bind(now, batch.pid, r.e, r.mode, r.n, r.live, r.strokes, r.par, r.tb, r.why)),
   );
   return reply(204);
 }
@@ -60,11 +70,33 @@ async function summaryResponse(req: Request, env: Env): Promise<Response> {
   return json(await summary(env.DB, Number(new URL(req.url).searchParams.get("days"))));
 }
 
+/** One finish per device (its best) for a live daily hole: a histogram of strokes. Counts only. */
+async function crowd(url: URL, env: Env): Promise<Response> {
+  const q = parseCrowdQuery(url.searchParams);
+  if (!q) return reply(400);
+  await ensureSchema(env.DB);
+  const { results } = await env.DB.prepare(
+    `SELECT strokes, COUNT(*) AS c FROM (
+       SELECT MIN(strokes) AS strokes FROM events
+       WHERE e = 'finish' AND live = 1 AND n = ? AND mode = ? AND strokes IS NOT NULL GROUP BY pid
+     ) GROUP BY strokes`,
+  )
+    .bind(q.n, q.mode)
+    .all<{ strokes: number; c: number }>();
+  return reply(200, JSON.stringify(crowdBody(results)), {
+    "content-type": "application/json",
+    "cache-control": "public, max-age=120",
+  });
+}
+
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(req.url);
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(req.url);
+    const { pathname } = url;
     try {
+      if (pathname.startsWith("/s/") && req.method === "GET") return await share(url, ctx);
       if (pathname === "/e" && req.method === "POST") return await store(req, env);
+      if (pathname === "/h" && req.method === "GET") return await crowd(url, env);
       if (pathname === "/admin/summary" && req.method === "GET") return await summaryResponse(req, env);
     } catch {
       return reply(500);

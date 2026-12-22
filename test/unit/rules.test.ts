@@ -25,4 +25,9 @@ test("the local source serves prebuilt rows instantly and refuses nothing it can
   const [bs, bg, bp, bl] = BUNKERS[day];
   assert.deepEqual(await localSource.getPuzzleRow(day, "bunker"), { start: bs, goal: bg, par: bp, lock: bl });
   assert.equal(localSource.peekRow(dk("2031-01-01"), "classic"), null); // beyond the tables: needs a live search
+  const b9 = localSource.peekRow(day, "back9", 1);
+  assert.ok(b9?.hazards && b9.hazards.length >= 2);
+  const p9 = puzzleFromRow(day, "back9", b9, 1);
+  assert.equal(rulesOfPuzzle(p9).id, "back9");
+  assert.deepEqual(rowOf(p9), b9);
 });

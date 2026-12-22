@@ -3,6 +3,7 @@
 :root {
   --paper:#f4efe0; --card:#fbf7e8; --ink:#1f2a1f; --muted:#5f5f4c; --pine:#1f4a2c;
   --gold:#c9a227; --swap:#b98e00; --sand:#d9c27a; --bunker:#d9c27a; --bunker-edge:#8a6d00; --red:#c0392b; --add:#1f7a40;
+  --water:#d5eaf2; --water-fill:#24657b; --water-edge:#174757; --hot:#d9531e; --hot-bg:#fff1e3; --hot-glow:#d9531e4d; --cart:#7b7763; --cart-bg:#ece6d0;
   --bar:#1f4a2c; --on-bar:#f4efe0; --on-gold:#1f2a1f;   /* solid fills (header, keys, won tiles) vs --pine = lines & text */
   --tile:#fffdf3; --tray:#ebe4cc; --grid:#1f4a2c14; --edge:#1f4a2c; --flash1:#ee9a8f; --flash2:#f6d3cd; --div:#b59a3a; --ok:#1f7a40; --delfill:#c0392b;
   --serif:"Fredoka",ui-rounded,"Nunito","Varela Round",system-ui,sans-serif; --mono:"Fredoka",ui-rounded,"Nunito",system-ui,sans-serif;
@@ -46,7 +47,7 @@ button:disabled { opacity:.4; cursor:default; }
 
 /* dock: result popup + (mobile) keyboard; typing happens in the last row of the chain */
 .dock { flex:none; position:sticky; bottom:0; margin:0; padding:0; background:var(--paper);
-  border-top:0; text-align:center; }
+  border-top:2px solid var(--pine); text-align:center; }
 #prompt { position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%); z-index:6; max-width:calc(100% - 24px); padding:6px 14px;
   border:2px solid var(--add); border-radius:999px; background:var(--card); box-shadow:2px 2px 0 var(--sand); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   font:.9rem var(--mono); color:var(--ink); pointer-events:none;
@@ -58,7 +59,7 @@ button:disabled { opacity:.4; cursor:default; }
 
 /* ===== keyboard: Wordle layout. Every cell is >= 60px tall (≈9.5 mm, the thumb-typing sweet spot) and the cells tile the tray, so the whole
    pitch is tappable; the visible cap is inset inside its cell, with a gold "lip" under it. Lowercase + solid pine, so keys never read as board tiles. ===== */
-.kb { flex:none; display:none; margin:0; padding:4px 4px calc(6px + env(safe-area-inset-bottom)); border-top:2px solid var(--pine); background:var(--tray);
+.kb { flex:none; display:none; margin:0; padding:2px 4px calc(6px + env(safe-area-inset-bottom)); border-top:0; background:var(--tray);
   flex-direction:column; user-select:none; -webkit-user-select:none; --kh:clamp(60px, 8.4dvh, 68px); }
 .kb .r { display:flex; justify-content:center; }
 .kb button { position:relative; isolation:isolate; flex:0 0 10%; height:var(--kh); padding:0; border:0; background:none; color:var(--on-bar);
@@ -124,11 +125,19 @@ main > .pin { margin-left:0; margin-right:0; position:sticky; top:0; z-index:5; 
 .help { display:grid; place-items:center; width:36px; height:36px; padding:0; border:2px solid var(--on-bar); border-radius:50%; background:var(--gold); color:var(--on-gold); font:700 1.15rem var(--serif); transition:transform .1s, background-color .15s; }
 .help:active { transform:scale(.92); }
 
-/* ===== modals (<dialog>): hard-shadow ticket stub ===== */
+/* ===== modals (<dialog>): hard-shadow cards ===== */
 dialog { padding:0; border:3px solid var(--pine); border-radius:8px; background:var(--card); color:var(--ink); box-shadow:7px 7px 0 var(--edge);
   width:min(320px, calc(100vw - 40px)); max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; }
 dialog::backdrop { background:rgb(16 32 18 / .58); }
 .panel { position:relative; padding:18px 16px 14px; text-align:center; }
+/* the top bar every dialog gets (added by initModal): the dialog's title on the left, the "Close ✕" pill on the right, so Close costs no extra line. It sticks, on the card's colour, so a long dialog scrolls under it and nothing collides with it */
+.xrow { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:10px; margin:-18px -16px 0; padding:8px 8px 0 18px; background:var(--card); }
+.xrow .lbl { flex:1; min-width:0; text-align:left; }
+.xbtn { position:relative; margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:5px; height:32px; padding:0 10px 0 12px; border:2px solid var(--muted); border-radius:999px; background:none; color:var(--muted); font:600 .8rem var(--mono); transition:color .12s, border-color .12s, transform .1s; }
+.xbtn::after { content:""; position:absolute; inset:-6px -2px; }
+.xbtn:active { transform:translate(1px,1px); }
+.panel:focus { outline:none; }
+dialog { scroll-padding-top:52px; }
 .gold { padding:10px 18px; border:2px solid var(--pine); border-radius:12px; background:var(--gold); color:var(--on-gold); box-shadow:3px 3px 0 var(--sand); font:700 .9rem var(--mono); transition:transform .1s, box-shadow .1s; }
 .gold.alt { background:var(--card); color:var(--ink); }
 .gold:active { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--sand); }
@@ -136,33 +145,44 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 
 /* scorecard */
 .lbl { font:600 .62rem var(--mono); letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
-.num { margin:8px 0 0; font:700 4.2rem/.95 var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; }
-.num small { margin-left:6px; font:700 .95rem var(--serif); color:var(--muted); letter-spacing:.04em; }
 .rpips { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin:10px 0 8px; }   /* one circle per stroke, coloured by its edit (the share card and emoji use the same three colours) */
 .rpips i { width:22px; height:22px; border-radius:50%; border:2px solid var(--pine); background-origin:padding-box; background-repeat:no-repeat; background-position:center; background-size:18px 18px; }
 .rpips i.left { background:none; border-style:dashed; border-color:var(--muted); opacity:.7; }   /* strokes still in hand under par */
-.verdict { display:inline-block; margin:6px 0 0; padding:4px 20px; border:2px solid var(--pine); border-radius:999px; background:var(--gold); box-shadow:3px 3px 0 var(--sand); color:var(--on-gold); font:700 1.7rem/1.15 var(--serif); letter-spacing:.02em; }
+.verdict { display:inline-block; margin:2px 0 0; padding:4px 20px; border:2px solid var(--pine); border-radius:999px; background:var(--gold); box-shadow:3px 3px 0 var(--sand); color:var(--on-gold); font:700 1.7rem/1.15 var(--serif); letter-spacing:.02em; }
 /* each glyph is one SVG painted inside the square's own 16x16 padding box: exact centre, no font metrics, no pseudo-element sub-pixel placement */
 .rpips i.s { background-color:var(--gold); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 9C4.5 5.8 6.2 5.8 8 8S11.5 10.2 13 7' fill='none' stroke='%231f2a1f' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E"); }   /* point-symmetric about (8,8) */
 .rpips i.p { background-color:var(--add); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' shape-rendering='crispEdges' d='M3 7h10v2H3zM7 3h2v10H7z'/%3E%3C/svg%3E"); }
 .rpips i.m { background-color:var(--delfill); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' shape-rendering='crispEdges' d='M3 7h10v2H3z'/%3E%3C/svg%3E"); }
-.best { margin:12px 0 0; }
+.best { margin:12px 0 12px; }
+#best-path[hidden] { display:none; }
 #best-path { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:6px 0 0; padding:0; list-style:none; }
 #best-path li { padding:2px 8px; border:2px solid var(--pine); border-radius:7px; background:var(--tile); box-shadow:2px 2px 0 var(--sand); font:700 .85rem var(--mono); letter-spacing:.04em; }
 #best-path li.sub { border-color:var(--swap); } #best-path li.add { border-color:var(--add); } #best-path li.del { border-color:var(--red); }
 #best-path li:first-child, #best-path li:last-child:not(:only-child) { background:var(--bar); color:var(--on-bar); border-color:var(--bar); }
 #best-path li.wait { border-style:dashed; box-shadow:none; color:var(--muted); }
-#best-path .lk { background:var(--bunker); color:var(--ink); border-radius:3px; padding:0 2px; box-shadow:inset 0 0 0 1px var(--bunker-edge); }
-#badge { margin:8px 0 0; padding:3px 12px; border-radius:999px; background:var(--card); color:var(--ink); border:2px solid var(--gold); font:700 .75rem var(--mono); letter-spacing:.04em; }
-#badge[hidden] { display:none; } #badge:not([hidden]) { display:inline-block; }
-.rstats { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin:12px 0; padding:8px 0; border-top:2px dashed var(--sand); border-bottom:2px dashed var(--sand); text-align:center; }
-.rstats b { display:block; font:700 1.3rem var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; } .rstats small { font:600 .55rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 .line { margin:12px 0; padding:8px 0; border-top:2px dashed var(--sand); border-bottom:2px dashed var(--sand); font-size:.82rem; }
 .line b { font-variant-numeric:tabular-nums; }
-#othermode { width:100%; margin-top:8px; padding:10px 6px; }
+#tk-note[hidden] { display:none; }
+#share { width:100%; }
+/* the result: the score stacked on the modal (badge, pips), then the actions. The stats and countdown live on the board's dock */
+.rmeta { margin:0 0 8px; }
+.score { display:flex; flex-direction:column; align-items:center; gap:8px; margin:2px 0 6px; text-align:center; }   /* badge, pips: stacked straight on the modal, no inner box */
+.score .verdict { margin:0; padding:4px 18px; font-size:1.7rem; white-space:nowrap; }
+.score .verdict.long { font-size:1.25rem; white-space:normal; line-height:1.1; padding:5px 14px; }
+@media (max-width:339px) { .score .verdict { font-size:1.4rem; } .score .verdict.long { font-size:1.05rem; } }
+.score .rpips { margin:4px 0 0; gap:7px; justify-content:center; }   /* one row; a red ring marks the strokes past par */
+.score .rpips i { width:26px; height:26px; background-size:20px 20px; }
+.rpips i.over { outline:2px solid var(--red); outline-offset:1px; }   /* a ring (not just colour) marks the strokes past par */
+#result .two { grid-template-columns:1.15fr 1fr; gap:10px; margin-top:12px; } #result .two .gold { min-height:48px; padding:10px 6px; }
+.rstrip { padding:10px 16px 2px; background:var(--tray); border-top:2px solid var(--pine); text-align:center; }
+.rstrip[hidden], .dock:not(.done) .rstrip { display:none; }
+.rstats { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 18px; margin:0; padding:0; border:0; }
+.rstats div { display:flex; align-items:baseline; gap:5px; }
+.rstats b { font:700 1.1rem var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; } .rstats small { font:600 .7rem var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.dock.done .rstrip + .resbar { border-top:0; padding-top:6px; }
 .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .two .gold { padding:10px 6px; } .gold:disabled { opacity:.7; }
 #cardview img { display:block; width:auto; height:auto; max-width:min(100%, 340px); max-height:calc(100dvh - 230px); box-sizing:border-box; min-height:120px; border-radius:10px; margin:0 auto 10px; -webkit-touch-callout:default; user-select:auto; -webkit-user-select:auto; } #cardview .hint { margin:0 0 10px; text-align:center; font:600 .8rem var(--mono); color:var(--muted); }
-#countdown { margin-top:10px; font:600 .7rem var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-variant-numeric:tabular-nums; }
+#countdown { margin:4px 0 6px; font:600 .7rem var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-variant-numeric:tabular-nums; }
 
 /* how-to-play carousel */
 .vp { overflow:hidden; touch-action:pan-y; }
@@ -178,6 +198,13 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .dots i { width:9px; height:9px; border-radius:50%; background:var(--sand); transition:width .2s, background-color .2s; } .dots i.on { width:22px; border-radius:6px; background:var(--pine); }
 .nav { display:flex; justify-content:space-between; align-items:center; } .nav .gold { padding:8px 16px; }
 
+/* tutorial: what par, birdie and bogey mean */
+.vrow { position:relative; display:inline-flex; align-items:center; }
+.qbtn { position:absolute; left:100%; margin-left:8px; width:28px; height:28px; padding:0; border:2px solid var(--muted); border-radius:50%; background:none; color:var(--muted); font:700 .85rem var(--serif); }
+.qbtn::after { content:""; position:absolute; inset:-8px; }   /* a 44px hit area around the small circle */
+#scoring-body p { margin:6px 0 0; font-size:.88rem; text-align:left; }
+.scoring { margin:10px 0 0; padding:0; display:grid; grid-template-columns:max-content 1fr; align-items:center; gap:8px 12px; text-align:left; font-size:.86rem; }
+.scoring .verdict { justify-self:start; margin:0; padding:2px 10px; font-size:.8rem; box-shadow:2px 2px 0 var(--sand); }
 /* tutorial: the move types on page 1 */
 .moves { list-style:none; margin:8px 0; padding:0; display:flex; flex-direction:column; gap:6px; text-align:left; }
 .moves li { display:grid; grid-template-columns:5.2rem 1fr; align-items:center; gap:10px; }
@@ -209,20 +236,24 @@ dialog::backdrop { background:rgb(16 32 18 / .58); }
 .t.sk { background:transparent; border-style:dashed; border-color:var(--sand); box-shadow:none; animation:pulse .8s ease-in-out infinite alternate; }
 .loading .ends b { opacity:.35; animation:pulse .8s ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity:.25; } to { opacity:.8; } }
-#badge[hidden] { display:none; }
 
 /* ===== BUNKER mode: the stuck tile is sand-coloured, and a small Classic | Bunker switch ===== */
 .t.lock { --sw:calc(var(--t) * .147); }   /* stripe width scales with the tile: 5 dark stripes across it at any size */
 .t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:var(--ink); border:2px solid var(--bunker-edge); border-bottom-width:4px; box-shadow:3px 3px 0 #8a6d0066; }   /* hatched sand: told apart from gold by texture, not hue */
 .play li.won .t.lock { background:repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:var(--ink); border-color:var(--bunker-edge); box-shadow:3px 3px 0 var(--gold); }
 .slide .big .t.lock { box-shadow:2px 2px 0 #8a6d0066; }
-#hud .lk { background:repeating-linear-gradient(135deg,#ecdca8 0 4px,#d2b96a 4px 8px); border-radius:5px; padding:0 3px; margin:0 1px; box-shadow:inset 0 0 0 2px var(--bunker-edge); }
+/* Every letter in #best-path gets the same .06em outline, in its own colour, so the stuck letter (sand fill, ochre outline) is the same size as its neighbours. */
+#best-path li { -webkit-text-stroke:.06em currentColor; paint-order:stroke fill; }   /* same stroke on every letter keeps sizes equal; .06em keeps counters open */
+#best-path .lk { color:var(--bunker); -webkit-text-stroke-color:var(--bunker-edge); }
+#hud .ends b { letter-spacing:.08em; }
+#hud .lk { color:var(--bunker-edge); }
 .modes { position:relative; display:flex; gap:2px; padding:3px; border-radius:999px; background:#ffffff1f; flex:none; }
 .modes .thumb { position:absolute; top:3px; bottom:3px; left:0; width:0; border-radius:999px; background:var(--gold); box-shadow:0 1px 0 #00000033; transform-origin:0 50%; pointer-events:none; }
 .modes a { position:relative; z-index:1; padding:6px 11px; border-radius:999px; color:#d9d2b0; font:700 .66rem var(--mono); letter-spacing:.09em; text-transform:uppercase; text-decoration:none; white-space:nowrap; transition:color .25s; }
 .modes a.on { color:var(--on-gold); }
 @media (max-width:370px) { .modes a { padding:6px 8px; letter-spacing:.04em; } .top { gap:8px; padding-left:12px; padding-right:12px; } h1 { font-size:1.4rem; } }
 body.bunker .top { border-bottom-color:var(--bunker); }
+body.back9 .top { border-bottom-color:var(--red); }
 
 /* ===== history button + dialog ===== */
 #hist-btn { font-size:1rem; }
@@ -237,20 +268,11 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 .hlog li { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px dotted var(--sand); }
 .hlog .u { color:var(--add); font-weight:700; } .hlog .o { color:var(--red); font-weight:700; }
 .hempty { margin:0; font:.78rem var(--mono); color:var(--muted); }
-.hclose { margin-top:14px; width:100%; }
 #arch-banner { display:flex; align-items:center; gap:10px; min-height:44px; padding:4px 12px; background:var(--gold); color:#1f2a1f; border-bottom:2px solid var(--bunker-edge); }
 #arch-banner[hidden] { display:none; }
 #arch-banner .tx { display:grid; line-height:1.15; min-width:0; } #arch-banner b { font:700 .72rem var(--mono); letter-spacing:.14em; text-transform:uppercase; } #arch-banner small { font:600 .72rem var(--mono); letter-spacing:.02em; }
 #arch-home { margin-left:auto; display:grid; place-items:center; min-width:72px; min-height:44px; padding:0 14px; border-radius:10px; background:#1f2a1f; color:#f4efe0; font:700 .82rem var(--mono); text-decoration:none; white-space:nowrap; }
-#arch-btn { margin:10px 0 2px; width:100%; }
-#arch-body { text-align:left; } #arch-body > a.gold { display:block; text-align:center; text-decoration:none; margin-bottom:10px; }
-.alog { max-height:46vh; overflow:auto; font:.82rem var(--mono); }
-.alog .mh { margin:10px 0 2px; font:700 .68rem var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); } .alog .mh:first-child { margin-top:2px; }
-.alog ul { list-style:none; margin:0; padding:0; }
-.alog li { display:flex; align-items:center; gap:8px; min-height:52px; border-bottom:1px dotted var(--sand); } .alog li span { flex:1; display:grid; line-height:1.2; } .alog li small { color:var(--add); font-weight:700; font-size:.68rem; }
-.alog a { display:grid; place-items:center; min-height:44px; padding:0 12px; border:2px solid var(--pine); border-radius:10px; background:var(--card); color:var(--pine); font-weight:700; text-decoration:none; }
-.alog a:hover { background:var(--gold); color:var(--on-gold); }
-#to-today, #to-card { width:100%; margin-top:8px; min-height:44px; } #to-today[hidden], #to-card[hidden], #stats[hidden], #countdown[hidden] { display:none; }
+#to-today, #to-card { width:100%; margin-top:10px; min-height:44px; } #to-today[hidden], #to-card[hidden] { display:none; }
 
 /* ===== proposed additions ===== */
 .play { padding-left:var(--padx); padding-right:var(--padx); }
@@ -288,13 +310,13 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 :root[data-theme="light"] { color-scheme:light; } :root[data-theme="dark"] { color-scheme:dark; }
   :root[data-theme="dark"] { --paper:#0e1812; --card:#15231a; --tile:#1c3024; --tray:#0a110c; --ink:#eef0e2; --muted:#9fb0a0; --pine:#cfe3b8;
     --sand:#050b07; --bunker-edge:#e0c76a; --bar:#1f5535; --gold:#b8932a; --grid:#ffffff0a; --edge:#000;
-    --flash1:#8a4038; --flash2:#4a2a27; --red:#f07062; --ok:#4fbf7a; --div:#8a7a3a; --delfill:#c8402f; }   /* dark = light's tokens, minus the muddy olive: gold/add/del are shared with the light theme, shadows are near-black */
+    --flash1:#8a4038; --flash2:#4a2a27; --red:#f07062; --ok:#4fbf7a; --div:#8a7a3a; --delfill:#c8402f;
+    --water:#152e38; --water-fill:#347d96; --water-edge:#86cfe8; --hot:#ff884d; --hot-bg:#331e14; --hot-glow:#ff884d59; --cart:#8c9c8e; --cart-bg:#1a291f; }   /* dark = light's tokens, minus the muddy olive: gold/add/del are shared with the light theme, shadows are near-black */
   :root[data-theme="dark"] .t.lock, :root[data-theme="dark"] .play li.won .t.lock { background:repeating-linear-gradient(135deg,#e6d6a0 0 var(--sw),#c8ae5c var(--sw) calc(var(--sw) * 2)); color:#1f2a1f; border-color:#8a6d00; }
   :root[data-theme="dark"] .t.chg.add, :root[data-theme="dark"] .lab.add { color:#fff; }
   :root[data-theme="dark"] .t.ghost { background:#e0584a33; }
   :root[data-theme="dark"] .play li.won .t:not(.ghost) { background:var(--bar); border-color:var(--pine); color:#f4efe0; }
   :root[data-theme="dark"] .t.pin { background:var(--bar); color:#f4efe0; border-color:var(--pine); }
-  :root[data-theme="dark"] #hud .lk { color:#1f2a1f; }
   :root[data-theme="dark"] .kb button.go::before { background:#2c4636; }
   :root[data-theme="dark"] .gold { color:#1f2a1f; border-color:var(--pine); }
   :root[data-theme="dark"] .gold.alt { color:var(--ink); background:var(--card); }
@@ -321,20 +343,35 @@ body.bunker .top { border-bottom-color:var(--bunker); }
 #h-strokes.over { color:var(--red); }
 .play li.draft .t.bad { box-shadow:0 0 0 3px var(--red); border-color:var(--red); }
 
-/* birdie foil: one glint sweeps across the verdict pill after it stamps in */
+/* the verdict badge: one colour per score (the word is always there too), with a foil glint that sweeps across now and then */
 .verdict { position:relative; overflow:hidden; }
 .verdict::after { content:""; position:absolute; inset:0; background:linear-gradient(105deg,transparent 35%,#ffffffb3 50%,transparent 65%); transform:translateX(-120%); pointer-events:none; }
-.verdict.sheen::after { animation:sheen .7s ease-out forwards; }
-@keyframes sheen { to { transform:translateX(120%); } }
+.verdict.sheen::after { animation:sheen 4.2s ease-in-out infinite; }
+@keyframes sheen { 0% { transform:translateX(-120%); } 18%, 100% { transform:translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .verdict.sheen::after { animation:none; } }
+.verdict[data-tier="birdie"], .calday .mk[data-tier="birdie"], .achip[data-tier="birdie"] { background:linear-gradient(135deg,#f7de6b,#c9a227 55%,#a67c00); color:#1f2a1f; }
+.verdict[data-tier="par"], .calday .mk[data-tier="par"], .achip[data-tier="par"] { background:linear-gradient(135deg,#f1f4f7,#b9c1c9 55%,#8c96a0); color:#1c232b; }   /* gold, silver, bronze for the top three */
+.verdict[data-tier="bogey"], .calday .mk[data-tier="bogey"], .achip[data-tier="bogey"] { background:linear-gradient(135deg,#e6a766,#c4782f 55%,#93561f); color:#2a1405; }
+.verdict[data-tier="double"], .calday .mk[data-tier="double"], .achip[data-tier="double"] { background:linear-gradient(135deg,#ffb04a,#f07a14 55%,#c75a08); color:#2b1204; }   /* orange: past bronze, short of red */
+.verdict[data-tier="rough"], .calday .mk[data-tier="rough"], .achip[data-tier="rough"] {
+  background:linear-gradient(135deg,#dc6a5a,#b13425 60%,#8e2a20); color:#fff; }
+/* the calendar's dots and the day-strip chips are flat: the badge's mid colour, no gradient */
+.calday .mk[data-tier="birdie"], .achip[data-tier="birdie"] { background:#c9a227; }
+.calday .mk[data-tier="par"], .achip[data-tier="par"] { background:#b9c1c9; }
+.calday .mk[data-tier="bogey"], .achip[data-tier="bogey"] { background:#c4782f; }
+.calday .mk[data-tier="double"], .achip[data-tier="double"] { background:#f07a14; }
+.calday .mk[data-tier="rough"], .achip[data-tier="rough"] { background:#b13425; }
 
 /* ===== restart tray (above the keyboard) + clean-card marks ===== */
-.tray { display:flex; align-items:stretch; gap:8px; padding:4px 10px 3px; background:var(--tray); border-top:2px solid var(--pine); }
-.tray + .kb { border-top:0; padding-top:0; }
+.tray { display:flex; align-items:stretch; gap:8px; padding:4px 10px 1px; background:var(--tray); }
 .tray button { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:7px; height:34px; padding:0 8px; border:2px solid var(--pine); border-radius:9px; background:var(--card); box-shadow:2px 2px 0 var(--sand); color:var(--pine); font:700 .8rem/1.05 var(--mono); letter-spacing:.08em; text-transform:uppercase; }
 .tray button:active:not(:disabled) { transform:translateY(1px); box-shadow:1px 1px 0 var(--sand); }
 .tray button:disabled { opacity:.45; box-shadow:none; }
 .tray button i { font-style:normal; font-size:1.1rem; line-height:1; }
-.tray .chip { flex:.9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+.tray.off { display:none; }
+#hud.blind .par { display:none; } #hud .hardtag { display:none; } #hud.blind .hardtag { display:inline-flex; }
+#hud .hardtag b { font-size:1rem; letter-spacing:.08em; color:var(--red); }
+.tray .chip { flex:0 0 30%; min-width:0; overflow:hidden; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
 .tray .chip b { font:700 .88rem/1.1 var(--serif); letter-spacing:.06em; }
 .tray .chip small { font:600 .56rem/1.1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
 .seal { color:var(--add); } .pencil { color:var(--swap); }
@@ -377,6 +414,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   .modes a:not(.on):hover { color:#fff; background:#ffffff26; }
   .gold:hover:not(:active) { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--sand); background:#d6af33; }
   .gold.alt:hover:not(:active) { background:#fff; }
+  .xbtn:hover, .qbtn:hover { color:var(--ink); border-color:var(--pine); }
   :root[data-theme="dark"] .gold.alt:hover:not(:active) { background:var(--tile); }
   .tray button:hover:not(:disabled):not(:active) { background:#fff; transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(--sand); }
   :root[data-theme="dark"] .tray button:hover:not(:disabled):not(:active) { background:var(--tile); }
@@ -399,8 +437,8 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   #cardview { width:min(470px, calc(100vw - 40px)); }
   #cardview img { max-width:min(100%, 410px); }
   .panel { padding:24px 26px 18px; }
-  .num { font-size:5rem; } .verdict { font-size:2rem; }
-  .rstats b, .hstats b { font-size:1.5rem; } .rstats small, .hstats small, .lbl { font-size:.68rem; }
+  .score .verdict { font-size:1.9rem; } .score .verdict.long { font-size:1.4rem; }
+  .hstats b { font-size:1.5rem; } .hstats small, .lbl { font-size:.68rem; }
   #best-path li { font-size:.95rem; } .hlog, .hempty { font-size:.86rem; }
   .gold { font-size:1rem; padding:12px 20px; } .sw { font-size:1.15rem; }
 }
@@ -410,7 +448,7 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   :focus-visible { outline:3px solid var(--pine); outline-offset:3px; }
   .top :focus-visible { outline-color:var(--on-bar); outline-offset:2px; }
   .modes a:focus-visible { outline-offset:1px; }
-  .gold:focus-visible, .tray button:focus-visible { box-shadow:0 0 0 3px var(--card), 0 0 0 6px var(--pine); outline:none; }
+  .gold:focus-visible, .xbtn:focus-visible, .qbtn:focus-visible, .tray button:focus-visible { box-shadow:0 0 0 3px var(--card), 0 0 0 6px var(--pine); outline:none; }
   .switch:focus-visible { outline-color:var(--gold); }
 }
 
@@ -421,7 +459,140 @@ body.bunker .top { border-bottom-color:var(--bunker); }
   background:linear-gradient(to top right,transparent 50%,var(--add) 50%),repeating-linear-gradient(135deg,#ecdca8 0 var(--sw),#d2b96a var(--sw) calc(var(--sw) * 2)); color:#fff; text-shadow:0 0 2px #1f2a1f,0 0 2px #1f2a1f,0 1px 3px #1f2a1f; border-color:#14562c #14562c #8a6d00 #8a6d00; }
 
 /* ===== puzzle could not be loaded ===== */
-.load-error { list-style:none; display:flex; flex-direction:column; align-items:center; gap:.5rem; padding:2rem 1rem; text-align:center; }
-.load-error p { margin:0; font-weight:700; }
-.load-error small { color:var(--muted); }
+.play li.load-error { list-style:none; display:flex; flex-direction:column; align-items:center; gap:.5rem; padding:2rem 1rem; text-align:center; }
+.play li.load-error p { margin:0; font-weight:700; }
+.play li.load-error small { color:var(--muted); }
+
+/* ===== Back 9: sticky course rules strip, 6 hazard affordances, and 18-hole picker ===== */
+.hazards { padding:6px 14px; background:var(--paper); border-bottom:2px solid var(--pine); }
+.hazards[hidden] { display:none; }
+.hz-row { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.hz-hole { flex:none; height:22px; padding:0 8px; border:1.5px solid var(--pine); border-radius:6px; background:var(--bar); color:var(--on-bar); box-shadow:1.5px 1.5px 0 var(--sand); font:700 .62rem/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; }
+.hz-pills { display:flex; flex-wrap:wrap; align-items:center; gap:5px; flex:1; min-width:0; }
+.hz { display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 7px; border:1.5px solid var(--pine); border-radius:6px; background:var(--card); color:var(--ink); box-shadow:1.5px 1.5px 0 var(--sand); font:700 .6rem/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; }
+.hz[data-hz="bunker"] { border-color:var(--bunker-edge); }
+.hz[data-hz="water"] { border-color:var(--water-edge); color:var(--water-edge); background:var(--water); }
+.hz[data-hz="dogleg"] { border-color:var(--bunker-edge); }
+.hz[data-hz="hot"] { border-color:var(--hot); background:var(--hot-bg); }
+.hz[data-hz="no_putts"] { border-color:var(--red); color:var(--red); }
+.hz[data-hz="cart_path"] { border-color:var(--cart); background:var(--cart-bg); }
+.hz.done { border-color:var(--ok); color:var(--ok); background:var(--card); opacity:.85; }
+.hz.urgent { background:var(--hot); color:#fff; border-color:var(--pine); animation:hotpulse 1s ease-in-out infinite alternate; }
+.hz.warn { background:var(--red); color:#fff; border-color:var(--pine); }
+.hz[aria-expanded="true"] { background:var(--pine); color:var(--card); border-color:var(--pine); }
+.hz-brief { margin:6px 0 1px; padding:4px 8px; border-left:3px solid var(--gold); background:var(--card); border-radius:0 6px 6px 0; font:500 .78rem/1.3 var(--serif); color:var(--ink); }
+.hz-brief[hidden] { display:none; }
+
+.dl-pill { display:inline-flex; align-items:center; padding:1px 6px; border:1.5px dashed var(--bunker-edge); border-radius:5px; font:700 .7rem/1.15 var(--mono); color:var(--bunker-edge); text-transform:uppercase; }
+.dl-pill.done { border-style:solid; border-color:var(--ok); color:var(--ok); }
+.dl-pill[hidden], #h-to2[hidden] { display:none; }
+
+/* Water Hazard keys on #kb */
+.kb button.water { color:var(--water-edge); }
+.kb button.water::before { background:var(--water); box-shadow:0 1px 0 var(--water-edge); transform:translateY(2px); }
+.kb button.water::after { content:"≈"; position:absolute; left:0; right:0; bottom:7px; font-size:.6rem; line-height:1; opacity:.85; pointer-events:none; }
+.kb button.dogleg::before { box-shadow:0 3px 0 var(--gold), inset 0 0 0 2px var(--gold); }
+
+/* Dogleg + No Putts on goal row */
+.play li.goal { position:relative; }
+.play li.goal.dogleg-locked .t.pin, .play li.goal.dogleg-locked .t.lock { opacity:.46; border-style:dashed; box-shadow:none; }
+.play li.goal.dogleg-locked .lab.flag { border-style:dashed; opacity:.75; }
+.no-putt { position:absolute; top:-10px; right:0; height:18px; padding:0 7px; border:1.5px solid var(--red); border-radius:999px; background:var(--card); color:var(--red); font:700 .56rem/15px var(--mono); letter-spacing:.07em; text-transform:uppercase; }
+.no-putt.warn { background:var(--red); color:#fff; }
+
+/* Hot Tile badge via data-hot + ::after (no child elements inside .t) */
+.t.hot { background:var(--hot-bg); border-color:var(--hot); color:var(--ink); }
+.t.hot::after, .t.hot-ok::after { content:attr(data-hot); position:absolute; top:-6px; right:-5px; min-width:16px; height:16px; padding:0 3px; border-radius:999px; border:1.5px solid var(--pine); background:var(--hot); color:#fff; font:800 .58rem/13px var(--mono); display:grid; place-items:center; z-index:2; pointer-events:none; }
+.t.hot.hot-now { box-shadow:0 0 0 3px var(--hot-glow), 3px 3px 0 var(--sand); animation:hotpulse .9s ease-in-out infinite alternate; }
+.t.hot.hot-now::after { background:var(--red); }
+.t.hot-ok::after { background:var(--ok); }
+@keyframes hotpulse { from { box-shadow:0 0 0 1px var(--hot-glow), 3px 3px 0 var(--sand); } to { box-shadow:0 0 0 4px var(--hot-glow), 3px 3px 0 var(--sand); } }
+.t.bad { background:var(--flash1); border-color:var(--red); }
+
+/* Cart Path column pad & cooldown bar */
+.cart-pad { width:var(--t); height:calc(var(--t) * 1.08); border:1.5px dashed var(--cart); border-radius:calc(var(--t) * .18); background:var(--cart-bg); opacity:.55; pointer-events:none; box-shadow:inset 0 -4px 0 var(--cart); }
+.t.cart-cool { box-shadow:inset 0 -4px 0 var(--cart), 3px 3px 0 var(--sand); }
+
+/* Course rules summary in scorecard + 18-hole picker dialog */
+.r-hazards { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; margin:6px 0 2px; }
+.r-hazards[hidden] { display:none; }
+.holes-sum { margin:0 0 10px; font:600 .8rem var(--mono); color:var(--muted); text-align:center; }
+.holes-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; max-height:58dvh; overflow-y:auto; padding:2px; }
+@media (min-width:440px) { .holes-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+.hole-card { display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding:8px 9px; border:2px solid var(--pine); border-radius:10px; background:var(--tile); box-shadow:2px 2px 0 var(--sand); text-align:left; }
+.hole-card.cur { border-color:var(--red); box-shadow:0 0 0 2px var(--red), 2px 2px 0 var(--sand); }
+.hole-card.done { background:var(--card); }
+.hole-card .hc-top { width:100%; display:flex; justify-content:space-between; align-items:center; font:700 .72rem var(--mono); color:var(--pine); }
+.hole-card .hc-badge { padding:1px 5px; border-radius:999px; font-size:.62rem; background:var(--tray); color:var(--ink); }
+.hole-card .hc-badge.u { background:var(--add); color:#fff; }
+.hole-card .hc-badge.o { background:var(--red); color:#fff; }
+.hole-card .hc-words { font:700 .76rem/1.15 var(--serif); text-transform:uppercase; color:var(--ink); }
+.hole-card .hc-meta { font:600 .62rem var(--mono); color:var(--muted); }
+@media (max-width:360px) {
+  .hazards { padding:5px 10px; }
+  .hz-hole, .hz { height:20px; font-size:.56rem; padding:0 6px; }
+}
 .load-error .retry { margin-top:.4rem; padding:.55rem 1.2rem; border:2px solid var(--ink); border-radius:999px; background:transparent; font-weight:700; }
+
+/* ===== retention: how everyone did, streak + calendar, archive that counts ===== */
+/* B: the crowd */
+.crowd { margin:10px 0 2px; text-align:center; display:grid; gap:0; }
+.crowd[hidden] { display:none; }
+.crowd b { font:700 1.05rem/1.25 var(--serif); color:var(--pine); } .crowd small { font:500 .8rem var(--serif); color:var(--muted); }
+
+/* C + E: the calendar is the archive (kept slim so the whole dialog fits a phone) */
+.calsec { text-align:left; }
+.calhead { display:flex; align-items:center; justify-content:space-between; min-height:26px; margin:2px 0; }
+.calmonth { flex:1; text-align:center; font:600 .68rem var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+.calnav { position:relative; width:30px; height:26px; border:0; border-radius:8px; background:none; color:var(--muted); font:700 1.1rem/1 var(--serif); cursor:pointer; } .calnav::after { content:""; position:absolute; inset:-9px -7px; } .calnav:disabled { opacity:.3; cursor:default; }
+.calgrid { display:grid; grid-template-columns:repeat(7,1fr); gap:1px 2px; }
+.calgrid .dow { text-align:center; font:600 .6rem var(--mono); color:var(--muted); }
+.calday { position:relative; height:40px; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:1px solid color-mix(in srgb, var(--pine) 20%, transparent); border-radius:10px; background:none; color:var(--ink); font:inherit; cursor:pointer; }
+.calday:disabled { color:var(--muted); opacity:.4; border-color:color-mix(in srgb, var(--pine) 10%, transparent); cursor:default; }
+.calday .dn { font:500 .85rem/1 var(--mono); }
+.calday.today .dn { font-weight:700; }
+.calday.sel { border:2px solid var(--pine); }
+.calday .marks { display:flex; gap:4px; height:7px; } .calday .mk { width:7px; height:7px; border-radius:50%; }
+.calday .miss { display:block; width:10px; height:2px; margin-top:2px; border-radius:1px; background:var(--muted); opacity:.6; }
+.daystrip { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; } .daystrip:empty { display:none; }
+.dbtn { position:relative; display:flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:0 6px; text-decoration:none; font-size:.76rem; white-space:nowrap; }
+.dbtn::after { content:""; position:absolute; inset:-5px 0; }
+.dplay { font:600 .7rem var(--mono); color:var(--muted); }
+.achip { padding:2px 8px; border-radius:999px; font:600 .66rem var(--mono); white-space:nowrap; }
+.calcap { margin:2px 0 0; text-align:center; font:.58rem var(--mono); color:var(--muted); opacity:.8; }
+.hmini { display:grid; grid-template-columns:1.4fr repeat(4,1fr); gap:2px 4px; margin-top:6px; padding-top:6px; text-align:center; }
+.hmini small { font:600 .56rem var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.hmini b { font:700 .95rem var(--serif); color:var(--pine); font-variant-numeric:tabular-nums; } .hmini b.mn { text-align:left; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; }
+#history .panel { padding-bottom:10px; }
+
+/* clean card: calendar rings, day note, history tiles, the chip warning */
+.calday.clean { border:2px solid var(--pine); }
+/* a folded corner marks the day: red = hard mode, amber = a mulligan was used (hard wins if both ever meet). It is part of the
+   cell's background, so the ring is drawn over it and stays whole; the sub-pixel ramp keeps the diagonal smooth. */
+.calday.hard, .calday.mull { background-repeat:no-repeat; background-size:18px 18px; background-position:top right; background-origin:border-box; }
+.calday.mull { background-image:linear-gradient(225deg, var(--bunker-edge) calc(50% - .35px), transparent calc(50% + .35px)); }
+.calday.hard { background-image:linear-gradient(225deg, var(--red) calc(50% - .35px), transparent calc(50% + .35px)); }
+.hstats.cleanrow { grid-template-columns:repeat(3,1fr); gap:6px; margin:6px 0 4px; }
+.hstats.cleanrow b { font-size:1.15rem; line-height:1.1; } .hstats.cleanrow small { font-size:.5rem; }
+.cleanrow > div { padding:3px 4px; border:1px solid color-mix(in srgb, var(--pine) 20%, transparent); border-radius:10px; }
+.cleanrow .cleanbox { border:2px solid var(--add); }
+.chip .pencil { color:#7a5c00; }
+:root[data-theme="dark"] .chip .pencil { color:#e6c34a; }
+
+/* armed on a clean card: the chip dims and the red button says what the second tap costs, under "Confirm" */
+.tray .chip { transition:opacity .2s; } .tray .chip.dim { opacity:.45; }
+.tray button span { display:flex; flex-direction:column; align-items:center; }
+.tray button.sub > svg { display:none; }
+.tray button.sub span small { font:600 .5rem/1 var(--mono); letter-spacing:0; margin-top:2px; white-space:nowrap; animation:subin .12s ease-out; }
+@keyframes subin { from { transform:translateY(4px); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .tray button.sub span small { animation:none; } }
+
+
+/* ===== restart tray: arming only tweens opacity and colour (the label and the clean chip fade; see tray.ts) ===== */
+.tray button { transition:background-color .2s, border-color .2s, color .2s; }
+.load-error .retry { transition:transform .1s, background-color .15s; } .load-error .retry:active { transform:scale(.95); }
+.ghost { list-style:none; }
+
+/* pressed state for the small controls that had only a hover */
+.calnav, .calday, .hz, #arch-home { transition:transform .1s; }
+.calnav:active, .calday:active, .hz:active, #arch-home:active { transform:scale(.94); }

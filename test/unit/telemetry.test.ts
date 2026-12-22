@@ -9,9 +9,12 @@ import {
   type Action,
   type AppState,
   type GameEvent,
+  rejectEvents,
+  isLive,
+  REJECT_REASONS,
 } from "../../src/domain";
 import { createOutbox, type OutboxDeps } from "../../src/state/outbox";
-import { EVENTS, MAX_EVENTS, parseBatch } from "../../worker/src/validate";
+import { EVENTS, MAX_EVENTS, REASONS, parseBatch } from "../../worker/src/validate";
 import { dk } from "../helpers";
 
 const DAY = dk("2026-12-12");
@@ -174,5 +177,35 @@ test("the server refuses anything off-spec", () => {
 
 test("unknown extra fields are dropped, not stored", () => {
   const parsed = parseBatch(body([{ e: "view", mode: "bunker", n: 3, live: false, word: "swim", path: ["swim"] }]));
-  assert.deepEqual(Object.keys(parsed?.rows[0] ?? {}).sort(), ["e", "live", "mode", "n", "par", "strokes", "tb"]);
+  assert.deepEqual(Object.keys(parsed?.rows[0] ?? {}).sort(), [
+    "e",
+    "live",
+    "mode",
+    "n",
+    "par",
+    "strokes",
+    "tb",
+    "why",
+  ]);
+});
+
+test("a refused word reports its reason code and nothing else, except in a replay", () => {
+  const app = reduce(reduce(initialApp("classic", DAY), { type: "load", mode: "classic", day: DAY }), loaded);
+  assert.ok(isLive(app.game));
+  assert.deepEqual(rejectEvents("not_in_list", app.game, true), [
+    { e: "reject", mode: "classic", n: puzzle.number, live: true, why: "not_in_list" },
+  ]);
+  assert.deepEqual(
+    rejectEvents("not_in_list", { ...app.game, replay: { round: app.game.round, stats: null } }, true),
+    [],
+  );
+});
+
+test("the server takes only known reason codes, and only on a reject", () => {
+  assert.deepEqual([...REASONS], [...REJECT_REASONS]);
+  const base = { mode: "classic", n: 3, live: true };
+  for (const why of REJECT_REASONS) assert.equal(parseBatch(body([{ ...base, e: "reject", why }]))?.rows[0]?.why, why);
+  assert.equal(parseBatch(body([{ ...base, e: "reject" }])), null);
+  assert.equal(parseBatch(body([{ ...base, e: "reject", why: "xyzzy" }])), null);
+  assert.equal(parseBatch(body([{ ...base, e: "view", why: "empty" }])), null);
 });

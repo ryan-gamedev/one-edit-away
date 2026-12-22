@@ -1,11 +1,11 @@
 import { $ } from "./dom";
 import { LIVE_DAY } from "../state/launch";
-import { modeName, replay } from "../state/store";
+import { isBack9, modeName, replay } from "../state/store";
 
 /** The gold strip that says this round is not saved: an archive day, or a replay of today's hole. */
 export function renderBanner(): void {
   const r = replay(),
-    on = !!r || !LIVE_DAY,
+    on = !!r || (!LIVE_DAY && !isBack9()),
     b = $("arch-banner");
   b.hidden = !on;
   if (!on) return;

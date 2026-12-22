@@ -1,4 +1,4 @@
-import { need, nth, rulesOfPuzzle } from "../domain";
+import { need, nth, rulesOfPuzzle, type HazardSpec, type Mode } from "../domain";
 // Shareable scorecard image: the route's SHAPE as a golf-shot trace (one arc per edit), drawn on a canvas.
 // Spoiler rule: it shows the tee and pin words and the kind of each edit, never the words in between.
 import {
@@ -26,8 +26,10 @@ import { drawRoute } from "./card-route";
 export interface CardPuzzle {
   number: number;
   par: number;
+  mode?: Mode;
   bunker?: boolean;
   lock?: number;
+  hazards?: readonly HazardSpec[];
 }
 export interface CardOptions {
   date?: string;

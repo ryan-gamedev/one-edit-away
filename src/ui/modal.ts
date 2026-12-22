@@ -61,17 +61,39 @@ export const dropFocus = () => {
   if (pointerNav) document.activeElement?.closest<HTMLElement>("button, summary")?.blur();
 };
 
+/** The top bar of a dialog: the "Close ✕" pill (and, once initModal moves it in, the title). It sticks, so a long dialog keeps it in view. The visible word is its accessible name. */
+function closeRow(): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "xrow";
+  row.innerHTML =
+    '<button type="button" class="xbtn" data-close>Close <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
+  return row;
+}
+
+/** Wire Close ✕ row, Esc/backdrop close, and focus-drop onto a `<dialog>`. */
+export function wireDialog(d: HTMLDialogElement): void {
+  const panel = d.querySelector<HTMLElement>(".panel");
+  if (panel && !panel.querySelector(".xrow")) {
+    const row = closeRow();
+    const title = panel.firstElementChild;
+    if (title?.classList.contains("lbl")) row.prepend(title); // the title shares the Close row
+    panel.prepend(row);
+    panel.tabIndex = -1; // a dialog opens focused on itself, not on the ✕ that comes first
+    panel.autofocus = true;
+  }
+  d.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    closeModal(d);
+  }); // Esc
+  d.addEventListener("click", (e) => {
+    if (e.target === d || targetEl(e).closest("[data-close]")) closeModal(d);
+  }); // backdrop / ✕ / buttons
+  d.addEventListener("close", dropFocus);
+}
+
 /** Attach this module's listeners to the page. Call once, at boot. */
 export function initModal(): void {
-  for (const d of document.querySelectorAll("dialog")) {
-    d.addEventListener("cancel", (e) => {
-      e.preventDefault();
-      closeModal(d);
-    }); // Esc
-    d.addEventListener("click", (e) => {
-      if (e.target === d || targetEl(e).closest("[data-close]")) closeModal(d);
-    }); // backdrop / ✕ / buttons
-  }
+  for (const d of document.querySelectorAll("dialog")) wireDialog(d);
 
   addEventListener(
     "pointerdown",
@@ -88,8 +110,6 @@ export function initModal(): void {
     },
     true,
   );
-
-  for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", dropFocus);
 
   document.querySelector(".top")?.addEventListener("click", () => setTimeout(dropFocus, 0));
 }

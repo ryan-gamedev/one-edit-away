@@ -11,3 +11,5 @@ README.md
 CLAUDE.md
 .github
 src/ui/dom-ids.ts
+
+worker/src/share/glyphs.ts

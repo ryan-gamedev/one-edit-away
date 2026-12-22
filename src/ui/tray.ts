@@ -1,9 +1,12 @@
-import { $ } from "./dom";
+import { $, el } from "./dom";
 
 import { cue, CUE } from "../feedback/cues";
 
+import { hardMode } from "../state/hard-mode";
 import { S, path, done, mulligans, ready } from "../state/store";
+import { cleanNow } from "../state/retention";
 import { modalOpen } from "./modal";
+import { anim } from "../feedback/fx";
 
 import { dispatch, isReady } from "../state/game-store";
 
@@ -12,14 +15,31 @@ export let armT: ReturnType<typeof setTimeout> | undefined,
   armed: HTMLElement | null = null;
 type TrayButton = "t-restart" | "t-undo";
 export const BTN_LABEL: Record<TrayButton, string> = { "t-restart": "Restart", "t-undo": "Undo" };
+const fade = (b: Element) => anim(b.querySelector("span"), [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
 export const disarm = () => {
   clearTimeout(armT);
   if (armed) {
-    armed.classList.remove("arm");
+    armed.classList.remove("arm", "sub");
     if (armed.lastElementChild)
       armed.lastElementChild.textContent = BTN_LABEL[armed.id === "t-undo" ? "t-undo" : "t-restart"];
+    fade(armed);
   }
   armed = null;
+  paintChip();
+};
+// The chip says whether the card is clean. While a button is armed on a clean card the chip dims and this returns
+// what the second tap costs, for the button to show.
+const paintChip = (warn = false): string => {
+  const c = $("t-chip"),
+    used = !!mulligans(),
+    html = used
+      ? `<b class="pencil">Mulligan</b><small>used</small>`
+      : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
+  if (c.innerHTML !== html) c.innerHTML = html;
+  c.classList.toggle("dim", warn && !used);
+  if (used || !warn) return "";
+  const streak = cleanNow().current;
+  return streak >= 2 ? `ends 🔥${streak}-day streak` : "ends clean card";
 };
 export function confirmed(id: TrayButton): boolean {
   // true on the second tap
@@ -33,10 +53,15 @@ export function confirmed(id: TrayButton): boolean {
   b.classList.add("arm");
   if (b.lastElementChild) b.lastElementChild.textContent = "Confirm";
   armT = setTimeout(disarm, 3000);
+  const cost = paintChip(true);
+  if (cost && b.lastElementChild) b.lastElementChild.append(el("small", "", cost)); // the warning inside the button
+  b.classList.toggle("sub", !!cost);
+  fade(b); // the label fades over to "Confirm"
   cue(CUE.RESTART_ARM);
   return false;
 }
-export const canMulligan = () => ready() && !S.switching && !done() && path().length >= 2 && !modalOpen();
+export const canMulligan = () =>
+  !hardMode() && ready() && !S.switching && !done() && path().length >= 2 && !modalOpen();
 export function restart() {
   // back to the tee word
   if (!canMulligan() || !confirmed("t-restart")) return;
@@ -48,16 +73,11 @@ export function undo() {
   dispatch({ type: "undo" });
 }
 export function renderTray() {
-  const can = isReady() && !done() && path().length > 1,
-    tb = mulligans();
-  disarm(); // any board change (a stroke, a mode flip) cancels an armed button
+  const can = isReady() && !done() && path().length > 1;
+  $("tray").classList.toggle("off", hardMode()); // hard mode: no mulligans, so no tray
+  disarm(); // any board change (a stroke, a mode flip) cancels an armed button; it also repaints the chip
   $("t-restart").disabled = !can;
   $("t-undo").disabled = !can;
-  const c = $("t-chip"),
-    html = tb
-      ? `<b class="pencil">Mulligan</b><small>used</small>`
-      : `<b class="seal">✓ Clean</b><small>no mulligans</small>`;
-  if (c.innerHTML !== html) c.innerHTML = html;
 }
 
 /** Attach this module's listeners to the page. Call once, at boot. */

@@ -30,3 +30,7 @@ SELECT mode, e, COUNT(*) AS n FROM events WHERE live=1 GROUP BY mode, e ORDER BY
 
 -- Housekeeping: drop events older than a year
 -- DELETE FROM events WHERE ts < (strftime('%s','now') - 365*86400) * 1000;
+
+-- Why submitted words get refused
+SELECT mode, why, COUNT(*) AS times, COUNT(DISTINCT pid) AS players
+FROM events WHERE e='reject' AND live=1 GROUP BY mode, why ORDER BY times DESC;

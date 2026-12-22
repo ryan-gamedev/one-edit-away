@@ -5,11 +5,12 @@ import { dispatch, game } from "../state/game-store";
 import { restore } from "../state/storage";
 import { $, el } from "./dom";
 import { showSkeleton } from "./mount";
+import { arrive, holdSkeleton, retrying } from "./error-motion";
 
-function loadRow(row: Parameters<typeof puzzleFromRow>[2]): void {
+function loadRow(row: Parameters<typeof puzzleFromRow>[2], hole?: number): void {
   const g = game();
   if (g.phase !== "loading") return;
-  const puzzle = puzzleFromRow(g.day, g.mode, row);
+  const puzzle = puzzleFromRow(g.day, g.mode, row, hole);
   dispatch({ type: "loaded", puzzle, saved: restore(g.mode, puzzle) });
 }
 
@@ -19,10 +20,12 @@ function showError(message: string, retry: () => void): void {
   li.setAttribute("role", "alert");
   const retryBtn = el("button", "retry", "Try again");
   retryBtn.type = "button";
-  retryBtn.addEventListener("click", retry);
+  retryBtn.addEventListener("click", () => retrying(li, retry));
   li.append(el("p", "", "Couldn't load this puzzle."), el("small", "", message), retryBtn);
   $("hud").classList.remove("loading");
+  const tiles = holdSkeleton();
   $("chain").replaceChildren(li);
+  arrive(li, tiles);
 }
 
 /**
@@ -32,19 +35,20 @@ function showError(message: string, retry: () => void): void {
 export function ensureLoaded(then: () => void): void {
   const g = game();
   if (g.phase === "playing" || g.phase === "finished") return then();
+  const hole = g.hole;
   if (g.phase === "error") {
-    dispatch({ type: "load", mode: g.mode, day: g.day });
+    dispatch({ type: "load", mode: g.mode, day: g.day, ...(hole !== undefined ? { hole } : {}) });
     return ensureLoaded(then);
   }
-  const row = source.peekRow(g.day, g.mode);
+  const row = source.peekRow(g.day, g.mode, hole);
   if (row) {
-    loadRow(row);
+    loadRow(row, hole);
     return then();
   }
   showSkeleton();
-  source.getPuzzleRow(g.day, g.mode).then(
+  source.getPuzzleRow(g.day, g.mode, hole).then(
     (r) => {
-      loadRow(r);
+      loadRow(r, hole);
       then();
     },
     (err: unknown) => {

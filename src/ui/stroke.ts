@@ -1,16 +1,18 @@
 import { $, el, parentOf, kids, lastChild, firstChild } from "./dom";
 import { DICT, done, puzzle, ready } from "../state/store";
-import { tryMove, currentLocks, currentWord, strokes, type Live } from "../domain";
+import { tryMove, currentLocks, currentStep, currentWord, strokes, type Live } from "../domain";
 import { calm, EASE, anim, bump, confetti } from "../feedback/fx";
 import { cue, CUE } from "../feedback/cues";
 
 import { D, resetDraft, prompt, rejectDraft, renderSlot, word } from "./draft-row";
+import { hotRowInfo } from "./hazards";
 import { flash } from "./keyboard";
 import { openModal } from "./modal";
 
 import { rowEl } from "./row";
 import { keepVisible } from "./scroll";
 import { dispatch, isReady, live } from "../state/game-store";
+import { trackReject } from "../state/telemetry";
 
 // ---- a stroke lands. The draft's own tiles + label are moved into the committed row (same elements, same spot), so they
 //      visibly *become* the stroke: dashed → solid, a little hop, label stamps on. ----
@@ -90,6 +92,8 @@ export function morphInto(row: HTMLElement, li: HTMLElement): void {
       t.style.gridColumn = String(nt.style.gridColumn);
       t.style.gridRow = String(nt.style.gridRow);
       t.className = nt.className;
+      if (nt.dataset.hot) t.dataset.hot = nt.dataset.hot;
+      else delete t.dataset.hot;
       t.removeAttribute("data-i");
       nt.replaceWith(t);
     });
@@ -181,8 +185,11 @@ export function retireKeyboard() {
 export function submit() {
   if (!ready() || done()) return;
   const r = tryMove(live(), word(), DICT);
-  if (!r.ok) return rejectDraft(r.reason, r.lockAt);
-  dispatch({ type: "step", word: r.word, locks: r.locks });
+  if (!r.ok) {
+    trackReject(r.code);
+    return rejectDraft(r.reason, r.lockAt);
+  }
+  dispatch({ type: "step", word: r.word, locks: r.locks, step: r.step });
 }
 
 /** A stroke has been played: the typed tiles become a row, the board moves on, and a finished hole celebrates. */
@@ -193,7 +200,10 @@ export function landStroke(before: Live, after: Live): void {
     goal = $("chain").querySelector(".goal"),
     top0 = li.getBoundingClientRect().top,
     goal0 = goal?.getBoundingClientRect().top;
-  const row = rowEl(prev, word, currentLocks(after), true);
+  li.querySelector(".cart-pad")?.remove();
+  const hot =
+    after.phase === "finished" ? {} : hotRowInfo(after.puzzle, after.round.path.length - 1, currentStep(after));
+  const row = rowEl(prev, word, currentLocks(after), { withGhost: true, ...hot });
   li.before(row);
   morphInto(row, li);
   if (after.phase === "finished") {

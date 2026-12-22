@@ -6,7 +6,7 @@ import type { DayKey, Mode, PuzzleRow } from "../domain";
  */
 export interface PuzzleSource {
   /** The row if it is available instantly (no waiting, no network), else null. Lets the board appear without a loading state. */
-  peekRow(day: DayKey, mode: Mode): PuzzleRow | null;
+  peekRow(day: DayKey, mode: Mode, hole?: number): PuzzleRow | null;
   /** The row for `day` in `mode`, however long it takes to get. Rejects if there is none. */
-  getPuzzleRow(day: DayKey, mode: Mode): Promise<PuzzleRow>;
+  getPuzzleRow(day: DayKey, mode: Mode, hole?: number): Promise<PuzzleRow>;
 }

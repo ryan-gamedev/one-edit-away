@@ -18,6 +18,7 @@ export interface Summary {
   }[];
   retention: { cohort: string; players: number; day1: number; day7: number }[];
   features: { mode: string; e: string; count: number }[];
+  rejects: { mode: string; why: string; count: number; players: number }[];
 }
 
 /** Clamp the requested window to 1..90 days (30 when missing or not a number). */
@@ -70,6 +71,11 @@ export async function summary(db: D1Database, rawDays: number): Promise<Summary>
               SUM(EXISTS (SELECT 1 FROM seen s WHERE s.pid = f.pid AND s.d = date(f.d0, '+7 day'))) AS day7
        FROM first f WHERE f.d0 >= date(?, 'unixepoch') GROUP BY f.d0 ORDER BY f.d0 DESC`,
       Math.floor(since / 1000),
+    ),
+    rejects: await rows(
+      `SELECT mode, why, COUNT(*) AS count, COUNT(DISTINCT pid) AS players
+       FROM events WHERE e = 'reject' AND live = 1 AND ts >= ? GROUP BY mode, why ORDER BY count DESC`,
+      since,
     ),
     features: await rows(
       `SELECT mode, e, COUNT(*) AS count FROM events WHERE live = 1 AND ts >= ? GROUP BY mode, e ORDER BY mode, count DESC`,

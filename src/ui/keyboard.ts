@@ -10,6 +10,11 @@ export function press(k: string, repeat?: boolean): void {
   // repeat: a held backspace
   if (!ready() || done()) return;
   if (k === "go") return submit();
+  if (k.length === 1 && waterSet.has(k)) {
+    wobble(kbBtn[k] ?? $("draft"));
+    cue(CUE.KEY_REJECTED);
+    return renderSlot(`Letter ${k.toUpperCase()} is in the water`);
+  }
   const first = snap(D.dEls),
     n0 = D.draft.length,
     s0 = D.stop;
@@ -46,6 +51,25 @@ export function press(k: string, repeat?: boolean): void {
 export const LABEL: Record<string, string> = { back: "⌫", go: "ENTER" };
 export const ARIA: Record<string, string> = { back: "backspace", go: "submit" };
 export const kbBtn: Record<string, HTMLButtonElement> = {};
+let waterSet = new Set<string>();
+
+/** Paint Water Hazard (disabled wave keys) and Dogleg (gold highlight) on the on-screen keyboard. */
+export function syncKeyboardHazards(waterLetters: string, doglegLetter: string | null): void {
+  waterSet = new Set(waterLetters);
+  for (const [k, b] of Object.entries(kbBtn)) {
+    if (k.length !== 1) continue;
+    const wet = waterSet.has(k);
+    b.classList.toggle("water", wet);
+    b.classList.toggle("dogleg", !wet && k === doglegLetter);
+    if (wet) {
+      b.setAttribute("aria-disabled", "true");
+      b.setAttribute("aria-label", `${k}, water hazard`);
+    } else {
+      b.removeAttribute("aria-disabled");
+      b.setAttribute("aria-label", k);
+    }
+  }
+}
 // Act on pointer-down (no 300ms click delay, and the cap visibly sinks in the same frame). Holding ⌫ repeats.
 // `.down` is set from JS rather than relying on :active, which iOS delays. Pointers are tracked by id so two thumbs work.
 export const kpv = el("div", "", "");

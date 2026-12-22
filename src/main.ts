@@ -1,6 +1,5 @@
-import { $ } from "./ui/dom";
-import { MODES, isMode, puzzleNumber } from "./domain";
-import { LIVE_DAY, hashDate, hashMode, key, queryDate } from "./state/launch";
+import { PUBLIC_MODES, isMode } from "./domain";
+import { LIVE_DAY, hashDate, hashHole, hashMode, key, queryDate } from "./state/launch";
 
 import { startFeedback } from "./ui/sound-effects";
 import { startEffects } from "./state/effects";
@@ -11,21 +10,23 @@ import { initHistory } from "./ui/history";
 import { initArchive } from "./ui/archive";
 import { initReplay } from "./ui/replay";
 import { initShare } from "./ui/share";
+import { initScoring } from "./ui/scoring";
 import { initTray } from "./ui/tray";
 import { initKeyboard } from "./ui/keyboard";
 import { initHelp } from "./ui/help";
 import { initResult } from "./ui/result";
 import { initStroke } from "./ui/stroke";
 import { initModal } from "./ui/modal";
+import { initHazards } from "./ui/hazards";
 import { introHelp, introMode } from "./ui/intro";
 import { ensureLoaded } from "./ui/load";
-import { MODE_TAB, paintMode, placeThumb, switchMode } from "./ui/mode-switch";
+import { MODE_TAB, paintMode, placeThumb, switchMode, updateHeaderMeta } from "./ui/mode-switch";
 import { intro, mount } from "./ui/mount";
+import { $ } from "./ui/dom";
 
 paintMode();
-$("hole").textContent = String(puzzleNumber(key));
-$("date").textContent = new Date(key + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
-for (const mode of MODES) {
+updateHeaderMeta();
+for (const mode of PUBLIC_MODES) {
   const a = $(MODE_TAB[mode]);
   a.href = "#" + mode;
   a.addEventListener("click", (e) => {
@@ -35,7 +36,12 @@ for (const mode of MODES) {
 }
 addEventListener("hashchange", () => {
   const want = hashDate() ?? queryDate,
-    h = hashMode();
+    h = hashMode(),
+    hh = hashHole();
+  if (h === "back9") {
+    switchMode("back9", hh ?? undefined);
+    return;
+  }
   if ((want ?? null) !== (LIVE_DAY ? null : key)) {
     location.reload();
     return;
@@ -54,13 +60,16 @@ initHistory();
 initArchive();
 initReplay();
 initShare();
+initScoring();
 initTray();
 initKeyboard();
 initHelp();
 initResult();
 initStroke();
 initModal();
+initHazards();
 ensureLoaded(() => {
+  updateHeaderMeta();
   intro(mount());
   introMode();
   introHelp();
