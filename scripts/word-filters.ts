@@ -62,6 +62,15 @@ const SOFT = new Set(
   drug drugs gay lust kill killed dead death die dies naked kiss kinky fetish adult rape porn escort`),
 );
 
+// Mild or crude words: still accepted as moves (see SOFT above), but never a puzzle start/goal and never on a shown best route.
+export const MILD = new Set([
+  ...SOFT,
+  ...words(`hell hells damn damns damned bloody balls butt butts bum bums crap crappy suck sucks sucked poop pooped poo pooed
+    fart farts boob boobs tit tits knob turd prick snatch vagina fanny busty nude nudes nudist nudism nudity sex sexy porn rape
+    rapes lust kinky voyeur escort strip strips rear hole holes pee peed wee kiss kisses kissed kill kills killed dead death die
+    dies naked nipple bastard`),
+]);
+
 let profane: string[] = [];
 try {
   profane = (require("profane-words") as string[]).filter((w) => /^[a-z]{3,6}$/.test(w));
@@ -88,7 +97,7 @@ export const NAMES = names;
 
 /** True if `w` is fit to be a puzzle start/goal or a hint-route word. */
 export function isPuzzleWord(w: string): boolean {
-  if (EXTRA_JUNK.has(w) || PROFANE.has(w)) return false;
+  if (EXTRA_JUNK.has(w) || PROFANE.has(w) || MILD.has(w)) return false;
   if (NAMES.has(w) && !NAME_OK.has(w)) return false;
   return true;
 }
