@@ -232,7 +232,7 @@ export function fillGoal(p: Puzzle): void {
   const mv = (k: "~" | "+" | "-", t: string) =>
     `<li><span class="lab ${KIND[k][0]}">${kindHtml(KIND[k])}</span><span>${t}</span></li>`;
   $("goal-text").innerHTML =
-    `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> one word at a time. Type a new word <b>one edit</b> away from the previous each play. An edit can be:<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can.`;
+    `Turn <b>${p.start.toUpperCase()}</b> into <b>${p.goal.toUpperCase()}</b> one word at a time. Make <b>one edit</b> from the previous word. An edit can be:<ul class="moves">${mv("~", "Change one letter")}${mv("+", "Insert a letter")}${mv("-", "Take a letter out")}</ul>Aim for as few edits as you can.`;
 }
 export function goSlide(d: number, instant?: boolean): void {
   const last = SLIDES.length - 1,

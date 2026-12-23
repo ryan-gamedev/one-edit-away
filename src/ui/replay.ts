@@ -29,11 +29,9 @@ export function initReplay(): void {
   $("to-card").addEventListener("click", endReplay);
 
   $("othermode").addEventListener("click", () => {
-    const { href, history } = $("othermode").dataset;
-    if (href || history) {
+    if ($("othermode").dataset.history) {
       closeModal($("result"));
-      if (href) location.hash = href.slice(1);
-      else openHistory();
+      openHistory();
       return;
     }
     const hole = $("othermode").dataset.hole;
