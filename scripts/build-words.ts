@@ -1,11 +1,19 @@
 // Builds src/data/words.js from the `word-list` npm package (dictionary) and
 // scripts/common-source.txt (frequency-ordered common words, used for puzzle picks).
-// Usage: npm i --no-save word-list && npm run build:words
+// Also merges SCOWL (the `wordlist-english` package, levels 10-60), which fills gaps in `word-list` (e.g. "pawn").
+// Usage: npm i --no-save word-list wordlist-english && npm run build:words
 import { readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import wordListPath from "word-list";
+import { createRequire } from "node:module";
 import { isPuzzleWord, DICT_BLOCK, KNOWN_JUNK } from "./word-filters";
-const dict = readFileSync(wordListPath, "utf8")
-  .split("\n")
+const SCOWL_LEVELS = [10, 20, 35, 40, 50, 55, 60];
+const scowlDir = dirname(createRequire(import.meta.url).resolve("wordlist-english/package.json"));
+const scowl: string[] = SCOWL_LEVELS.flatMap((l) =>
+  JSON.parse(readFileSync(`${scowlDir}/english-words-${l}.json`, "utf8")),
+);
+const dict = [...new Set([...readFileSync(wordListPath, "utf8").split("\n"), ...scowl])]
+  .sort()
   .filter((w) => /^[a-z]{3,6}$/.test(w) && !DICT_BLOCK.has(w));
 const set = new Set(dict);
 const freq = readFileSync(new URL("./common-source.txt", import.meta.url), "utf8")
