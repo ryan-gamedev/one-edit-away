@@ -188,6 +188,7 @@ test("prebuilt tables: every start/goal has 2+ known-word neighbours, no word is
   const { PUZZLES } = await import("../../src/data/puzzles"),
     { BUNKERS } = await import("../../src/data/bunkers");
   const KEEP = "2026-12-14"; // already-played days keep their original puzzle and are exempt
+  const SPECIALS = ["2026-12-24"]; // hand-picked in build-daily.ts: exempt from the route-count rule
   for (const [name, table] of [
     ["classic", PUZZLES],
     ["bunker", BUNKERS],
@@ -201,7 +202,7 @@ test("prebuilt tables: every start/goal has 2+ known-word neighbours, no word is
           knownDegree(known, w) >= MIN_ENDS,
           `${name} ${date}: ${w} has ${knownDegree(known, w)} known neighbours`,
         );
-      if (name === "classic" && par >= 7)
+      if (name === "classic" && par >= 7 && !SPECIALS.includes(date))
         assert.ok(countRoutes(known, s, g) > MAX_HARD_ROUTES, `${name} ${date}: par ${par} with a near-unique route`);
     }
     for (const [w, n] of uses) assert.ok(n <= MAX_USES + 1, `${name}: ${w} used ${n} times`); // +1 slack: kept days can add to a word before the cap applies

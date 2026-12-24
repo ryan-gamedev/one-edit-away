@@ -17,15 +17,19 @@ import {
   knownRank,
   puzzleNumber,
   EPOCH,
+  PAR_SLACK,
   type BunkerRow,
   type ClassicRow,
   type DayKey,
   type Profile,
+  type Puzzle,
   type Word,
 } from "../src/domain";
 
 const days = +(process.argv[2] ?? "") || 400,
   keep = (process.argv.find((a) => a.startsWith("--keep-through=")) ?? "").slice(15);
+/** Hand-picked Classic puzzles: these win over the generator and over the kept table. Par is still worked out here. */
+const SPECIALS: Record<string, [Word, Word]> = { "2026-12-24": ["happy", "birth"] };
 const full = new WordGraph(DICTIONARY),
   friendly = new WordGraph(FRIENDLY),
   known = new WordGraph(KNOWN),
@@ -39,11 +43,19 @@ const classic: Record<string, ClassicRow> = {},
 const bump = (a: Word, b: Word) => {
   for (const w of [a, b]) uses.set(w, (uses.get(w) ?? 0) + 1);
 };
+const specialRow = (key: string): ClassicRow | null => {
+  const pair = SPECIALS[key];
+  if (!pair) return null;
+  const best = bestPath(full, ...pair, { rank });
+  if (!best) throw new Error(`no route for the special puzzle on ${key}`);
+  return [...pair, best.path.length - 1 + PAR_SLACK];
+};
 const d = new Date(EPOCH + "T00:00:00Z");
 for (let i = 0; i < days; i++, d.setUTCDate(d.getUTCDate() + 1)) {
   const key = d.toISOString().slice(0, 10) as DayKey,
     day = puzzleNumber(key),
-    pinnedC = PUZZLES[key],
+    special = specialRow(key),
+    pinnedC = special ?? PUZZLES[key],
     pinnedB = BUNKERS[key];
   if (key <= keep && pinnedC && pinnedB) {
     const [cs, cg, cp] = (classic[key] = pinnedC),
@@ -61,10 +73,13 @@ for (let i = 0; i < days; i++, d.setUTCDate(d.getUTCDate() + 1)) {
     taken.add(bs + bg);
     continue;
   }
-  const c = dailyPuzzle(key, words, { uses, ctx: contextFor(hist, day) });
-  const crow: ClassicRow = (classic[key] = [c.start, c.goal, c.par]);
-  hist.push(c.profile as Profile);
-  bump(c.start, c.goal);
+  const c = special ? null : dailyPuzzle(key, words, { uses, ctx: contextFor(hist, day) });
+  const crow: ClassicRow = (classic[key] = special ?? [(c as Puzzle).start, (c as Puzzle).goal, (c as Puzzle).par]);
+  const [start, goal, par] = crow;
+  hist.push(
+    c?.profile ?? profileOf({ day, mode: "classic", start, goal, par }, bestPath(full, start, goal, { rank })?.path),
+  );
+  bump(start, goal);
   const b = dailyBunker(key, words, { taken, uses, ctx: contextFor(hist, day) }); // sees today's Classic words too
   const brow: BunkerRow = (bunker[key] = [b.start, b.goal, b.par, b.lock as number]);
   hist.push(b.profile as Profile);

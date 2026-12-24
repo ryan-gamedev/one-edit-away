@@ -14,7 +14,7 @@ export const PUZZLES: Record<string, ClassicRow> = {
   "2026-12-21":["zoom","bent",6],
   "2026-12-22":["this","spent",7],
   "2026-12-23":["begun","both",7],
-  "2026-12-24":["file","gain",5],
+  "2026-12-24":["happy","birth",8],
   "2026-12-25":["dies","there",6],
   "2026-12-26":["know","rider",7],
   "2026-12-27":["tough","outer",6],
